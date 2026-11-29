@@ -329,9 +329,11 @@
                       >
                         {source.title}
                       </a>
-                      <p class="mt-0.5 text-[11px] text-ink-secondary">
-                        {formatArticleDate(new Date(`${source.updatedDate}T00:00:00`))}
-                      </p>
+                      {#if source.updatedDate}
+                        <p class="mt-0.5 text-[11px] text-ink-secondary">
+                          {formatArticleDate(new Date(`${source.updatedDate}T00:00:00`))}
+                        </p>
+                      {/if}
                     </li>
                   {/each}
                 </ul>

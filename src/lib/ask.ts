@@ -10,7 +10,7 @@ export interface AskIndexItem {
   slug: string;
   title: string;
   excerpt: string;
-  category: CategorySlug;
+  category: CategorySlug | 'geary';
   categoryLabel: string;
   headings: string[];
   /** ISO `YYYY-MM-DD` freshness date from article frontmatter. */
@@ -221,7 +221,7 @@ export function buildAskMessages(
   const sourceBlocks = sources
     .map(
       (source) =>
-        `[${source.n}] ${source.title} — ${source.categoryLabel} (last updated ${source.updatedDate})\n` +
+        `[${source.n}] ${source.title} — ${source.categoryLabel}${source.updatedDate ? ` (last updated ${source.updatedDate})` : ''}\n` +
         `URL: ${source.url}\n` +
         `Summary: ${source.excerpt}\n` +
         `Passage:\n${source.text}`,

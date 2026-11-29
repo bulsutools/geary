@@ -4,7 +4,7 @@
   import SearchBar from './SearchBar.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
-  export type NavSection = 'home' | 'articles' | 'calendar' | 'contribute' | 'map';
+  export type NavSection = 'home' | 'articles' | 'calendar' | 'contribute' | 'map' | 'about';
 
   interface Props {
     activeCategory?: CategorySlug;
@@ -14,18 +14,19 @@
 
   const { activeCategory, activeNav, headerSearchShortcut = true }: Props = $props();
 
-  const NAV_LINKS = [
-    { label: 'Home', href: '/', key: 'home' as const },
+  const EXPLORE_LINKS = [
     { label: 'Articles', href: '/articles', key: 'articles' as const },
     { label: 'Academic Calendar', href: '/calendar', key: 'calendar' as const },
     { label: 'Campus Map', href: '/map', key: 'map' as const },
-    { label: 'Contribute', href: '/contribute', key: 'contribute' as const },
   ];
 
   const currentSection = $derived(activeNav ?? (activeCategory ? 'articles' : undefined));
   const isHome = $derived(activeNav === 'home');
 
   let mobileOpen = $state(false);
+  let exploreOpen = $state(false);
+  let mobileExploreOpen = $state(false);
+  let exploreEl: HTMLDetailsElement | undefined = $state();
   let toggleEl: HTMLButtonElement | undefined = $state();
   let drawerEl: HTMLElement | undefined = $state();
 
@@ -34,18 +35,25 @@
     const _path = page.url.pathname;
     void _path;
     mobileOpen = false;
+    exploreOpen = false;
+    mobileExploreOpen = false;
   });
 
   // Outside click and Escape dismissal
   $effect(() => {
     const onDocumentClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
+      if (exploreOpen && target && !exploreEl?.contains(target)) exploreOpen = false;
       if (mobileOpen && target && !drawerEl?.contains(target) && !toggleEl?.contains(target)) {
         mobileOpen = false;
       }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && exploreOpen) {
+        exploreOpen = false;
+        exploreEl?.querySelector('summary')?.focus();
+      }
       if (event.key === 'Escape' && mobileOpen) {
         mobileOpen = false;
         toggleEl?.focus();
@@ -100,21 +108,18 @@
         </span>
       </a>
 
-      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1 lg:gap-2">
-        {#each NAV_LINKS as item (item.key)}
-          {@const isActive = currentSection === item.key}
-          <a
-            href={item.href}
-            aria-current={isActive ? 'page' : undefined}
-            class={`rounded-lg px-2.5 lg:px-3 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ${
-              isActive
-                ? 'bg-brand-crimson-wash font-semibold text-brand-crimson'
-                : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'
-            }`}
-          >
-            {item.label}
-          </a>
-        {/each}
+      <nav aria-label="Primary navigation" class="hidden items-center gap-1 md:flex lg:gap-2">
+        <a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Home</a>
+        <details bind:this={exploreEl} bind:open={exploreOpen} class="relative">
+          <summary class={`flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></summary>
+          <div class="absolute left-0 top-full z-50 mt-2 w-52 rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
+            {#each EXPLORE_LINKS as item (item.key)}
+              <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`block rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>{item.label}</a>
+            {/each}
+          </div>
+        </details>
+        <a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>About</a>
+        <a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Contribute</a>
       </nav>
     </div>
 
@@ -157,36 +162,19 @@
     } md:hidden absolute inset-x-0 top-full z-40 border-t border-b border-border-subtle bg-surface-card px-4 py-3 shadow-md`}
   >
     <ul class="space-y-1">
-      {#each NAV_LINKS as item (item.key)}
-        {@const isActive = currentSection === item.key}
-        <li>
-          <a
-            href={item.href}
-            aria-current={isActive ? 'page' : undefined}
-            class={`flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${
-              isActive
-                ? 'bg-brand-crimson-wash font-semibold text-brand-crimson'
-                : 'text-ink-primary hover:bg-canvas-paper hover:text-brand-crimson'
-            }`}
-          >
-            <span>{item.label}</span>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              class="h-3.5 w-3.5 shrink-0 text-ink-muted"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M3.5 8h9M9 4.5 12.5 8 9 11.5"
-              />
-            </svg>
-          </a>
-        </li>
-      {/each}
+      <li><a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Home</a></li>
+      <li>
+        <details bind:open={mobileExploreOpen}>
+          <summary class={`flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-lg px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></summary>
+          <ul class="ml-3 border-l border-border-subtle pl-2">
+            {#each EXPLORE_LINKS as item (item.key)}
+              <li><a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>{item.label}</a></li>
+            {/each}
+          </ul>
+        </details>
+      </li>
+      <li><a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>About</a></li>
+      <li><a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Contribute</a></li>
     </ul>
   </nav>
 </header>

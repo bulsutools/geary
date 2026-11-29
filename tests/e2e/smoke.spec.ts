@@ -57,10 +57,16 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       updatedDate: string;
       chunks: Array<{ id: string; text: string }>;
     }>;
-    expect(askItems.length).toBe(mdFiles.length);
+    expect(askItems.length).toBe(mdFiles.length + 3);
+    expect(askItems.filter((item) => ['/about', '/terms', '/privacy'].includes(item.url))).toHaveLength(3);
     for (const item of askItems) {
-      expect(item.url).toBe(`/articles/${item.slug}`);
-      expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      if (item.url.startsWith('/articles/')) {
+        expect(item.url).toBe(`/articles/${item.slug}`);
+        expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      } else {
+        expect(['/about', '/terms', '/privacy']).toContain(item.url);
+        expect(item.updatedDate).toBe('');
+      }
       expect(item.chunks.length).toBeGreaterThanOrEqual(1);
       expect(item.chunks.every((c) => c.text.trim().length > 0)).toBe(true);
     }
@@ -354,7 +360,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await page.goto(route);
 
       await expect(page.locator('header')).toHaveCount(1);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(5);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(6);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] summary')).toHaveText('Explore');
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('footer')).toHaveCount(
         route === '/map' || route === '/calendar' ? 0 : 1,

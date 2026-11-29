@@ -16,7 +16,7 @@ export const GET: RequestHandler = ({ url }) => {
   const origin = requestOrigin(url);
   const articles = getAllArticles();
 
-  const staticPaths = ['/', '/articles', '/calendar', '/map', '/contribute', '/terms', '/privacy'];
+  const staticPaths = ['/', '/articles', '/calendar', '/map', '/about', '/contribute', '/terms', '/privacy'];
   const entries: Array<{ loc: string; lastmod?: string }> = [];
 
   for (const path of staticPaths) {

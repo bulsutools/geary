@@ -83,7 +83,7 @@ This SRS defines the software-level constraints, external interface contracts, f
 | `/map` | Interactive 2D SVG schematic of BulSU Malolos Main Campus with building inspector and location search. |
 | `/ask` | Ask-the-handbook Q&A page hosting `<AskPanel />` with cited answers and source freshness. |
 | `/wizard` | Interactive document-request checklist page (`#<request-id>` deep links select a request). |
-| `/contribute`, `/privacy`, `/terms` | Contributor guidelines and legal information pages. |
+| `/about`, `/contribute`, `/privacy`, `/terms` | About, contributor guidance, and legal information pages. |
 | `HTTP 404` (`+error.svelte`) | Branded recovery page embedding the search bar and links to all seven categories. |
 | `/search-index.json` | Edge-cached JSON search payload (`+server.ts`) consumed by `<SearchBar />`. |
 | `/corpus.json` | Static JSON article corpus (`+server.ts`) consumed by the MCP Worker (`F-07`). |
