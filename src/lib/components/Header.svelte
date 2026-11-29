@@ -118,7 +118,7 @@
             {/each}
           </div>
         </details>
-        <a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>About</a>
+        <a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>About Geary</a>
         <a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Contribute</a>
       </nav>
     </div>
@@ -173,7 +173,7 @@
           </ul>
         </details>
       </li>
-      <li><a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>About</a></li>
+      <li><a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>About Geary</a></li>
       <li><a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Contribute</a></li>
     </ul>
   </nav>

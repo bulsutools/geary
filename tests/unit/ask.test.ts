@@ -277,6 +277,14 @@ describe('renderAskAnswerHtml', () => {
     },
   ];
 
+  test('places citations after sentence periods', () => {
+    const parsed = parseCitedAnswer('First claim [1]. Second claim. [1] Mid [1] sentence.', sources);
+    const html = renderAskAnswerHtml(parsed.segments);
+    expect(html).toMatch(/First claim\.<a data-citation/);
+    expect(html).toMatch(/Second claim\. <a data-citation/);
+    expect(html).toMatch(/Mid <a data-citation[^>]*>1<\/a> sentence\./);
+  });
+
   test('renders markdown lists, bold text, and inline citation links while escaping raw HTML', () => {
     const parsed = parseCitedAnswer(
       'Steps:\n\n1. **Submit** form [1]\n- Keep receipt\n\n<script>alert(1)</script>',
