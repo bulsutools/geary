@@ -75,7 +75,25 @@
 
   const isHero = $derived(variant === 'hero');
   const trimmedQuery = $derived(query.trim());
-  const results = $derived(trimmedQuery ? filterAndRankArticles(items, trimmedQuery) : []);
+  const sitePages = [
+    { title: 'Articles', href: '/articles', preview: 'Browse student guides and articles.', keywords: 'articles guides' },
+    { title: 'Campus Map', href: '/map', preview: 'Find buildings and locations on campus.', keywords: 'campus map buildings locations' },
+    { title: 'Academic Calendar', href: '/calendar', preview: 'View academic dates and events.', keywords: 'academic calendar dates events' },
+    { title: 'About Geary', href: '/about', preview: 'Learn about Geary.', keywords: 'about geary transparency' },
+    { title: 'Contribute', href: '/contribute', preview: 'Help improve Geary.', keywords: 'contribute contribute to geary' },
+    { title: 'Terms of Service', href: '/terms', preview: 'Read the terms of service.', keywords: 'terms of service tos terms' },
+    { title: 'Privacy Policy', href: '/privacy', preview: 'Learn about privacy on Geary.', keywords: 'privacy policy data' },
+  ];
+  const results = $derived.by(() => {
+    if (!trimmedQuery) return [];
+    const tokens = trimmedQuery.toLowerCase().split(/\s+/);
+    const pages = sitePages.filter((item) => tokens.every((token) => item.keywords.includes(token)))
+      .map((item) => ({ ...item, key: `page:${item.href}` }));
+    const articles = filterAndRankArticles(items, trimmedQuery).map((item) => ({
+      title: item.title, preview: item.preview, href: `/articles/${item.slug}`, key: `article:${item.slug}`,
+    }));
+    return [...pages, ...articles].slice(0, 8);
+  });
   const showPanel = $derived(isOpen && (trimmedQuery.length > 0 || fetchError));
   const activeOptionId = $derived(
     activeIndex >= 0 && results[activeIndex] ? `${panelId}-opt-${activeIndex}` : undefined,
@@ -206,10 +224,19 @@
 
     if (event.key === 'Enter' && activeIndex >= 0 && results[activeIndex]) {
       event.preventDefault();
-      const targetSlug = results[activeIndex].slug;
+      const targetHref = results[activeIndex].href;
       isOpen = false;
       activeIndex = -1;
-      void goto(`/articles/${targetSlug}`);
+      void goto(targetHref);
+      return;
+    }
+
+    if (event.key === 'Enter' && isHero && trimmedQuery && !event.isComposing) {
+      event.preventDefault();
+      isOpen = false;
+      if (trimmedQuery.toLowerCase() === 'do a barrel roll') sessionStorage.setItem('geary-barrel-roll', '1');
+      else sessionStorage.removeItem('geary-barrel-roll');
+      void goto(`/articles?${new URLSearchParams({ q: trimmedQuery })}`);
     }
   }
 </script>
@@ -218,7 +245,7 @@
   bind:this={containerEl}
   class={isHero ? 'relative w-full max-w-2xl mx-auto' : 'relative w-full'}
 >
-  <label for={inputId} class="sr-only">Search BulSU articles</label>
+  <label for={inputId} class="sr-only">Search Geary</label>
 
   <div class={isHero ? 'hero-search-beam shadow-xs' : undefined}>
     <div class="relative flex items-center">
@@ -328,7 +355,7 @@
         <div class="px-4 py-5 text-sm text-ink-secondary">
           Loading article index...
         </div>
-      {:else if fetchError}
+      {:else if fetchError && results.length === 0}
         <div class="p-4 text-left space-y-3">
           <p class="text-sm font-medium text-ink-primary">
             Search index couldn't load right now.
@@ -360,14 +387,14 @@
         </div>
       {:else if results.length > 0}
         <ul role="listbox" aria-label="Search results" class="divide-y divide-border-subtle">
-          {#each results as item, index (item.slug)}
+          {#each results as item, index (item.key)}
             {@const isActive = index === activeIndex}
             <li role="none">
               <a
                 id={`${panelId}-opt-${index}`}
                 role="option"
                 aria-selected={isActive}
-                href={`/articles/${item.slug}`}
+                href={item.href}
                 onmouseenter={() => {
                   activeIndex = index;
                 }}
@@ -391,7 +418,7 @@
       {:else}
         <div class="p-4 text-left">
           <p class="text-sm text-ink-primary">
-            No articles matched <span class="font-semibold">“{trimmedQuery}”</span>.
+            No results matched <span class="font-semibold">“{trimmedQuery}”</span>.
           </p>
         </div>
       {/if}

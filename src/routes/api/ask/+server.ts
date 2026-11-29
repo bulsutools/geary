@@ -19,6 +19,23 @@ async function resolveAiBinding(
   platform: App.Platform | undefined,
 ): Promise<AiBinding | undefined> {
   if (platform?.env?.AI) return platform.env.AI;
+  if (import.meta.env.DEV && process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_API_TOKEN) {
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const token = process.env.CLOUDFLARE_AI_API_TOKEN;
+    return {
+      async run(model, inputs) {
+        const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(inputs),
+        });
+        if (!response.ok) throw new Error(`Workers AI request failed with status ${response.status}`);
+        const payload = await response.json() as { success?: boolean; result?: unknown };
+        if (!payload.success || !payload.result) throw new Error('Workers AI request failed');
+        return payload.result;
+      },
+    };
+  }
   try {
     // SvelteKit 3 / adapter-cloudflare v9 exposes bindings via `cloudflare:workers` rather than `platform.env`.
     const cfWorkersId = 'cloudflare:workers';
@@ -52,7 +69,7 @@ function sanitizeSources(raw: unknown): AskSource[] {
     if (!entry || typeof entry !== 'object') continue;
     const record = entry as Record<string, unknown>;
     const url = clampString(record.url, 300);
-    if (!url.startsWith('/articles/') && !['/about', '/terms', '/privacy'].includes(url)) continue;
+    if (!url.startsWith('/articles/') && !['/about', '/terms', '/privacy', '/calendar', '/map'].includes(url) && !url.startsWith('/map?')) continue;
     const n = Number.isInteger(record.n) ? (record.n as number) : sources.length + 1;
     sources.push({
       n: Math.min(Math.max(n, 1), MAX_SOURCES),

@@ -292,6 +292,8 @@
   function jumpToToday() {
     const targetMonth = getDefaultCalendarMonth();
     activeMonth = targetMonth;
+    selectedDate = todayIso.startsWith(`${targetMonth}-`) ? todayIso : '';
+    selectedEventId = null;
     mobileAgendaOpen = true;
   }
 

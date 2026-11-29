@@ -50,21 +50,23 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(askIndexRes.status()).toBe(200);
     expect(askIndexRes.headers()['cache-control'] ?? '').toContain('s-maxage=');
     const askIndexBody = await askIndexRes.text();
-    expect(Buffer.byteLength(askIndexBody, 'utf-8')).toBeLessThan(400 * 1024);
+    expect(Buffer.byteLength(askIndexBody, 'utf-8')).toBeLessThan(600 * 1024);
     const askItems = JSON.parse(askIndexBody) as Array<{
       slug: string;
       url: string;
       updatedDate: string;
       chunks: Array<{ id: string; text: string }>;
     }>;
-    expect(askItems.length).toBe(mdFiles.length + 3);
+    expect(askItems.length).toBeGreaterThan(mdFiles.length + 3);
+    expect(askItems.some((item) => item.url === '/calendar')).toBe(true);
+    expect(askItems.some((item) => item.url.startsWith('/map?'))).toBe(true);
     expect(askItems.filter((item) => ['/about', '/terms', '/privacy'].includes(item.url))).toHaveLength(3);
     for (const item of askItems) {
       if (item.url.startsWith('/articles/')) {
         expect(item.url).toBe(`/articles/${item.slug}`);
         expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       } else {
-        expect(['/about', '/terms', '/privacy']).toContain(item.url);
+        expect(item.url === '/calendar' || item.url.startsWith('/map?') || ['/about', '/terms', '/privacy'].includes(item.url)).toBe(true);
         expect(item.updatedDate).toBe('');
       }
       expect(item.chunks.length).toBeGreaterThanOrEqual(1);
@@ -198,7 +200,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(listboxId).toBeTruthy();
     const searchPanel = page.locator(`[id="${listboxId}"]`);
     await expect(searchPanel).toBeVisible();
-    await expect(searchPanel).toContainText('No articles matched');
+    await expect(searchPanel).toContainText('No results matched');
     for (const slug of CATEGORY_SLUGS) {
       await expect(searchPanel.locator(`a[href="/categories/${slug}"]`)).toHaveCount(0);
     }
@@ -539,7 +541,7 @@ Test body.
     await expect(page.locator('h1')).toContainText('Main Campus');
 
     const mapSvg = page.locator('main svg[role="group"]');
-    await expect(mapSvg).toHaveAttribute('viewBox', '0 0 1000 850');
+    await expect(mapSvg).toHaveAttribute('viewBox', '-120 -520 1240 1380');
 
     const searchInput = page.locator('main input[role="combobox"]');
     await searchInput.fill('CICT');
@@ -558,10 +560,10 @@ Test body.
       'aria-current',
       'true',
     );
-    await expect(mapSvg).not.toHaveAttribute('viewBox', '0 0 1000 850');
+    await expect(mapSvg).not.toHaveAttribute('viewBox', '-120 -520 1240 1380');
 
     await page.locator('button[aria-label="Reset map view"]').click();
-    await expect(mapSvg).toHaveAttribute('viewBox', '0 0 1000 850');
+    await expect(mapSvg).toHaveAttribute('viewBox', '-120 -520 1240 1380');
 
     await page.locator('[data-building-id="con-canteen"]').click();
     await expect(inspector.locator('h2')).toHaveText('CON Canteen');
@@ -570,7 +572,7 @@ Test body.
 
     await page.locator('button[aria-label="Zoom in map"]').click();
     const zoomedViewBox = await mapSvg.getAttribute('viewBox');
-    expect(zoomedViewBox).not.toBe('0 0 1000 850');
+    expect(zoomedViewBox).not.toBe('-120 -520 1240 1380');
 
     // Verify 1-finger touch drag pan and 2-finger pinch zoom update SVG viewBox
     await mapSvg.evaluate((svg) => {

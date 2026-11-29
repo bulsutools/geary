@@ -13,6 +13,12 @@ bun run dev
 
 Set `PUBLIC_SITE_URL` in your deployment environment so canonical links, Open Graph URLs, `robots.txt`, and `sitemap.xml` resolve to your production domain (defaults to `https://geary.bulsu.tools` via `.env.example` / CI).
 
+## Ask Geary in local development
+
+To use real Workers AI responses with `bun run dev`, copy `.env.example` to `.env.local` and set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN`. Create a Workers AI API token in the Cloudflare dashboard and copy the account ID from the Workers AI REST API setup. Restart the dev server after changing the file. Keep `.env.local` private; it is ignored by Git. Requests use your Cloudflare account and its Workers AI usage limits.
+
+This REST connection is enabled only in development. Deployments continue to use their Workers AI binding.
+
 ## Commands
 
 | Command | Action |

@@ -5,7 +5,7 @@ import vercel from '@sveltejs/adapter-vercel';
 import type { Adapter } from '@sveltejs/kit';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { loadArticlesFromRawMap } from './src/lib/server/markdown.ts';
 
 const vercelAdapter = vercel({
@@ -59,6 +59,12 @@ function validateArticlesPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [validateArticlesPlugin(), tailwindcss(), sveltekit({ adapter })],
+export default defineConfig(({ command, mode }) => {
+  if (command === 'serve') {
+    const localEnv = loadEnv(mode, process.cwd(), 'CLOUDFLARE_');
+    for (const key of ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_AI_API_TOKEN']) {
+      if (!process.env[key] && localEnv[key]) process.env[key] = localEnv[key];
+    }
+  }
+  return { plugins: [validateArticlesPlugin(), tailwindcss(), sveltekit({ adapter })] };
 });
