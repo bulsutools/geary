@@ -58,7 +58,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       chunks: Array<{ id: string; text: string }>;
     }>;
     expect(askItems.length).toBeGreaterThan(mdFiles.length + 3);
-    expect(askItems.some((item) => item.url === '/calendar')).toBe(true);
+    expect(askItems.some((item) => item.url.startsWith('/calendar?'))).toBe(true);
     expect(askItems.some((item) => item.url.startsWith('/map?'))).toBe(true);
     expect(askItems.filter((item) => ['/about', '/terms', '/privacy'].includes(item.url))).toHaveLength(3);
     for (const item of askItems) {
@@ -66,7 +66,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
         expect(item.url).toBe(`/articles/${item.slug}`);
         expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       } else {
-        expect(item.url === '/calendar' || item.url.startsWith('/map?') || ['/about', '/terms', '/privacy'].includes(item.url)).toBe(true);
+        expect(item.url.startsWith('/calendar?') || item.url.startsWith('/map?') || ['/about', '/terms', '/privacy'].includes(item.url)).toBe(true);
         expect(item.updatedDate).toBe('');
       }
       expect(item.chunks.length).toBeGreaterThanOrEqual(1);

@@ -61,7 +61,7 @@ function buildAskIndex(): AskIndexItem[] {
   const calendar: AskIndexItem[] = ACADEMIC_CALENDAR_EVENTS.map((event) => {
     const category = CALENDAR_CATEGORY_MAP[event.category].label;
     const text = `${event.title}. Date: ${event.monthLabel} ${event.dateText}. Academic year: ${ACADEMIC_CALENDAR_META.academicYear}. Category: ${category}.${event.subjectToPresidentialChange ? ` ${ACADEMIC_CALENDAR_META.presidentialNote}` : ''}`;
-    return { slug: `calendar-${event.id}`, title: event.title, excerpt: text, category: 'geary', categoryLabel: 'Academic Calendar', headings: [event.monthLabel, category, ACADEMIC_CALENDAR_META.academicYear], updatedDate: '', url: '/calendar', chunks: buildAskChunks(text) };
+    return { slug: `calendar-${event.id}`, title: event.title, excerpt: text, category: 'geary', categoryLabel: 'Academic Calendar', headings: [event.monthLabel, category, ACADEMIC_CALENDAR_META.academicYear], updatedDate: '', url: `/calendar?${new URLSearchParams({ month: event.month, event: event.id })}`, chunks: buildAskChunks(text) };
   });
   const map: AskIndexItem[] = CAMPUS_BUILDINGS.filter((building) => building.interactive !== false).flatMap((building) => {
     const entries = [

@@ -85,12 +85,11 @@ flowchart TB
 Adding or editing a single `.md` file in `src/content/articles/` automatically propagates through `src/lib/server/content.ts` to six surfaces:
 
 1. **Article view (`/articles/[slug]`):** Validates frontmatter with Zod, compiles Markdown prose via `marked` with unique heading `id`s, extracts `h2`/`h3` headings for TOC navigation, builds breadcrumbs, and resolves up to 3 sibling articles in the same category.
-2. **Category directory (`/categories/[slug]`):** Updates article counts and groups article cards under alphabetical `subcategory` headings.
-3. **Articles index (`/articles`):** Updates all 7 category counts and top-3 preview links.
+2. **Category directory (`/categories/[slug]`):** Updates article counts and shows its articles in a grid.
+3. **Articles index (`/articles`):** Filters the article list by search query and category.
 4. **Home hero (`/`):** Provides search and links to the calendar, map, and contribution page.
-5. **Search & sitemap endpoints (`/search-index.json`, `/sitemap.xml`):** Serializes the article's `slug`, `title`, body `preview`, `category`, `categoryLabel`, `subcategory`, and `headings` array via pure `buildSearchIndex()`, and lists the canonical URL in `/sitemap.xml`.
-6. **Ask corpus (`/ask-index.json`):** Serializes article and information page passages, academic calendar events, and campus map locations as retrievable `AskIndexItem` entries with source URLs. Calendar entries include the academic year, date, category, and applicable change notice; map entries identify their parent building and available floor details, and link to `/map` with building and optional location query parameters.
-7. **Document request wizard (`/wizard`):** Optional `wizard` frontmatter (`SW-INT-09`) is flattened by pure `getWizardRequests()` into request checklists rendered by `<ClearanceWizard />`; category pages surface a wizard entry card when their guides declare wizard requests.
+5. **Search & sitemap endpoints (`/search-index.json`, `/sitemap.xml`):** Serializes the article's `slug`, `title`, body `preview`, `category`, `categoryLabel`, and `headings` array via pure `buildSearchIndex()`, and lists the canonical URL in `/sitemap.xml`.
+6. **Ask corpus (`/ask-index.json`):** Serializes article and information page passages, academic calendar events, and campus map locations as retrievable `AskIndexItem` entries with source URLs. Calendar entries include the academic year, date, category, and applicable change notice, and link to `/calendar` with month and event query parameters; map entries identify their parent building and available floor details, and link to `/map` with building and optional location query parameters.
 
 ## 4. Component architecture and responsibilities
 
@@ -107,9 +106,7 @@ flowchart TD
         R_ART["articles/[slug]/+page.svelte"]
         R_CAL["calendar/+page.svelte"]
         R_MAP["map/+page.svelte"]
-        R_ASK["ask/+page.svelte"]
         R_API["api/ask/+server.ts"]
-        R_WIZ["wizard/+page.svelte"]
     end
 
     subgraph Components["Svelte 5 Components (src/lib/components/)"]
@@ -126,12 +123,11 @@ flowchart TD
         C_CAL["AcademicCalendar.svelte"]
         C_MAP["CampusMap.svelte + campus-map/*"]
         C_ASK["AskPanel.svelte"]
-        C_WIZ["ClearanceWizard.svelte"]
     end
 
     subgraph ServerAndDomain["Server Loader & Pure Domain Modules"]
         S_CNT["lib/server/content.ts (Vite ?raw glob + gray-matter + marked + zod)"]
-        D_CORE["lib/articles.ts, search.ts, ask.ts, calendar.ts, map-search.ts, wizard.ts, seo.ts"]
+        D_CORE["lib/articles.ts, search.ts, ask.ts, calendar.ts, map-search.ts, seo.ts"]
         D_DATA["data/categories.ts, campus-map.ts, academic-calendar.ts"]
     end
 
@@ -141,20 +137,15 @@ flowchart TD
     C_HDR --> C_THM
 
     R_HOME --> C_SRCH
-    R_HOME --> C_EXPL
     R_CAT --> C_BC
     R_CAT --> C_ACARD
-    R_ART_IDX --> C_BC
-    R_ART_IDX --> C_CCARD
     R_ART --> C_ARTL
     C_ARTL --> C_BC
     C_ARTL --> C_TOC
     C_ARTL --> C_ACARD
     R_CAL --> C_CAL
     R_MAP --> C_MAP
-    R_ASK --> C_ASK
-    R_WIZ --> C_WIZ
-    R_ERR --> C_SRCH
+    R_LAY --> C_ASK
     C_ASK --> R_API
 
     S_CNT --> D_CORE
@@ -170,7 +161,7 @@ flowchart TD
 | `src/routes/+layout.svelte` | Root SvelteKit layout | `children` snippet + route metadata from `page.data` | Renders skip-to-content link, `<Header />`, `<main>`, and `<Footer />`, plus global CSS and font preloads. |
 | `src/lib/components/SeoHead.svelte` | Svelte 5 component | `title`, `description`, `canonicalUrl`, `ogType`, `ogImageUrl`, `ogImageAlt`, `articleMeta?`, `noindex?`, `jsonLd?` | Renders `<svelte:head>` title, description, canonical link, Open Graph (`og:*`, `article:*`), Twitter cards, robots meta, and safe serialized JSON-LD scripts. |
 | `src/lib/components/ArticleLayout.svelte` | Svelte 5 component | `article`, `html`, `categoryMeta`, `headings`, `relatedArticles` | Composes `<Breadcrumbs />`, article metadata header, responsive grid pairing `{@html html}` prose with `<TableOfContents />`, optional Source card, unofficial verification notice, and up to 3 sibling `<ArticleCard />` items. |
-| `src/lib/components/Header.svelte` | Svelte 5 component | `activeCategory?`, `activeNav?`, `headerSearchShortcut?` | Renders brand gear logo (`/`), primary navigation links (`Home`, `Explore`, `About`, `Contribute`), compact `<SearchBar variant="header" />`, `<ThemeToggle />`, and accessible mobile menu drawer. |
+| `src/lib/components/Header.svelte` | Svelte 5 component | `activeCategory?`, `activeNav?`, `headerSearchShortcut?` | Renders brand gear logo (`/`), primary navigation links (`Home`, `Explore`, `About Geary`, `Contribute`), compact `<SearchBar variant="header" />`, `<ThemeToggle />`, and accessible mobile menu drawer. |
 | `src/lib/components/ThemeToggle.svelte` | Svelte 5 component | None | Renders accessible color theme menu (`Light`, `Dark`, `System default`) synced with `localStorage` (`geary-theme`) and `src/app.html` bootstrap. |
 | `src/lib/components/Footer.svelte` | Svelte 5 component | None | Renders global footer copyright and legal links (`/terms`, `/privacy`). |
 | `src/lib/components/Breadcrumbs.svelte` | Svelte 5 component | `items: Array<{ label: string; href?: string }>` | Renders semantic breadcrumb trail linking parent routes and marking the current page (`aria-current="page"`). |
@@ -178,14 +169,11 @@ flowchart TD
 | `src/lib/components/ArticleCard.svelte` | Svelte 5 component | `article`, `categoryMeta?`, `showCategoryBadge?` | Renders scannable article link card with title and 2-line body preview. |
 | `src/lib/components/TableOfContents.svelte` | Svelte 5 component | `headings: MarkdownHeading[]`, `mode: 'desktop' \| 'mobile'` | Filters `depth === 2 \|\| depth === 3`; renders nothing when `< 2` headings exist; outputs sticky sidebar (`desktop`) or `<details>` disclosure (`mobile`). |
 | `src/lib/components/SearchBar.svelte` | Svelte 5 component | `variant: 'hero' \| 'header'`, `enableGlobalShortcut?: boolean` | Lazily fetches and caches `/search-index.json` in module memory; calls `filterAndRankArticles` (`src/lib/search.ts`); manages keyboard navigation, outside-click dismissal, zero-match category pills, and fetch-error fallback UI. |
-| `src/lib/components/ExploreSpotlight.svelte` | Svelte 5 component | `items`, `initialDateKey`, `groupSize = 3`, `groupCount = 3` | Displays 3 articles in a single row at the bottom of the Home hero, cycling automatically through 3 daily randomized groups (9 articles/day) with no manual controls and pausing on hover/focus/reduced-motion. |
+| `src/lib/components/ExploreSpotlight.svelte` | Svelte 5 component | `items`, `initialDateKey`, `groupSize = 3`, `groupCount = 3` | Legacy component; the current home hero does not render featured articles. |
 | `src/lib/components/AcademicCalendar.svelte` | Svelte 5 component | Data from `src/data/academic-calendar.ts` | Renders the searchable, category-filterable AY 2026–2027 BulSU Academic Calendar grouped by month on `/calendar`, with sticky filter bar, month jump nav, `/` & `Ctrl/Cmd+K` shortcut, and floating back-to-top button. |
 | `src/lib/components/CampusMap.svelte` | Svelte 5 component | Data from `src/data/campus-map.ts` | Renders the full-bleed interactive 2D BulSU Malolos SVG schematic, floating search (`campus-map/CampusMapSearch.svelte`), desktop card / mobile bottom-sheet inspector (`campus-map/BuildingInspector.svelte`), and pan/zoom viewport state (`campus-map/viewport.svelte.ts`). |
-| `src/lib/components/ClearanceWizard.svelte` | Svelte 5 component | `requests: WizardRequestView[]` | Renders the `/wizard` request picker and per-request requirements checklist; persists checked indices to `localStorage` (`geary:wizard:v1`), mirrors state into the URL hash via `history.replaceState`, restores on mount, and falls back cleanly on malformed hash/storage (`ERR-13`). |
-| `src/routes/wizard/+page.server.ts` + `+page.svelte` | SvelteKit route | Articles collection | Aggregates `wizard` frontmatter via `getWizardRequests`, renders page chrome, disclaimer note, and mounts `<ClearanceWizard />`; category pages render an entry card when their guides declare wizard requests. |
-| `src/lib/wizard.ts` | Pure TypeScript module | `articles`, `hash`, `storage` | Flattens article `wizard` frontmatter into `WizardRequestView[]` (`getWizardRequests`, `getWizardRequestsForCategory`) and parses/builds shareable `#<id>:<indices>` URL hash state (`parseWizardHash`, `buildWizardHash`) plus guarded `localStorage` read/write helpers. |
 | `src/lib/server/content.ts` | Server content module | Bundled `src/content/articles/**/*.md` via Vite `?raw` glob | Parses YAML frontmatter (`gray-matter`), validates via `articleSchema` (`zod`), compiles GFM Markdown + unique heading IDs (`marked`), extracts `headings` and plain-text `preview`, and exposes `getAllArticles()`, `getArticleBySlug()`, and `buildSearchIndex()`. |
-| `src/lib/search.ts` | Pure TypeScript module | `items: SearchIndexItem[]`, `query: string` | Normalizes queries and scores multi-term literal substring matches (`title` > `headings`/`subcategory` > `preview`/`categoryLabel`). |
+| `src/lib/search.ts` | Pure TypeScript module | `items: SearchIndexItem[]`, `query: string` | Normalizes queries and scores multi-term literal substring matches (`title` > `headings` > `preview`/`categoryLabel`). |
 | `src/lib/articles.ts` | Pure TypeScript module | Articles list | Subcategory grouping, daily deterministic shuffle/partitioning (`getDailyItemGroups`), sibling selection, preview extraction, and UTC date formatting. |
 | `src/lib/calendar.ts` | Pure TypeScript module | Calendar events, filters, query | Multi-category filtering, multi-token search, and chronological month grouping for `/calendar`. |
 | `src/lib/map-search.ts` | Pure TypeScript module | Campus map buildings/locations, query | Location/building search, floor partitioning/grouping, and clamped SVG viewBox pan/zoom math. |
@@ -234,30 +222,7 @@ export interface CategoryMeta {
 
 #### `src/lib/content-schema.ts` (Zod article schema)
 
-```ts
-import { z } from 'zod';
-import { CATEGORY_SLUGS } from '../data/categories';
-
-const httpUrlSchema = z.url({ protocol: /^https?$/ });
-
-export const articleSourceSchema = z.object({
-  label: z.string().min(1),
-  url: httpUrlSchema.optional(),
-});
-
-export const articleSchema = z.object({
-  title: z.string().min(1),
-  category: z.enum(CATEGORY_SLUGS),
-  subcategory: z.string().min(1),
-  updatedDate: z.coerce.date(),
-  source: z.string().min(1).optional(),
-  sourceUrl: httpUrlSchema.optional(),
-  sources: z.array(articleSourceSchema).min(1).optional(),
-  wizard: z.array(wizardRequestSchema).optional(),
-});
-```
-
-`wizardRequestSchema` enforces the `SW-INT-09` contract: `id` matching `^[a-z0-9]+(-[a-z0-9]+)*$`, non-empty `title`, optional `summary`/`office`/`fee`/`processingTime`/`guideAnchor` strings, and `requirements` of at least one `{ label, note? }` item. `src/lib/wizard.ts` flattens these entries into `WizardRequestView` objects that additionally carry the resolved `articleSlug`, `articleTitle`, and `articleCategory`, so the wizard checklist always links back to its single-source guide (`SRS-FUNC-WIZ-01`).
+Article frontmatter requires a nonempty `title`, normalized `category`, and `updatedDate`. It optionally accepts `categoryIcon`, `source`, `sourceUrl`, and a nonempty `sources` array. Source URLs use HTTP or HTTPS. The source file defines the authoritative schema; there is no wizard frontmatter.
 
 #### `src/routes/search-index.json/+server.ts`
 
@@ -270,7 +235,6 @@ export interface SearchIndexItem {
   preview: string;
   category: CategorySlug;
   categoryLabel: string;
-  subcategory: string;
   headings: string[];
 }
 ```
@@ -287,9 +251,8 @@ export interface AskIndexItem {
   slug: string;
   title: string;
   excerpt: string;
-  category: CategorySlug;
+  category: CategorySlug | 'geary';
   categoryLabel: string;
-  subcategory: string;
   headings: string[];
   updatedDate: string; // YYYY-MM-DD
   url: string; // /articles/<slug>
@@ -302,7 +265,6 @@ export interface AskSource {
   title: string;
   url: string;
   categoryLabel: string;
-  subcategory: string;
   updatedDate: string;
   excerpt: string;
   text: string; // retrieved chunk passage
@@ -330,15 +292,15 @@ export function parseCitedAnswer(
 
 #### `src/routes/ask-index.json/+server.ts`
 
-Edge-cached SSR `GET` endpoint returning JSON conforming to `AskIndexItem[]` (`SW-INT-07`). Items include article passages and the About, Terms of Service, and Privacy Policy page content. Each item carries `slug`, `title`, `excerpt`, `category`, `categoryLabel`, `headings`, `updatedDate`, `url`, and `chunks` produced by `buildAskChunks()` in `src/lib/ask.ts`. Pages without an update date use an empty `updatedDate`. The API accepts article paths and the three information page paths as citations.
+Edge-cached SSR `GET` endpoint returning JSON conforming to `AskIndexItem[]` (`SW-INT-07`). Items include article passages, the About, Terms, and Privacy pages, calendar events, and campus locations. Each item carries `slug`, `title`, `excerpt`, `category`, `categoryLabel`, `headings`, `updatedDate`, `url`, and `chunks` produced by `buildAskChunks()` in `src/lib/ask.ts`. Pages without an update date use an empty `updatedDate`. The API accepts article, information page, calendar, and map source URLs.
 
 #### `src/routes/api/ask/+server.ts`
 
-Stateless SSR `POST` endpoint (`SW-INT-08`) that validates `{ query, sources }`, builds the grounded citation prompt via `buildAskMessages()` in `src/lib/ask.ts`, invokes Cloudflare Workers AI through `platform.env.AI` (`@cf/meta/llama-3.1-8b-instruct` or configured equivalent), and returns `{ answer }` or `{ error }`. Stores nothing, sets no cookies, and responds `503` when the `AI` binding is absent and `502` on upstream failure.
+Stateless SSR `POST` endpoint (`SW-INT-08`) that validates `{ query, sources, history? }`, builds the grounded citation prompt via `buildAskMessages()` in `src/lib/ask.ts`, invokes Cloudflare Workers AI through `platform.env.AI` (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` or configured equivalent), and returns `{ answer }` or `{ error }`. Stores nothing, sets no cookies, and responds `503` when the `AI` binding is absent and `502` on upstream failure.
 
 #### `src/routes/corpus.json/+server.ts`
 
-Edge-cached SSR `GET` endpoint exporting the full article corpus (`SW-INT-05`) consumed by the MCP Worker. Each record carries `slug`, `title`, `category`, `categoryLabel`, `subcategory`, ISO `updatedDate`, `preview`, resolved `sources`, and `content` — the raw `.md` file bytes (frontmatter plus body) captured via Vite `import.meta.glob('...', { query: '?raw' })` so `get_article` returns source-identical Markdown. The payload embeds the `CATEGORIES` registry for label resolution.
+Edge-cached SSR `GET` endpoint exporting the full article corpus (`SW-INT-05`) consumed by the MCP Worker. Each record carries `slug`, `title`, `category`, `categoryLabel`, ISO `updatedDate`, `preview`, resolved `sources`, and `content` — the raw `.md` file bytes (frontmatter plus body) captured via Vite `import.meta.glob('...', { query: '?raw' })` so `get_article` returns source-identical Markdown. The payload embeds the `CATEGORIES` registry for label resolution.
 
 #### `mcp/` — Read-only MCP Worker (`F-07`)
 
@@ -346,7 +308,7 @@ Optional Cloudflare Worker (`mcp/worker.ts`, configured by `mcp/wrangler.toml`) 
 
 ### 5.3 External runtime integrations
 
-Geary's core information portal has no database, hosted search SaaS, authentication service, or third-party tracking scripts. The single runtime external call is `POST /api/ask`, a stateless SvelteKit server route that relays the question and retrieved public article excerpts to Cloudflare Workers AI (`platform.env.AI` binding on Cloudflare deployments; model `@cf/meta/llama-3.1-8b-instruct` or configured equivalent) and returns the answer text; it stores nothing, sets no cookies, and returns `503` when the `AI` binding is unconfigured. Retrieval itself is client-side literal-token matching over `/ask-index.json`, so no embeddings index, Vectorize database, or paid API plan is required. The optional `mcp/` Cloudflare Worker is a separate read-only deployable that serves only the `/corpus.json` endpoint; it is not part of the site route tree and holds no credentials. The `/contribute` page embeds a Google Form as an optional community submission surface; it is a documented governance exception that requires a team scope decision before expansion.
+Geary's core information portal has no database, hosted search SaaS, authentication service, or third-party tracking scripts. The single runtime external call is `POST /api/ask`, a stateless SvelteKit server route that relays the question and retrieved public article excerpts to Cloudflare Workers AI (`platform.env.AI` binding on Cloudflare deployments; model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` or configured equivalent) and returns the answer text; it stores nothing, sets no cookies, and returns `503` when the `AI` binding is unconfigured. Retrieval itself is client-side literal-token matching over `/ask-index.json`, so no embeddings index, Vectorize database, or paid API plan is required. The optional `mcp/` Cloudflare Worker is a separate read-only deployable that serves only the `/corpus.json` endpoint; it is not part of the site route tree and holds no credentials. The `/contribute` page embeds a Google Form as an optional community submission surface; it is a documented governance exception that requires a team scope decision before expansion.
 
 ## 6. Project directory structure
 
@@ -395,7 +357,6 @@ geary/
 │   │   ├── content.test.ts          # Zod frontmatter validation & Markdown compilation + headings
 │   │   ├── map-search.test.ts       # Campus map search, directory integrity & viewBox math
 │   │   ├── mcp.test.ts              # MCP corpus tools & JSON-RPC dispatch (F-07)
-│   │   ├── wizard.test.ts           # Wizard request aggregation & hash/storage helpers (F-09)
 │   │   ├── search.test.ts           # Query scoring & pure buildSearchIndex() contract (< 100 KB)
 │   │   └── seo.test.ts              # JSON-LD builders & XSS-safe serialization
 │   └── e2e/
@@ -423,14 +384,13 @@ geary/
     │   ├── search-shortcut.ts       # Shared `/` and `Ctrl/Cmd+K` global shortcut binder
     │   ├── search.ts                # Pure query normalization & weighted scoring engine
     │   ├── seo.ts                   # Pure JSON-LD builders & canonical origin resolution
-    │   ├── wizard.ts                # Wizard request aggregation & hash/storage helpers
     │   ├── server/
     │   │   ├── cache.ts             # Shared CDN Cache-Control header constants
     │   │   ├── content.ts           # Vite ?raw glob + gray-matter + zod + marked loader + buildSearchIndex()
     │   │   └── markdown.ts          # Pure Markdown parser + heading slug extractor (unit-testable)
     │   └── components/
     │       ├── AcademicCalendar.svelte
-    │       ├── AskPanel.svelte       # Cited Q&A panel for /ask (lazy /ask-index.json + /api/ask)
+    │       ├── AskPanel.svelte       # Cited Q&A panel for the floating widget (lazy /ask-index.json + /api/ask)
     │       ├── ArticleCard.svelte
     │       ├── ArticleLayout.svelte
     │       ├── Breadcrumbs.svelte
@@ -476,15 +436,13 @@ geary/
         ├── terms/
         │   ├── +page.server.ts
         │   └── +page.svelte         # Terms of Service & unofficial disclaimer page
-        ├── wizard/
         │   ├── +page.server.ts      # Wizard request aggregation via getWizardRequests()
-        │   └── +page.svelte         # Document Request Wizard checklist page (/wizard)
         ├── robots.txt/
         │   └── +server.ts           # Edge-cached robots.txt referencing sitemap.xml
         ├── search-index.json/
         │   └── +server.ts           # Edge-cached JSON search payload from buildSearchIndex()
         ├── ask-index.json/
-        │   └── +server.ts           # Edge-cached ask corpus payload (SW-INT-07) for /ask
+        │   └── +server.ts           # Edge-cached ask corpus payload (SW-INT-07) for Ask Geary
         ├── corpus.json/
         │   └── +server.ts           # Edge-cached article corpus payload for the MCP Worker (F-07)
         ├── api/
