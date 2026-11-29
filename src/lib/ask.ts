@@ -199,6 +199,22 @@ export function retrieveAskSources(
   }));
 }
 
+/** Retrieve passages from the previous answer's articles for referential follow-ups. */
+export function retrieveFollowUpSources(items: readonly AskIndexItem[], query: string, previous: readonly AskSource[]): AskSource[] {
+  const slugs = new Set(previous.map((source) => source.slug));
+  const words = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const terms = words.filter((word) => word.length > 3 && !ASK_STOP_WORDS.has(word));
+  if (/\b(how much|cost|price|fee)\b/i.test(query)) terms.push('fee', 'cost', 'payment', 'price');
+  const candidates = items.filter((item) => slugs.has(item.slug)).flatMap((item) =>
+    item.chunks.map((chunk) => ({ item, chunk, score: terms.reduce((score, term) => score + (chunk.text.toLowerCase().includes(term) ? 1 : 0), 0) })),
+  );
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates.slice(0, ASK_MAX_SOURCES).map(({ item, chunk }, index) => ({
+    n: index + 1, slug: item.slug, title: item.title, url: item.url, categoryLabel: item.categoryLabel,
+    updatedDate: item.updatedDate, excerpt: item.excerpt, text: chunk.text,
+  }));
+}
+
 /** Whether retrieved evidence is strong enough to justify an answer call. */
 export function hasAnswerableEvidence(sources: readonly AskSource[]): boolean {
   return sources.length > 0 && sources.every((source) => source.text.trim().length > 0);
@@ -218,6 +234,7 @@ const ASK_SYSTEM_PROMPT = [
 export function buildAskMessages(
   query: string,
   sources: readonly AskSource[],
+  history: readonly { question: string; answer: string }[] = [],
 ): Array<{ role: 'system' | 'user'; content: string }> {
   const sourceBlocks = sources
     .map(
@@ -233,7 +250,7 @@ export function buildAskMessages(
     { role: 'system', content: ASK_SYSTEM_PROMPT },
     {
       role: 'user',
-      content: `Question: ${query}\n\nSources:\n\n${sourceBlocks}`,
+      content: `Recent conversation (for context only; use the sources for facts):\n${history.map((turn) => `Student: ${turn.question}\nAssistant: ${turn.answer}`).join("\n")}\n\nQuestion: ${query}\n\nSources:\n\n${sourceBlocks}`,
     },
   ];
 }

@@ -93,7 +93,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     return jsonResponse({ error: 'Ask service is not configured' }, 503);
   }
 
-  const messages = buildAskMessages(query, sources);
+  const history = Array.isArray(record.history) ? record.history.slice(-4).flatMap((entry: unknown) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const turn = entry as Record<string, unknown>;
+    const question = clampString(turn.question, MAX_QUERY_LENGTH).trim();
+    const answer = clampString(turn.answer, 2000).trim();
+    return question && answer ? [{ question, answer }] : [];
+  }) : [];
+  const messages = buildAskMessages(query, sources, history);
 
   try {
     const result = await ai.run(DEFAULT_MODEL, {
