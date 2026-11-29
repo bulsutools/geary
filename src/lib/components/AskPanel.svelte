@@ -29,6 +29,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import { formatArticleDate } from '#lib/articles';
   import {
     hasAnswerableEvidence,
@@ -46,6 +47,7 @@
     | 'asking'
     | 'answered'
     | 'not-covered'
+    | 'uncited'
     | 'index-error'
     | 'api-error';
 
@@ -103,7 +105,15 @@
   }
 
   function handleAnswerClick(event: MouseEvent) {
-    if (event.target instanceof Element && event.target.closest('a[data-citation]') && scrollEl?.contains(event.target)) closeForMobileSource(event);
+    if (!(event.target instanceof Element) || !scrollEl?.contains(event.target)) return;
+    const citation = event.target.closest<HTMLAnchorElement>('a[data-citation]');
+    if (!citation || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const href = citation.getAttribute('href');
+    if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+    event.preventDefault();
+    closeForMobileSource(event);
+    void goto(href);
+
   }
 
   function toggleWidget() {
@@ -140,11 +150,11 @@
     };
     window.addEventListener('geary:open-ask', onOpenEvent);
     document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('click', handleAnswerClick);
+    document.addEventListener('click', handleAnswerClick, true);
     return () => {
       window.removeEventListener('geary:open-ask', onOpenEvent);
       document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('click', handleAnswerClick);
+      document.removeEventListener('click', handleAnswerClick, true);
     };
   });
 
@@ -248,6 +258,8 @@
       const parsed = parseCitedAnswer(data.answer ?? '', retrieved);
       if (parsed.status === 'not-covered') {
         phase = 'not-covered';
+      } else if (!parsed.segments.some((segment) => segment.type === 'citation')) {
+        phase = 'uncited';
       } else {
         segments = parsed.segments;
         phase = 'answered';
@@ -258,6 +270,24 @@
       await tick();
       if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
     }
+  }
+
+  function citedSources(turnSources: AskSource[], answerSegments: AnswerSegment[]): AskSource[] {
+    const cited = new Set(answerSegments.flatMap((segment) => segment.type === 'citation' ? [segment.n] : []));
+    const seen = new Set<string>();
+    return turnSources.filter((source) => {
+      if (!cited.has(source.n) || seen.has(source.slug)) return false;
+      seen.add(source.slug);
+      return true;
+    });
+  }
+
+  function renumberCitations(answerSegments: AnswerSegment[], displayedSources: AskSource[]): AnswerSegment[] {
+    return answerSegments.map((segment) => {
+      if (segment.type !== 'citation') return segment;
+      const index = displayedSources.findIndex((source) => source.url === segment.url && source.title === segment.title);
+      return index < 0 ? segment : { ...segment, n: index + 1 };
+    });
   }
 
   function onSubmit(event: SubmitEvent) {
@@ -369,27 +399,28 @@
         {/if}
 
         {#if turn.phase === 'answered'}
+          {@const displayedSources = citedSources(turn.sources, turn.segments)}
           <div class="flex justify-start">
             <div class="max-w-[90%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-3">
               <div class="text-sm leading-relaxed text-ink-primary [&_p+p]:mt-2 [&_p+ul]:mt-1.5 [&_p+ol]:mt-1.5 [&_ul+p]:mt-2 [&_ol+p]:mt-2 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li+li]:mt-0.5 [&_strong]:font-semibold [&_code]:rounded [&_code]:bg-surface-subtle [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_blockquote]:my-1.5 [&_blockquote]:border-l-2 [&_blockquote]:border-brand-crimson/40 [&_blockquote]:pl-3 [&_blockquote]:text-ink-secondary [&_h1]:mt-2 [&_h1]:font-semibold [&_h2]:mt-2 [&_h2]:font-semibold [&_h3]:mt-1.5 [&_h3]:font-semibold [&_a:not([data-citation])]:text-brand-crimson [&_a:not([data-citation])]:underline [&_a:not([data-citation])]:underline-offset-2">
                 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                {@html renderAskAnswerHtml(turn.segments)}
+                {@html renderAskAnswerHtml(renumberCitations(turn.segments, displayedSources))}
               </div>
 
-              {#if turn.sources.length > 0}
+              {#if displayedSources.length > 0}
               <div class="mt-3 border-t border-border-subtle pt-2.5">
                 <h3 class="text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                   Sources
                 </h3>
                 <ul class="mt-1.5 space-y-2">
-                  {#each turn.sources.filter((source, i, all) => all.findIndex((item) => item.slug === source.slug) === i) as source (source.slug)}
+                  {#each displayedSources as source, sourceIndex (source.slug)}
                     <li>
                       <a
                         href={source.url}
                         onclick={closeForMobileSource}
                         class="text-xs font-semibold text-brand-crimson hover:text-brand-crimson-hover hover:underline underline-offset-2 transition-colors"
                       >
-                        {source.title}
+                        {sourceIndex + 1}. {source.title}
                       </a>
                       {#if source.updatedDate}
                         <p class="mt-0.5 text-[11px] text-ink-secondary">
@@ -409,6 +440,14 @@
           <div class="flex justify-start">
             <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
               Sorry, I don&apos;t know that yet. Please ask me another question.
+            </p>
+          </div>
+        {/if}
+
+        {#if turn.phase === 'uncited'}
+          <div class="flex justify-start">
+            <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
+              Sorry, I couldn't produce an answer with sources. Please try again.
             </p>
           </div>
         {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import {
     CAMPUS_2_PATHS,
     CAMPUS_BUILDINGS,
@@ -25,7 +26,7 @@
 
   const buildingById = new Map<string, CampusBuilding>();
   for (const b of CAMPUS_BUILDINGS) {
-    buildingById.set(b.id, b);
+    if (b.interactive !== false) buildingById.set(b.id, b);
   }
 
   let query = $state('');
@@ -47,7 +48,7 @@
   );
 
   const searchMatches = $derived(
-    query.trim() ? searchCampusLocations(CAMPUS_BUILDINGS, query).slice(0, 12) : [],
+    query.trim() ? searchCampusLocations(CAMPUS_BUILDINGS.filter((building) => building.interactive !== false), query).slice(0, 12) : [],
   );
 
   const matchingBuildingIds = $derived.by(() => {
@@ -78,6 +79,15 @@
       viewport.focusBuilding(building);
     }
   }
+
+  $effect(() => {
+    const buildingId = page.url.searchParams.get('building');
+    const locationId = page.url.searchParams.get('location');
+    const building = buildingId ? buildingById.get(buildingId) : undefined;
+    if (!building) return;
+    const validLocation = locationId && (building.locations.some((item) => item.id === locationId) || building.colleges?.some((item) => item.id === locationId));
+    selectBuilding(building.id, { locationId: validLocation ? locationId : null, centerMap: true });
+  });
 
   function handleSelectMatch(match: MapSearchMatch) {
     query = match.name;
@@ -267,6 +277,9 @@
             : 'var(--color-border-strong)'}
       {@const strokeWidth = isSelected ? 3 : isHighlighted ? 2.6 : isHovered ? 2.2 : 1.6}
 
+      {#if building.interactive === false}
+        <path d={building.svgPath} fill="var(--color-surface-card)" stroke="var(--color-border-strong)" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" />
+      {:else}
       <a
         href={`#${building.id}`}
         data-building-id={building.id}
@@ -303,10 +316,11 @@
           stroke-linejoin="round"
         />
       </a>
+      {/if}
     {/each}
 
     <g aria-hidden="true" style="pointer-events: none">
-      {#each CAMPUS_BUILDINGS as building (`${building.id}-label`)}
+      {#each CAMPUS_BUILDINGS.filter((building) => building.interactive !== false) as building (`${building.id}-label`)}
         {@const isSelected = selectedBuildingId === building.id}
         {@const isHovered = hoveredBuildingId === building.id}
         {@const isHighlighted = matchingBuildingIds.has(building.id)}

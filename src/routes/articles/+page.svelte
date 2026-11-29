@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageProps } from './$types';
-  import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import { formatArticleDate } from '#lib/articles';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import { filterAndRankArticles } from '#lib/search';
@@ -9,13 +10,53 @@
   const { data }: PageProps = $props();
   let query = $state('');
   let category = $state('all');
+  let categoryScroll: HTMLDivElement | undefined = $state();
+  let canScrollLeft = $state(false);
+  let canScrollRight = $state(false);
+
+  function updateCategoryScroll() {
+    if (!categoryScroll) return;
+    canScrollLeft = categoryScroll.scrollLeft > 1;
+    canScrollRight = categoryScroll.scrollLeft + categoryScroll.clientWidth < categoryScroll.scrollWidth - 1;
+  }
+
+  function scrollCategories(direction: number) {
+    categoryScroll?.scrollBy({ left: direction * 200, behavior: 'smooth' });
+  }
+
+  $effect(() => {
+    const element = categoryScroll;
+    if (!element) return;
+    const observer = new ResizeObserver(updateCategoryScroll);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    updateCategoryScroll();
+    return () => observer.disconnect();
+  });
+
+  onMount(() => {
+    if (sessionStorage.getItem('geary-barrel-roll') !== '1') return;
+    sessionStorage.removeItem('geary-barrel-roll');
+    if (page.url.searchParams.get('q')?.trim().toLowerCase() !== 'do a barrel roll' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    requestAnimationFrame(() => {
+      document.documentElement.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 1500, easing: 'ease-in-out' });
+    });
+  });
+
+  $effect(() => {
+    query = page.url.searchParams.get('q') ?? '';
+    category = 'all';
+  });
 
   const filteredArticles = $derived.by(() => {
-    const matches = query.trim()
-      ? new Set(filterAndRankArticles(data.articles, query, data.articles.length).map((article) => article.slug))
-      : null;
+    if (query.trim()) {
+      const articlesBySlug = new Map(data.articles.map((article) => [article.slug, article]));
+      return filterAndRankArticles(data.articles, query, data.articles.length)
+        .map((match) => articlesBySlug.get(match.slug)!)
+        .filter((article) => category === 'all' || article.category === category);
+    }
     return data.articles
-      .filter((article) => (category === 'all' || article.category === category) && (!matches || matches.has(article.slug)))
+      .filter((article) => category === 'all' || article.category === category)
       .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate) || a.title.localeCompare(b.title));
   });
 
@@ -36,11 +77,7 @@
 />
 
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-  <div class="mb-8 max-w-3xl border-b border-border-subtle pb-6">
-    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Articles' }]} />
-    <h1 class="font-heading text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary sm:text-[2.25rem]">Articles</h1>
-  </div>
-
+  <h1 class="sr-only">Articles</h1>
   <div class="flex flex-col gap-3 sm:flex-row">
     <label class="relative min-w-0 flex-1">
       <span class="sr-only">Search articles</span>
@@ -49,11 +86,21 @@
     </label>
   </div>
 
-  <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter articles by category">
-    <button type="button" aria-pressed={category === 'all'} onclick={() => category = 'all'} class={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${category === 'all' ? 'border-brand-crimson bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-surface-card text-ink-secondary hover:border-brand-crimson'}`}>All</button>
-    {#each data.categories as item (item.slug)}
-      <button type="button" aria-pressed={category === item.slug} onclick={() => category = item.slug} class={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${category === item.slug ? 'border-brand-crimson bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-surface-card text-ink-secondary hover:border-brand-crimson'}`}>{item.title}</button>
-    {/each}
+  <div class="mt-5 flex items-stretch border-b border-border-subtle" role="group" aria-label="Filter articles by category">
+    {#if canScrollLeft}
+      <button type="button" aria-label="Scroll categories left" onclick={() => scrollCategories(-1)} class="shrink-0 px-2 text-ink-secondary hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">‹</button>
+    {/if}
+    <div bind:this={categoryScroll} onscroll={updateCategoryScroll} class="category-scroll min-w-0 flex-1 overflow-x-auto">
+    <div class="flex w-max min-w-full items-stretch gap-6 sm:gap-8">
+      <button type="button" aria-pressed={category === 'all'} onclick={() => category = 'all'} class={`shrink-0 border-b-2 px-0.5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-crimson ${category === 'all' ? 'border-brand-crimson text-brand-crimson' : 'border-transparent text-ink-secondary hover:text-ink-primary'}`}>All</button>
+      {#each data.categories as item (item.slug)}
+        <button type="button" aria-pressed={category === item.slug} onclick={() => category = item.slug} class={`shrink-0 border-b-2 px-0.5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-crimson ${category === item.slug ? 'border-brand-crimson text-brand-crimson' : 'border-transparent text-ink-secondary hover:text-ink-primary'}`}>{item.title}</button>
+      {/each}
+    </div>
+    </div>
+    {#if canScrollRight}
+      <button type="button" aria-label="Scroll categories right" onclick={() => scrollCategories(1)} class="shrink-0 px-2 text-ink-secondary hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">›</button>
+    {/if}
   </div>
 
   {#if filteredArticles.length}
@@ -69,8 +116,13 @@
     </div>
   {:else}
     <div class="mt-6 rounded-xl border border-border-subtle bg-surface-card px-5 py-12 text-center">
-      <p class="text-sm text-ink-secondary">No articles match your search and filters.</p>
+      <p class="text-sm text-ink-secondary">No articles match your search.</p>
       <button type="button" onclick={() => { query = ''; category = 'all'; }} class="mt-3 text-sm font-semibold text-brand-crimson hover:underline focus-visible:outline-2 focus-visible:outline-brand-crimson">Clear search and filters</button>
     </div>
   {/if}
 </div>
+
+<style>
+  .category-scroll { scrollbar-width: none; }
+  .category-scroll::-webkit-scrollbar { display: none; }
+</style>

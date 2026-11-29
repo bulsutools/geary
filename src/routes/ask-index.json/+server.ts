@@ -6,6 +6,8 @@ import { buildAskChunks, type AskIndexItem } from '#lib/ask';
 import aboutPage from '../about/+page.svelte?raw';
 import termsPage from '../terms/+page.svelte?raw';
 import privacyPage from '../privacy/+page.svelte?raw';
+import { ACADEMIC_CALENDAR_EVENTS, ACADEMIC_CALENDAR_META, CALENDAR_CATEGORY_MAP } from '../../data/academic-calendar';
+import { CAMPUS_BUILDINGS, LOCATION_CATEGORY_LABELS } from '../../data/campus-map';
 
 let cachedAskIndex: AskIndexItem[] | null = null;
 
@@ -56,7 +58,20 @@ function buildAskIndex(): AskIndexItem[] {
     const text = extractText(fragment).replace(/[ \t]+/g, ' ').trim();
     return { slug: page.slug, title: page.title, excerpt: `Information about Geary: ${page.title}`, category: 'geary', categoryLabel: 'About Geary', headings, updatedDate: page.date, url: page.url, chunks: buildAskChunks(text) };
   });
-  cachedAskIndex = [...articles, ...staticPages];
+  const calendar: AskIndexItem[] = ACADEMIC_CALENDAR_EVENTS.map((event) => {
+    const category = CALENDAR_CATEGORY_MAP[event.category].label;
+    const text = `${event.title}. Date: ${event.monthLabel} ${event.dateText}. Academic year: ${ACADEMIC_CALENDAR_META.academicYear}. Category: ${category}.${event.subjectToPresidentialChange ? ` ${ACADEMIC_CALENDAR_META.presidentialNote}` : ''}`;
+    return { slug: `calendar-${event.id}`, title: event.title, excerpt: text, category: 'geary', categoryLabel: 'Academic Calendar', headings: [event.monthLabel, category, ACADEMIC_CALENDAR_META.academicYear], updatedDate: '', url: '/calendar', chunks: buildAskChunks(text) };
+  });
+  const map: AskIndexItem[] = CAMPUS_BUILDINGS.filter((building) => building.interactive !== false).flatMap((building) => {
+    const entries = [
+      { id: building.id, locationId: null, name: building.name, keywords: [building.shortLabel], text: `${building.name}. ${building.summary}` },
+      ...(building.colleges ?? []).map((college) => ({ id: college.id, locationId: college.id, name: college.name, keywords: college.keywords ?? [], text: `${college.name} is located in ${building.name}. ${building.summary}` })),
+      ...building.locations.map((location) => ({ id: location.id, locationId: location.id, name: location.name, keywords: location.keywords ?? [], text: `${location.name} is located in ${building.name}${location.floor ? `, ${location.floor}` : ''}. Category: ${LOCATION_CATEGORY_LABELS[location.category]}.${location.notes ? ` ${location.notes}` : ''}` })),
+    ];
+    return entries.map((entry) => ({ slug: `map-${building.id}-${entry.id}`, title: entry.name, excerpt: entry.text, category: 'geary' as const, categoryLabel: 'Campus Map', headings: [building.name, ...entry.keywords], updatedDate: '', url: `/map?${new URLSearchParams({ building: building.id, ...(entry.locationId ? { location: entry.locationId } : {}) })}`, chunks: buildAskChunks(entry.text) }));
+  });
+  cachedAskIndex = [...articles, ...staticPages, ...calendar, ...map];
   return cachedAskIndex;
 }
 
