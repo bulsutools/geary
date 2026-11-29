@@ -1,8 +1,10 @@
 ---
 title: "How to File a Leave of Absence"
 category: "enrollment"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
+  - label: "ALAB School Management System"
+    url: "https://alabsms.bulsu.edu.ph"
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
   - label: "BulSU Office of the University Registrar - Deadline for Filing Dropping and/or Leave of Absence, 1st Semester A.Y. 2025-2026 (Sep 22, 2025)"
@@ -15,47 +17,75 @@ sources:
     url: "https://www.facebook.com/permalink.php?story_fbid=pfbid0ooC5AuHyF7xdot8Smp8Vuz3FMJyqzvWzRhyR9ep5htpm2J1s8HnRbDREYNbXXNNPl&id=61576726373776"
 ---
 
-Filing an official Leave of Absence (LOA) lets you pause enrollment for 1 semester or up to 1 full year without using up your maximum residency. Stopping class attendance without an approved LOA keeps your residency clock running and can lead to failing or Unofficially Dropped (`UD`) marks.
+An approved Leave of Absence (LOA) lets you pause enrollment for up to 1 year without using your maximum residency. Submit your request through ALAB School Management System, then bring the required documents to the Registrar. The Registrar decides whether to approve it.
 
-## Limits, deadlines, and penalties
+## Filing limits and deadlines
 
-Keep these residency and duration rules in mind before filing:
+You can file through ALAB when your student status is active and a term is open. You can have only one pending request at a time. The Office of the University Registrar announces the filing deadline each semester.
 
-- Maximum duration is **1 year** for an official LOA.
-- Approved LOA semesters do not count toward maximum residency, which is 4 years for 2-year courses, 6 years for 4-year courses, and 7.5 years for 5-year courses.
-- Overstaying beyond 1 year lets your Dean require **3 to 6 additional academic units** when you return.
+An approved LOA can last up to **1 year**. If you stay away longer, your Dean may require you to take 3 to 6 additional academic units when you return.
 
-The Office of the University Registrar announces each semester's filing deadline on Facebook. For timing reference, the 1st Semester 2025-2026 cutoff for dropping and LOA was October 4, 2025.
+### Leave of absence and residency
 
-Student Government officers follow a separate internal filing rule when stepping back from council duties, which does not replace filing an academic LOA with the Registrar.
+Approved LOA semesters do not count toward your maximum residency. The limits are:
 
-## File a leave of absence
+- **2-year courses:** 4 years
+- **4-year courses:** 6 years
+- **5-year courses:** 7.5 years
 
-1. Request the LOA Form from the Office of the University Registrar before the semester's filing deadline.
-2. Fill out the form completely and get every required clearance or signature listed on it.
-3. Photocopy your fully signed LOA form before turning it in.
-4. Submit the original form to the Office of the University Registrar and ask the receiving clerk to write their full name and signature on your photocopy as proof of receipt. Keep this copy for readmission.
+If you stop attending without an approved LOA, your residency clock continues to run. You may also receive failing or Unofficially Dropped (`UD`) marks.
 
-## Apply for readmission
+## Prepare your documents
 
-### Standard readmission steps
+Before submitting your request in ALAB, bring your Dean-endorsed letter and LOA form to the Registrar's office. The Registrar checks the letter before deciding on your request. Failure to submit the LOA form within the prescribed period will result in rejection. Ask the Registrar where to obtain the form and when to submit it.
 
-1. Go in person to the Office of the University Registrar to apply for readmission. Bring your signed LOA photocopy to speed up verification.
-2. Take the Readmission Slip issued by the Registrar and hand it personally to your College or Campus Dean, or their authorized representative. The Dean cannot deny a readmitted student from enrolling.
+If you are already officially enrolled, you must also submit a dropping form.
 
-### External campus requirements
+## Submit your request in ALAB
 
-Check your College Dean or campus admissions page before your return semester for local requirements. For reference, returning students at Sarmiento Campus submitted these documents:
+1. Sign in to [ALAB School Management System](https://alabsms.bulsu.edu.ph) and open **Leave of Absence** from the left menu.
+2. Check your current term and student status, then read the **Before you submit** notice.
+3. Enter your reason for leave in 10 to 1,000 characters.
+4. Check the box acknowledging that you understand what happens when you submit the request.
+5. Select **Submit** and review the confirmation. If you have an unvalidated enrollment, acknowledge its deletion when prompted.
+6. Select **Yes, submit** to send the request to the Registrar.
 
-- Re-admission Letter addressed to the Campus Dean
-- Completed Clearance Form
-- Medical Certificate, if your absence was due to physical illness
-- Psychological Evaluation, if your absence was due to a mental health condition
-- Report of Grades, if requested by your campus for that semester
+For guided practice with sample data, open **User Guide** in ALAB's left menu, choose **Leave of Absence**, and select **Play guide**. Practice actions are not saved or sent.
 
-## Curriculum rules when you return
+## What happens to your enrollment
 
-If your program's curriculum changed while you were away, your year level decides which checklist you follow:
+If you have started enrolling but are not yet officially enrolled, your enrollment is deleted when you submit the request. You cannot enroll while the request is pending. If the request is rejected or canceled, the deleted enrollment is restored; check the **Enrollment** page.
 
-- Returning 2nd-year students in a 4-year course and returning 3rd-year students in a 5-year course shift to the new curriculum.
-- Penultimate or senior-year returnees on an old curriculum follow subject substitution rules, replacing unoffered old subjects with related subjects of equal or higher credit units.
+If you are already officially enrolled, you keep your classes while the request is pending. Once the Registrar approves your LOA, your enrolled subjects are officially dropped and each appears as `D` (Officially Dropped) on your transcript. Any refund follows the dropping refund rule.
+
+## Track or cancel your request
+
+Open **Leave of Absence** in ALAB to see your request status and any comments from the Registrar. Your request remains **Pending** until the Registrar decides. Once approved, your status becomes **On leave**, and you cannot enroll while on leave.
+
+You can cancel a pending request by selecting **Cancel request** and confirming. The form becomes available again if you want to file a new request. If your request is rejected, check the Registrar's remarks; you can file again.
+
+The **Leave history** section shows earlier requests and terms spent on leave. A returned request can also show your return date and the Registrar's remarks.
+
+## When the filing form is unavailable
+
+- If you already have a pending request, cancel it first if you want to file a new one.
+- If there is no active term, wait until a term opens.
+- If your student status is not active, see the Registrar.
+
+## Return from leave
+
+Report to the Office of the University Registrar to return as a returnee. The existing readmission procedure calls for a Readmission Slip from the Registrar, which you hand to your College or Campus Dean or their authorized representative. The Dean cannot deny a readmitted student from enrolling. Keep a copy of your signed LOA form for readmission.
+
+Check your College Dean or campus admissions page for local requirements before your return semester. For reference, Sarmiento Campus has asked returning students for:
+
+- A readmission letter addressed to the Campus Dean
+- A completed clearance form
+- A medical certificate, if the absence was due to physical illness
+- A psychological evaluation, if the absence was due to a mental health condition
+- A report of grades, if requested for that semester
+
+## Curriculum changes during leave
+
+If your program's curriculum changed while you were away, returning 2nd-year students in a 4-year course and returning 3rd-year students in a 5-year course shift to the new curriculum. Penultimate or senior-year returnees on an old curriculum follow subject substitution rules: unoffered old subjects are replaced with related subjects of equal or higher credit units.
+
+Student Government officers follow a separate internal filing rule when stepping back from council duties. They still need to file an academic LOA with the Registrar.
