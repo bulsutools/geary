@@ -1,7 +1,7 @@
 <script lang="ts">
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import {
     ACADEMIC_CALENDAR_EVENTS,
     CALENDAR_CATEGORIES,
@@ -195,6 +195,20 @@
       mobileAgendaEl?.scrollIntoView({ block: 'nearest' });
     }
   }
+
+  $effect(() => {
+    const eventId = page.url.searchParams.get('event');
+    if (!eventId) return;
+    const event = ACADEMIC_CALENDAR_EVENTS.find((item) => item.id === eventId);
+    if (!event) return;
+    untrack(() => {
+      query = '';
+      if (selectedCategories.length > 0 && !selectedCategories.includes(event.category)) {
+        selectedCategories = [...selectedCategories, event.category];
+      }
+      void selectSearchResult(event);
+    });
+  });
 
   function handleSearchKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {

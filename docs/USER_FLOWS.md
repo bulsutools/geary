@@ -15,7 +15,7 @@
 
 ### 1.2 Purpose and actors
 
-This specification covers Geary's operational modes (`MODE-01` to `MODE-06`), master navigation flow, end-to-end user journeys (`UJ-01` to `UJ-08`), use cases (`UC-01` to `UC-08`), alternative flows (`AF-*`), exception flows (`EF-*`), and off-nominal error scenarios (`ERR-01` to `ERR-13`), including campus map lookup, ask-the-handbook Q&A, and the document request wizard.
+This specification covers Geary's operational modes (`MODE-01` to `MODE-06`), master navigation flow, end-to-end user journeys (`UJ-01` to `UJ-08`), use cases (`UC-01` to `UC-08`), alternative flows (`AF-*`), exception flows (`EF-*`), and off-nominal error scenarios (`ERR-01` to `ERR-13`), including campus map lookup and Ask Geary.
 
 Actors are defined in [PROJECT_CHARTER.md](./PROJECT_CHARTER.md) Section 5:
 
@@ -33,7 +33,6 @@ Actors are defined in [PROJECT_CHARTER.md](./PROJECT_CHARTER.md) Section 5:
 | `MODE-03` | Degraded / off-nominal recovery | Search returns zero matches, the search index fails to load on weak mobile data, or a student hits a broken URL. | The interface shows recovery options: category quick-jump links, retry guidance, or the branded `404` page. |
 | `MODE-04` | Build-time content authoring and PR validation | A contributor adds or edits a Markdown article and runs the build locally or opens a pull request. | Zod schema validation checks frontmatter, SvelteKit builds cleanly, unit tests validate the search index payload, and CI checks run before merge. |
 | `MODE-05` | Ask Geary Q&A | Student opens the floating **Ask Geary** chat widget in the bottom-right corner and submits a natural-language question. | Client retrieves evidence chunks locally from `/ask-index.json`, then a single `POST /api/ask` call returns a cited answer or a not-covered fallback. |
-| `MODE-06` | Interactive request checklist | Student opens `/wizard` or follows a `#<request-id>` deep link from an article or category card. | Svelte island renders request picker and requirements checklist; checkbox state persists in `localStorage` and URL hash without backend calls. |
 
 ## 2. Master navigation and state transition diagram (ISO/IEC/IEEE 29148 Clause 9.3.4)
 
@@ -56,8 +55,6 @@ flowchart TD
 
     CAT_PAGE -->|"Scan Subcategory Groups"| ART_PAGE
     CAT_PAGE -->|"0 Articles in Category"| CAT_EMPTY["Empty State + Home Link"]
-    CAT_PAGE -->|"Wizard Entry Card"| WIZARD["Document Request Wizard (/wizard)"]
-    ART_PAGE -->|"Check off your requirements link"| WIZARD
 
     HERO_SRCH -->|"Fetch Static Search Index"| MATCH{"Matches Found?"}
     MATCH -->|"Yes (up to 8 ranked)"| ART_PAGE
@@ -120,16 +117,16 @@ sequenceDiagram
     Search->>Article: Navigates to /articles/[slug]
 ```
 
-### `UJ-02`: Category and subcategory browsing (enrollment or campus spots)
+### `UJ-02`: Category browsing (enrollment or campus spots)
 
 - Actor: `ACT-01` (Incoming Freshman) or `ACT-02` (Shiftee / Transferee)
 - Trigger: The student does not know BulSU's exact administrative terms yet and wants to browse enrollment steps or campus food spots.
 - Operational mode: `MODE-01`
 - Steps:
-  1. The student opens `/` and scrolls past the search bar to the 7-category directory.
+  1. The student opens Articles from the Explore menu.
   2. They scan category descriptions, article counts, and preview links.
   3. They open *Enrollment* (`/categories/enrollment`).
-  4. Articles appear grouped under `subcategory` headings (such as *Freshmen*, *Shifting & Transferring*, and *Returning / LOA*).
+  4. Articles appear in a grid.
   5. They read the short previews and open *How to Shift Programs in BulSU*.
 - Expected outcome: The student locates the right procedure through a clear hierarchy without guessing university jargon.
 
@@ -189,25 +186,15 @@ sequenceDiagram
 - Steps:
   1. Student clicks the floating **Ask Geary** button in the bottom-right corner (closed by default with a `1` unread badge; clears on open) or the `Ask Geary` trigger on `/`, revealing the hardcoded greeting `"Hi! What can I help you with?"`.
   2. Student types a question (or taps an example question) and submits.
-  3. The browser lazily downloads `/ask-index.json` once and retrieves the top matching article passages locally.
+  3. The browser lazily downloads `/ask-index.json` once and retrieves matching article, information page, calendar, or map passages locally.
   4. With sufficient evidence, the island posts the question plus retrieved chunks to `/api/ask`; the Workers AI model answers strictly from those excerpts.
   5. The answer card renders inline `[n]` citations linking to `/articles/[slug]` and a Sources list showing each article's title, category, and *Last updated* date.
   6. If evidence is weak or the model reports `NOT_COVERED`, the page shows a not-covered notice with links to all seven categories and `/articles`.
 - Expected outcome: Student gets a direct, cited answer in seconds, or a calm pointer to browse — never an invented policy.
 
-### `UJ-08`: Check off document-request requirements (`/wizard`)
+### `UJ-08`: Document request wizard — retired
 
-- Actor: `ACT-03` (Continuing Undergraduate gathering requirements during enrollment or graduation season)
-- Trigger: Student needs to know exactly what to bring for a TOR, Good Moral Character, ID replacement, or transfer credential request.
-- Operational mode: `MODE-06`
-- Steps:
-  1. Student opens `/wizard` directly, taps a wizard card on the `documents` category page, or follows a "check off your requirements" link inside a guide (`/wizard#<request-id>`).
-  2. The wizard opens the matching request checklist showing office, published fee, processing time, and ordered requirements.
-  3. Student checks off items as they gather documents; progress counter updates and the URL hash mirrors the checked state for sharing.
-  4. Student taps the guide link to read full procedure context, or resets the checklist when starting over.
-- Expected outcome: Student leaves knowing precisely what they have versus what they still need, with progress surviving reloads and shareable via link.
-
-## 4. Use cases, alternative flows, and exception scenarios (`UC-01` to `UC-08`) (ISO/IEC/IEEE 29148 Clauses 6.2.1.3 and 9.5.3)
+This journey was removed when the wizard was scrapped.
 
 ### `UC-01`: Search for an article
 
@@ -222,7 +209,7 @@ Main success scenario:
 1. Student focuses the Hero or Header Search Bar.
 2. Client loads and caches `/search-index.json` once in memory.
 3. Student types a single- or multi-word query (such as `"latin honors"`).
-4. Results list shows up to `8` ranked matches with title, category badge, subcategory, and preview.
+4. Results list shows up to eight ranked page and article matches with titles and previews.
 5. Student selects a match; the browser navigates to `/articles/[slug]` and closes the overlay.
 
 Alternative flows:
@@ -247,7 +234,7 @@ Exception and off-nominal scenarios:
 Main success scenario:
 1. Student scans the 7-category directory on `/`.
 2. Student clicks a category card (or `"Explore all"`) to open `/categories/[slug]`.
-3. The page shows breadcrumbs (`Home > [Category Name]`) and articles grouped under `subcategory` headers.
+3. The page shows breadcrumbs (`Home > [Category Name]`) and an article grid.
 4. Student scans article cards (title, preview, *Last Updated* date) and opens an article.
 
 Alternative flows:
@@ -344,7 +331,7 @@ Main success scenario:
 Main success scenario:
 1. Student opens the floating **Ask Geary** widget (closed by default with a `1` notification badge and hardcoded `"Hi! What can I help you with?"` greeting) and submits a natural-language question.
 2. `<AskPanel />` lazily fetches and caches `/ask-index.json`, then retrieves ranked evidence chunks entirely in the browser.
-3. The island `POST`s `{ query, sources }` to `/api/ask`; the endpoint validates the payload and calls Workers AI with a grounded prompt.
+3. The island `POST`s `{ query, sources, history }` to `/api/ask`; the endpoint validates the payload and calls Workers AI with a grounded prompt.
 4. The model answers using only the supplied excerpts with inline `[n]` citations, or returns `NOT_COVERED`.
 5. The answer card renders citations as links to `/articles/<slug>` plus a Sources list with title, category, and *Last updated* date per article.
 
@@ -353,35 +340,14 @@ Alternative flows:
 - `AF-07B` (direct citation navigation): student clicks an inline `[n]` marker or a Sources entry to open the full article for complete steps and official-office verification.
 
 Exception / off-nominal scenarios:
-- `EF-07A` (insufficient evidence): retrieved chunks fall below the evidence threshold, so no `/api/ask` call is made; the not-covered notice with 7 category pills and `/articles` link renders.
+- `EF-07A` (insufficient evidence): retrieved chunks fall below the evidence threshold, so no `/api/ask` call is made; the not-covered notice renders.
 - `EF-07B` (model reports not covered): endpoint returns the `NOT_COVERED` sentinel, producing the same not-covered UI with no invented content.
-- `EF-07C` (ask service unavailable): `/ask-index.json` fails to load or `/api/ask` returns non-OK (including missing `AI` binding), producing a calm service-unavailable notice with retry and category links.
+- `EF-07C` (ask service unavailable): `/ask-index.json` fails to load or `/api/ask` returns non-OK (including missing `AI` binding), producing a calm service-unavailable notice.
 - `EF-07D` (malformed model output): out-of-range or malformed `[n]` markers render as literal text; the answer remains readable.
 
-### `UC-08`: Track document-request requirements in the wizard
+### `UC-08`: Document request wizard — retired
 
-| Field | Details |
-| :--- | :--- |
-| Actors | `ACT-01`, `ACT-02`, `ACT-03` |
-| Operational modes | `MODE-06` (nominal), `MODE-03` (malformed hash/storage fallback) |
-| Preconditions | At least one article declares `wizard` frontmatter; client browser supports JavaScript and `localStorage`. |
-| Postconditions | Checklist progress persists locally and can be shared via URL hash; full context remains one click away in the source guide. |
-
-Main success scenario:
-1. Student opens `/wizard` (directly, via a category wizard card, or via an article's "check off your requirements" link).
-2. Picker lists every declared request type with its source guide.
-3. Student selects a request; summary rows show office, fee, and processing time where published.
-4. Student toggles requirement checkboxes; progress (`x of y`) and URL hash update; state saves to `localStorage`.
-5. Student follows the guide link to `/articles/<slug>` for full procedure detail.
-
-Alternative flows:
-- `AF-08A` (shared link): Student opens `/wizard#<request-id>:<indices>` shared by a classmate; wizard selects that request with the shared checks applied on top of local state.
-- `AF-08B` (reset checklist): Student taps reset to clear all checked items for the active request only.
-- `AF-08C` (switch request): Student returns to the picker and selects a different request; each request keeps independent checklist state.
-
-Exception / off-nominal scenarios:
-- `EF-08A` (unknown request in hash): Hash references a request `id` no article declares → wizard falls back to the picker view without errors (`ERR-13`).
-- `EF-08B` (corrupt or blocked storage): `localStorage` unavailable or holds invalid JSON → wizard starts from an empty checklist and keeps working (`ERR-13`).
+The wizard route and checklist flow are not available.
 
 ## 5. Off-nominal, exception, and error scenario matrix (ISO/IEC/IEEE 29148 Clause 9.3.5)
 
@@ -396,7 +362,6 @@ Exception / off-nominal scenarios:
 | `ERR-07` | Wide table / long URL on mobile | `MODE-01` | Multi-column table or long URL on `375px` screen | Scroll table horizontally inside its container; wrap long URLs | Swipe horizontally inside table only |
 | `ERR-08` | Nonexistent / broken route | `MODE-03` | Mistyped or outdated bookmark URL | Serve the branded HTTP `404` page (`+error.svelte`) with Search Bar and 7 category links | Search or navigate to Home / Category |
 | `ERR-09` | Invalid Markdown frontmatter | `MODE-04` | Missing/invalid metadata or unrecognized category slug | Abort local build and PR CI check immediately with validation diagnostic | Fix frontmatter and re-run build |
-| `ERR-10` | Ask corpus fetch failure | `MODE-03` | `/ask-index.json` fails to download | Catch error safely; show service-unavailable notice + retry + 7 category links | Retry or browse categories |
+| `ERR-10` | Ask corpus fetch failure | `MODE-03` | `/ask-index.json` fails to download | Catch error safely; show a service-unavailable notice | Retry or browse categories |
 | `ERR-11` | Question not covered by corpus | `MODE-03` | Weak retrieval evidence or model `NOT_COVERED` | Show not-covered notice + 7 category pills + `/articles` link; zero invented claims | Refine question or browse guides |
 | `ERR-12` | Answer service error | `MODE-03` | `/api/ask` returns non-OK or times out | Show calm unavailable notice + retry; no partial/fabricated answer | Retry or use Search/articles |
-| `ERR-13` | Corrupt wizard hash or storage | `MODE-06` | Malformed `#` hash, unknown request id, or invalid `localStorage` JSON | Fall back to picker/empty checklist with zero errors | Re-select request or re-check items |

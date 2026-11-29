@@ -26,7 +26,7 @@ This PRD defines the MVP feature set, expected product behavior, release priorit
 6. Interactive Academic Calendar (`F-06`)
 7. Read-only MCP server for AI assistants (`F-07`)
 8. Ask-the-Handbook Q&A (`F-08`)
-9. Interactive Document Request Wizard (`F-09`) *(approved post-MVP enhancement)*
+9. `F-09` (document request wizard) is retired.
 
 ## 2. Prioritization framework
 
@@ -46,7 +46,7 @@ Every requirement in this PRD carries a release priority:
 
 | Req ID | Priority | Requirement statement |
 | :--- | :--- | :--- |
-| `REQ-ART-01` | `P0` | The system shall publish student articles authored in Markdown and validate required metadata fields (`title`, `category`, `subcategory`, and `updatedDate`) during site compilation. |
+| `REQ-ART-01` | `P0` | The system shall publish student articles authored in Markdown and validate required metadata fields (`title`, `category`, and `updatedDate`) during site compilation. |
 | `REQ-ART-02` | `P0` | The system shall render standard and tabular Markdown elements (headings, numbered procedures, bulleted lists, tables, callout blockquotes, and links) into clear, readable HTML pages. |
 | `REQ-ART-03` | `P0` | Every article view shall display an informative header containing breadcrumbs, article title, and a formatted *Last Updated* date. |
 | `REQ-ART-04` | `P1` | The system shall automatically generate an "On this page" Table of Contents from an article's major and minor section headings, displayed as a sticky sidebar on desktop and a collapsible disclosure panel above the article on mobile, and hide it completely when fewer than 2 headings exist. |
@@ -80,8 +80,8 @@ When a student opens an article, the header immediately shows the breadcrumb tra
 | Req ID | Priority | Requirement statement |
 | :--- | :--- | :--- |
 | `REQ-CAT-01` | `P0` | The system shall organize all content under seven student-intent categories: `enrollment` (*Enrollment*), `academics` (*Academics*), `documents` (*Documents*), `scholarships` (*Scholarships*), `policies` (*Policies*), `organizations` (*Organizations*), and `campus` (*Campus*). |
-| `REQ-CAT-02` | `P0` | The Home page shall present a Category Directory showing all seven categories with each category's summary description, live article count, and direct preview links to top articles. |
-| `REQ-CAT-03` | `P0` | Each category page shall group its articles visually under `subcategory` headings instead of a chronological blog timeline. |
+| `REQ-CAT-02` | `P0` | The Articles page shall provide category filters and article search. |
+| `REQ-CAT-03` | `P0` | Each category page shall display its articles in a grid. |
 | `REQ-CAT-04` | `P1` | Category and article pages shall display clickable breadcrumb navigation (`Home › [Category Name]` and `Home › [Category Name] › [Article Title]`) for spatial orientation. |
 | `REQ-CAT-05` | `P1` | Removed from MVP: the Home hero no longer displays a daily article spotlight. |
 
@@ -96,9 +96,9 @@ Opening any category page shows breadcrumbs, a short category summary, and artic
 - `AC-CAT-01` (`REQ-CAT-01`):
   - *Given* the seven defined categories, *When* the site builds, *Then* dedicated directory pages exist for all seven category slugs.
 - `AC-CAT-02` (`REQ-CAT-02`):
-  - *Given* the Home page, *When* loaded, *Then* all seven category cards appear with accurate article counts, descriptions, category links, and up to 3 direct article preview links each.
+  - *Given* the Home page, *When* loaded, *Then* the hero provides search and quick links to the calendar, map, and contribution page.
 - `AC-CAT-03` (`REQ-CAT-03`):
-  - *Given* a category with articles across multiple subcategories, *When* visiting that category page, *Then* articles appear grouped under their respective subcategory headings.
+  - *Given* a category with articles, *When* visiting that category page, *Then* its articles appear in a grid.
 - `AC-CAT-04` (`REQ-CAT-04`):
   - *Given* any category or article page, *When* clicking `Home` or `[Category Name]` in the breadcrumb trail, *Then* the browser navigates cleanly to the corresponding parent page.
 - `AC-CAT-05` (`REQ-CAT-05`): Retired with the spotlight feature.
@@ -109,22 +109,22 @@ Opening any category page shows breadcrumbs, a short category summary, and artic
 
 | Req ID | Priority | Requirement statement |
 | :--- | :--- | :--- |
-| `REQ-SRCH-01` | `P0` | The system shall generate a static client-side search index at build time containing each published article's route identifier, title, body preview, category label, subcategory, and section headings. |
+| `REQ-SRCH-01` | `P0` | The system shall generate a static client-side search index at build time containing each published article's route identifier, title, body preview, category label and section headings. |
 | `REQ-SRCH-02` | `P0` | The system shall provide an interactive search bar prominently in the Home hero and accessibly inside the global header across all pages. |
 | `REQ-SRCH-03` | `P0` | The search bar shall match user queries instantaneously in the browser against titles, section headings, subcategories, category labels, and body previews, presenting ranked results. |
 | `REQ-SRCH-04` | `P1` | The search bar shall support complete keyboard operation: `/` or `Ctrl+K` (`Cmd+K`) to focus, `ArrowUp`/`ArrowDown` to move through results, `Enter` to open the selected article, and `Escape` to close. |
-| `REQ-SRCH-05` | `P1` | When a query produces zero matching articles (or when the search index cannot load), the search overlay shall display a clear fallback message with clickable quick-jump links to all seven categories. |
+| `REQ-SRCH-05` | `P1` | When a query produces zero matching articles (or when the search index cannot load), the search overlay shall show a no-results message; an index-loading failure offers category links. |
 
 #### Product behavior
 
-Focusing or typing in the search bar fetches the static search index once and caches it in browser memory for the session. Multi-word queries (such as `"tor request"` or `"latin honors"`) rank title matches highest, followed by heading and subcategory matches, then body preview and category matches, showing up to 8 top results.
+Focusing or typing in the search bar fetches the static search index once and caches it in browser memory for the session. Multi-word queries (such as `"tor request"` or `"latin honors"`) rank title matches highest, followed by heading matches, then body preview and category matches, showing up to 8 top results.
 
 Clicking outside the search box, pressing `Escape`, or clearing the input dismisses the overlay. Special punctuation in queries is matched as literal plain text.
 
 #### Acceptance criteria
 
 - `AC-SRCH-01` (`REQ-SRCH-01`):
-  - *Given* a completed build, *When* inspecting the generated search index, *Then* every published article is present with its slug, title, body preview, category metadata, subcategory, and extracted headings.
+  - *Given* a completed build, *When* inspecting the generated search index, *Then* every published article is present with its slug, title, body preview, category metadata and extracted headings.
 - `AC-SRCH-02` (`REQ-SRCH-02`):
   - *Given* any page on the site (Home, Category, Article, or 404), *When* a user interacts with the hero or header search bar, *Then* the search interface activates with no runtime errors.
 - `AC-SRCH-03` (`REQ-SRCH-03`):
@@ -132,7 +132,7 @@ Clicking outside the search box, pressing `Escape`, or clearing the input dismis
 - `AC-SRCH-04` (`REQ-SRCH-04`):
   - *Given* a user pressing `/` or `Ctrl+K` (`Cmd+K`) outside text inputs, *Then* the search input focuses; *When* cycling results with `ArrowDown`/`ArrowUp` and pressing `Enter`, *Then* the browser navigates to the highlighted article; *When* pressing `Escape`, *Then* the results overlay closes.
 - `AC-SRCH-05` (`REQ-SRCH-05`):
-  - *Given* a query matching zero articles, *When* typed into the search bar, *Then* a no-results notice appears alongside clickable links to all seven categories.
+  - *Given* a query matching zero articles, *When* typed into the search bar, *Then* a no-results notice appears.
 
 ### 3.4 Feature 4: Low-cognitive-load UI/UX and BulSUan identity (`F-04`)
 
@@ -144,13 +144,13 @@ Clicking outside the search box, pressing `Escape`, or clearing the input dismis
 | `REQ-UI-02` | `P0` | Article views shall maintain a comfortable reading width, generous line spacing, and clear visual distinction between steps, callouts, and tables to keep cognitive load low on mobile and desktop screens. |
 | `REQ-UI-03` | `P0` | Every page shall include a responsive global Header (Geary gear brand mark, category navigation, and search access), and all standard content pages shall include the global Footer (unofficial student information portal disclaimer and category directory links; `/map` omits the Footer to preserve a non-scrolling full-viewport map canvas). |
 | `REQ-UI-04` | `P1` | Subtle "Geary" geometric gear motifs and BulSU accents shall reinforce brand identity in navigation and hero areas while keeping article reading containers distraction-free. |
-| `REQ-UI-05` | `P1` | The system shall provide a custom `404` recovery page styled in the Geary theme containing the search bar and direct links to all seven categories and Home. |
+| `REQ-UI-05` | `P1` | The system shall provide a custom `404` recovery page styled in the Geary theme containing a message and a link to Home. |
 
 #### Product behavior
 
 Long university articles sit on a warm paper-toned canvas inside a focused reading column to reduce glare and eye fatigue. Below tablet width, header navigation collapses into an accessible menu toggle.
 
-Visiting an outdated bookmark or broken URL loads the branded `404` page with a search bar and direct links to Home and all seven categories so students can recover immediately.
+Visiting an outdated bookmark or broken URL loads the branded `404` page with a link to Home.
 
 #### Acceptance criteria
 
@@ -163,7 +163,7 @@ Visiting an outdated bookmark or broken URL loads the branded `404` page with a 
 - `AC-UI-04` (`REQ-UI-04`):
   - *Given* the main article reading area, *When* scrolling through content, *Then* no background watermarks, animations, or promotional popups interfere with reading comprehension.
 - `AC-UI-05` (`REQ-UI-05`):
-  - *Given* an invalid URL path, *When* the `404` page displays, *Then* students see a clear recovery message, an interactive search bar, and links to Home and all seven categories.
+  - *Given* an invalid URL path, *When* the `404` page displays, *Then* students see a clear recovery message, and a link to Home.
 
 ### 3.5 Feature 5: Interactive 2D campus map (`/map`) (`F-05`)
 
@@ -192,7 +192,7 @@ Visiting an outdated bookmark or broken URL loads the branded `404` page with a 
 | `REQ-CAL-01` | `P1` | The system shall render the official BulSU Academic Calendar (sourced from BulSU Office of the Student Regent advisories) grouped chronologically by month on `/calendar` with zero external runtime APIs. |
 | `REQ-CAL-02` | `P1` | Each calendar event shall be categorized using the OSR legend (`Undergraduate`, `Graduate School`, `Laboratory High School`, `College of Law`, `College of Medicine`, `Holiday`) plus `Universal` for general university-wide events. |
 | `REQ-CAL-03` | `P1` | Visitors shall be able to search calendar events by keyword or month/date and filter by category chips instantaneously on the client. |
-| `REQ-CAL-04` | `P1` | The global Header navigation shall link directly to `/calendar` (`Calendar`) between `Articles` and `Campus Map`. |
+| `REQ-CAL-04` | `P1` | The global Header navigation shall link to the calendar through the Explore menu. |
 
 #### Acceptance criteria
 
@@ -222,55 +222,16 @@ Visiting an outdated bookmark or broken URL loads the branded `404` page with a 
 - `AC-MCP-03` (`REQ-MCP-03`): *Given* a published slug, *When* `get_article` runs, *Then* the returned Markdown equals the source file verbatim; *Given* an unknown slug, *Then* a clean error is returned.
 - `AC-MCP-04` (`REQ-MCP-04`): *Given* the corpus, *When* `list_categories` or `get_freshness` runs, *Then* the full 7-category tree with subcategory groupings and per-category oldest `updatedDate` values is returned.
 
-### 3.8 Feature 8: Ask-the-Handbook Q&A (`/ask`) (`F-08`)
+### 3.8 Feature 8: Ask Geary (`F-08`)
 
-#### Requirements specification
+Ask Geary is a floating widget, not a separate route. It searches article passages, Geary information pages, calendar events, and campus locations, then submits relevant sources and up to four recent answered exchanges to `/api/ask`. Answers show inline citations and list only cited sources. Simple greetings receive local responses. Uncovered questions and service errors receive fallback messages. No conversation is stored server-side.
 
-| Req ID | Priority | Requirement statement |
-| :--- | :--- | :--- |
-| `REQ-ASK-01` | `P0` | The system shall compile a static ask corpus (`/ask-index.json`) containing every published article's slug, title, excerpt, category metadata, subcategory, section headings, `updatedDate`, article URL, and body text chunked into retrievable passages. |
-| `REQ-ASK-02` | `P0` | The `/ask` page shall provide an interactive question input that retrieves the top-k most relevant corpus chunks client-side before any network answer call, ranking by weighted literal token matching consistent with site search. |
-| `REQ-ASK-03` | `P0` | When sufficient retrieved evidence exists, the system shall send only the question and retrieved chunks to a single stateless `/api/ask` endpoint backed by Cloudflare Workers AI, and render the answer with inline `[n]` citations linking to the cited article URLs plus a sources list showing each article's title, category, and last-updated date. |
-| `REQ-ASK-04` | `P0` | The system shall answer strictly from retrieved chunks: questions below the evidence threshold, or answers the model marks as not covered, shall return the guides index (category links and article directory) instead of invented content. |
-| `REQ-ASK-05` | `P1` | Answers shall surface `updatedDate` freshness for time-sensitive topics (fees, schedules, deadlines), and the feature shall keep queries ephemeral: retrieval runs in the browser and only the answer request leaves the client, with nothing stored server-side. |
+- `REQ-ASK-01` / `AC-ASK-01`: `/ask-index.json` supplies retrievable source entries with bounded passages and source URLs.
+- `REQ-ASK-02` / `AC-ASK-02`: The widget retrieves evidence locally; follow-ups can use recent context.
+- `REQ-ASK-03` / `AC-ASK-03`: The API generates source-grounded answers and validates bounded request fields.
+- `REQ-ASK-04` / `AC-ASK-04`: Missing evidence, uncited answers, and service failures have clear fallbacks.
+- `REQ-ASK-05` / `AC-ASK-05`: Available source dates are shown; the server stores no conversation.
 
-#### Product behavior
+### 3.9 Feature 9: Document request wizard (`F-09`) — retired
 
-- Question-first answers: a student types a natural-language question (e.g., "how do I apply for a scholarship") on `/ask`. The browser downloads the static ask corpus once, retrieves the best-matching passages locally, and only then calls the answer endpoint.
-- Grounded, cited responses: the model sees only the retrieved passages plus their metadata. Every factual claim carries an inline `[n]` citation that links to the matching `/articles/[slug]` page; a "Sources" list beneath the answer repeats each article title with its *Last updated* date so students can judge freshness before trusting fees or deadlines.
-- Honest fallbacks: when retrieval finds too little evidence, or the model reports the corpus does not cover the question, the page shows a calm not-covered notice with links to all seven categories and the article directory — never a fabricated answer.
-- Privacy posture: search-style retrieval stays client-side; the only data transmitted is the single answer request containing the question and public article text. Geary stores nothing.
-
-#### Acceptance criteria
-
-- `AC-ASK-01` (`REQ-ASK-01`): *Given* a completed build, *When* fetching `/ask-index.json`, *Then* every published article appears with slug, title, excerpt, category, subcategory, headings, ISO `updatedDate`, URL, and at least one non-empty text chunk.
-- `AC-ASK-02` (`REQ-ASK-02`): *Given* the `/ask` page, *When* a student submits "how do I apply for a scholarship", *Then* the client retrieves chunks locally (the answer endpoint is not called when evidence is insufficient) and ranked sources correspond to real indexed articles.
-- `AC-ASK-03` (`REQ-ASK-03`): *Given* a covered question, *When* the answer returns, *Then* the response renders as text with inline `[n]` markers converted to links pointing at `/articles/<slug>` URLs, followed by a sources list showing title, category, and formatted last-updated date for each cited article.
-- `AC-ASK-04` (`REQ-ASK-04`): *Given* a question with no corpus coverage (e.g., unrelated trivia) *or* a model `NOT_COVERED` response, *When* rendered, *Then* the page shows the not-covered state with links to all seven categories and `/articles`, and contains no invented procedural claims.
-- `AC-ASK-05` (`REQ-ASK-05`): *Given* a time-sensitive question about fees, schedules, or deadlines, *When* the answer and sources render, *Then* each listed source displays its `updatedDate` and the answer prompt contract requires freshness cues; *Given* network inspection, *Then* no request other than `POST /api/ask` transmits the question text.
-
-### 3.9 Feature 9: Interactive Document Request Wizard (`/wizard`) (`F-09`)
-
-#### Requirements specification
-
-| Req ID | Priority | Requirement statement |
-| :--- | :--- | :--- |
-| `REQ-WIZ-01` | `P0` | The system shall publish a `/wizard` page presenting a picker of document-request types (TOR, Certificate of Grades, CAV, CTC, duplicate diploma, Good Moral Character, student ID replacement, transfer credentials, and other requests declared by articles). |
-| `REQ-WIZ-02` | `P0` | Each wizard request shall display a step-by-step requirements checklist plus published fee, issuing office, and processing time where the source guide records them, and shall link back to the full source guide. |
-| `REQ-WIZ-03` | `P0` | Wizard request content shall be single-sourced: requirements data shall live in validated article frontmatter and compile at request time, never in a parallel hand-maintained copy. |
-| `REQ-WIZ-04` | `P1` | Checked checklist state shall persist in the visitor's `localStorage` and shall be shareable through the page URL hash (`#<request-id>` plus checked item indices) without any backend. |
-| `REQ-WIZ-05` | `P1` | Category pages containing wizard-backed guides shall surface a wizard entry card, and article bodies shall link readers to the matching wizard checklist ("check off your requirements"). |
-
-#### Product behavior
-
-- **Single-Source Content:** Maintainers declare each request's requirements inside the relevant article's frontmatter (`wizard` field). The content loader validates the schema, the wizard page serializes every declared request, and the article remains the canonical prose guide. Content drift between guide and wizard is impossible by construction.
-- **Checklist Workflow:** A student picks a request type, sees office/fee/processing-time summary rows, and checks off each requirement as they gather documents. Progress ("3 of 7") stays visible, a reset control clears the list, and the hash updates so the current request and checked items can be shared in a group chat.
-- **Verification Discipline:** Fees and processing times carry the same unofficial-tool caveats as article prose, with a persistent "verify with the office" note and a link to the full guide for context.
-
-#### Acceptance criteria
-
-- `AC-WIZ-01` (`REQ-WIZ-01`): *Given* articles declaring `wizard` frontmatter, *When* the site serves `/wizard`, *Then* the picker lists every declared request type.
-- `AC-WIZ-02` (`REQ-WIZ-02`): *Given* a selected request, *When* the checklist renders, *Then* it shows every declared requirement, the published fee/office/processing time where present, and a working link to the source article.
-- `AC-WIZ-03` (`REQ-WIZ-03`): *Given* a malformed `wizard` frontmatter block (missing label, bad id, empty requirements), *When* the site builds or loads, *Then* validation fails with a clear diagnostic identifying the offending file and field.
-- `AC-WIZ-04` (`REQ-WIZ-04`): *Given* checked items on one request, *When* the student reloads or revisits `/wizard`, *Then* prior checks restore from `localStorage`; *When* the URL contains a valid hash, *Then* the matching request opens with its shared checked items applied.
-- `AC-WIZ-05` (`REQ-WIZ-05`): *Given* the `documents` category page and a wizard-backed article, *When* rendered, *Then* the category page shows a wizard entry card and the article body contains a "check off your requirements" link resolving to the matching wizard checklist.
+The wizard was scrapped; `REQ-WIZ-01` through `REQ-WIZ-05` and `AC-WIZ-01` through `AC-WIZ-05` are retired.

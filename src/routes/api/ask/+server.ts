@@ -69,7 +69,7 @@ function sanitizeSources(raw: unknown): AskSource[] {
     if (!entry || typeof entry !== 'object') continue;
     const record = entry as Record<string, unknown>;
     const url = clampString(record.url, 300);
-    if (!url.startsWith('/articles/') && !['/about', '/terms', '/privacy', '/calendar', '/map'].includes(url) && !url.startsWith('/map?')) continue;
+    if (!url.startsWith('/articles/') && !['/about', '/terms', '/privacy', '/calendar', '/map'].includes(url) && !url.startsWith('/map?') && !url.startsWith('/calendar?')) continue;
     const n = Number.isInteger(record.n) ? (record.n as number) : sources.length + 1;
     sources.push({
       n: Math.min(Math.max(n, 1), MAX_SOURCES),

@@ -63,15 +63,15 @@ Geary is an unofficial, student-run information portal for Bulacan State Univers
 4. Low-cognitive-load UI/UX and BulSUan identity: a calm, mobile-first reading layout and consistent navigation built for BulSU students.
 5. Interactive 2D campus map and location finder: an SVG schematic of the BulSU Malolos Main Campus (`/map`) with clickable buildings, indoor office listings, and instant location search with no backend dependencies.
 6. Interactive academic calendar: a searchable, category-filtered BulSU Academic Calendar (`/calendar`) sourced from Office of the Student Regent advisories with zero external runtime APIs.
-7. Ask-the-handbook Q&A (`/ask`): plain-language answers drawn strictly from published articles, rendered with inline citations to source articles and per-source last-updated dates.
+7. Ask Geary: a floating widget with cited answers from articles, Geary information pages, calendar events, and campus map locations.
 8. Read-only MCP server for AI assistants (`F-07`): a separate optional Cloudflare Worker exposing the published article corpus to MCP-compatible assistants through read-only search and retrieval tools.
-9. Interactive document request wizard (`F-09`, approved post-MVP enhancement): a guided checklist that aggregates a student's document requirements and tracks completion locally.
+9. `F-09` document request wizard: retired.
 
 ### 6.2 Out of scope (excluded from MVP)
 
-- General-purpose AI chatbot: a free-form AI chatbot is excluded from the MVP. The single approved exception is the citation-grounded `/ask` Q&A feature, which answers only from the published article corpus, cites its sources, and declines questions the corpus does not cover.
+- General-purpose AI chatbot: a free-form AI chatbot is excluded from the MVP. The single approved exception is the citation-grounded Ask Geary widget, which answers from the indexed Geary sources, cites its sources, and declines questions the corpus does not cover.
 - User accounts and authentication: no student logins, profiles, or user sessions.
-- Managed databases and user-generated backends: no managed databases, comment sections, voting systems, or persistent write APIs. The single `/api/ask` answer endpoint (stateless, ephemeral, no storage) is the approved exception for the `/ask` Q&A feature.
+- Managed databases and user-generated backends: no managed databases, comment sections, voting systems, or persistent write APIs. The single `/api/ask` answer endpoint (stateless, ephemeral, no storage) is the approved exception for Ask Geary.
 - Official portal integration: no connection to official BulSU enrollment portals, SIS, or administrative systems.
 - Unapproved auxiliary features: anything outside the nine confirmed MVP capabilities is deferred until after the MVP ships.
 
@@ -79,7 +79,7 @@ Geary is an unofficial, student-run information portal for Bulacan State Univers
 
 ### 7.1 Financial constraints
 
-Total recurring costs for hosting, storage, search, and delivery must stay at `$0.00/month`, deploying cleanly to Vercel's free tier with CDN edge caching. The `/ask` answer endpoint uses Cloudflare Workers AI within the account's included free allocation; no paid API plan is permitted.
+Total recurring costs for hosting, storage, search, and delivery must stay at `$0.00/month`, deploying cleanly to Vercel's free tier with CDN edge caching. The `/api/ask` answer endpoint uses Cloudflare Workers AI within the account's included free allocation; no paid API plan is permitted.
 
 ### 7.2 Technical baseline constraint
 

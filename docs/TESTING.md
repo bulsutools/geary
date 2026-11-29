@@ -20,7 +20,7 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 | Layer | Tooling | Scope and purpose |
 | :--- | :--- | :--- |
 | Layer 1: Typecheck, schema, and SSR build integrity | `svelte-check`, `vite build`, Zod | Enforces TypeScript and Svelte 5 safety, Markdown frontmatter schema rules (`src/lib/content-schema.ts`), SSR route compilation, and Vercel adapter output. |
-| Layer 2: Unit tests | `Bun Test` (`bun test`) | Tests pure TypeScript logic: Markdown parsing and Zod validation, search query normalization, weighted scoring, literal special-character handling, pure `buildSearchIndex()` payload contract (`< 100 KB`), subcategory grouping, campus-map search/viewport math, academic calendar filtering, and JSON-LD builders. |
+| Layer 2: Unit tests | `Bun Test` (`bun test`) | Tests pure TypeScript logic: Markdown parsing and Zod validation, search query normalization, weighted scoring, literal special-character handling, pure `buildSearchIndex()` payload contract (`< 100 KB`), campus-map search/viewport math, academic calendar filtering, and JSON-LD builders. |
 | Layer 3: Browser E2E smoke and responsive layout | `Playwright` | Checks real-browser behavior against `vite preview`: `<SearchBar />` hydration and shortcuts, zero-match and offline fallbacks, desktop vs. mobile TOC, `375px` overflow, HTTP `404` recovery (`+error.svelte`), SEO metadata, `/calendar` and `/map` interaction, and dark mode persistence. |
 | Layer 4: Accessibility and security | `@axe-core/playwright`, `bun audit` | Checks WCAG 2.1 Level AA contrast and landmarks in light and dark themes, XSS escaping in search inputs, and dependency hygiene. |
 
@@ -28,7 +28,7 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 
 | ISO/IEC 25010 characteristic | Sub-characteristics | Application to Geary | Verification layer and test IDs |
 | :--- | :--- | :--- | :--- |
-| Functional Suitability | Functional Completeness, Functional Correctness | Validated Markdown ingestion, 7-category grouping, weighted search ranking, conditional TOC, academic calendar, campus map, document-request wizard, SEO metadata, and HTTP `404` recovery. | Layer 1 (`TC-BLD-02`, `TC-BLD-03`), Layer 2 (`TC-UNIT-01`, `TC-UNIT-04` to `TC-UNIT-07`, `TC-UNIT-09`, `TC-UNIT-10`), Layer 3 (`TC-E2E-01`, `TC-E2E-03`, `TC-E2E-05` to `TC-E2E-07`, `TC-E2E-09`, `TC-E2E-10`) |
+| Functional Suitability | Functional Completeness, Functional Correctness | Validated Markdown ingestion, 7-category grouping, weighted search ranking, conditional TOC, academic calendar, campus map, SEO metadata, and HTTP `404` recovery. | Layer 1 (`TC-BLD-02`, `TC-BLD-03`), Layer 2 (`TC-UNIT-01`, `TC-UNIT-04` to `TC-UNIT-07`, `TC-UNIT-09`), Layer 3 (`TC-E2E-01`, `TC-E2E-03`, `TC-E2E-05` to `TC-E2E-07`, `TC-E2E-09`) |
 | Performance Efficiency | Time Behaviour, Resource Utilization | Edge-cached SSR responses (`s-maxage` + `stale-while-revalidate`), lean Svelte 5 client runtime, `< 100 KB` `/search-index.json` payload, and `< 16 ms` synchronous client filtering. | Layer 1 (`TC-BLD-03`), Layer 2 (`TC-UNIT-01`, `TC-UNIT-05`) |
 | Usability / Interaction Capability | Appropriateness Recognizability, Operability, Accessibility | Low-cognitive-load layout, `~65ch` prose, keyboard-only search (`/` and `Ctrl+K`), WCAG 2.1 AA contrast in light and dark themes, and zero `375px` horizontal scroll. | Layer 3 (`TC-E2E-01`, `TC-E2E-03`, `TC-E2E-04`, `TC-E2E-08`), Layer 4 (`TC-A11Y-01` to `TC-A11Y-03`) |
 | Reliability | Fault Tolerance, Availability | Non-crashing UI when search returns 0 matches or `/search-index.json` fails over mobile data; zero broken internal links. | Layer 1 (`TC-BLD-04`), Layer 3 (`TC-E2E-02`, `TC-E2E-05`) |
@@ -61,12 +61,12 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - ISO 25010 characteristic: Functional Suitability (*Completeness*) and Performance Efficiency (*Resource Utilization*)
 - Linked requirements: `REQ-CAT-01`, `REQ-SRCH-01`, `REQ-ASK-01`, `CON-TECH-01`, `CON-DATA-03`, `SRS-FUNC-RND-01` to `SRS-FUNC-RND-04`, `SRS-FUNC-SRCH-01`, `SRS-FUNC-ASK-01`, `SW-INT-07`, `SRS-NFR-PERF-01`, `SRS-NFR-PERF-03`, `SRS-NFR-PERF-05`
 - Inputs: Production SvelteKit build (`bun run build`) and preview server (`vite preview`).
-- Procedure: Verify `vite build` completes with `@sveltejs/adapter-vercel`, and confirm `/`, `/articles`, `/categories/<slug>`, `/articles/<slug>`, `/calendar`, `/map`, `/ask`, `/contribute`, `/terms`, `/privacy`, `/search-index.json`, `/ask-index.json`, `/corpus.json`, `/sitemap.xml`, and `/robots.txt` return HTTP `200` with `Cache-Control` headers containing `s-maxage` and `stale-while-revalidate`.
+- Procedure: Verify `vite build` completes with `@sveltejs/adapter-vercel`, and confirm `/`, `/articles`, `/categories/<slug>`, `/articles/<slug>`, `/calendar`, `/map`, `/about`, `/contribute`, `/terms`, `/privacy`, `/search-index.json`, `/ask-index.json`, `/corpus.json`, `/sitemap.xml`, and `/robots.txt` return HTTP `200` with `Cache-Control` headers containing `s-maxage` and `stale-while-revalidate`.
 - Pass criteria:
   - Build succeeds cleanly with zero errors.
   - All canonical routes and endpoints respond with HTTP `200` and CDN `Cache-Control` headers; `/search-index.json` is valid JSON and `< 100 KB`.
   - `/corpus.json` is valid JSON, its `articles` count matches the published collection count, and every record's `content` field equals the corresponding `src/content/articles/<slug>.md` file bytes.
-  - `/ask-index.json` is valid JSON, size is `< 400 KB`, and every entry carries `slug`, `title`, `excerpt`, `category`, `categoryLabel`, `subcategory`, `headings`, ISO `updatedDate`, `url`, and at least one non-empty `chunks` passage.
+  - `/ask-index.json` is valid JSON, size is `< 600 KB`, and every entry carries `slug`, `title`, `excerpt`, `category`, `categoryLabel`, `headings`, `updatedDate` (ISO for articles; empty for undated sources), `url`, and at least one non-empty `chunks` passage.
 
 #### `TC-BLD-04`: Internal link and anchor integrity
 - ISO 25010 characteristic: Reliability (*Availability*)
@@ -81,8 +81,8 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - ISO 25010 characteristic: Functional Suitability (*Functional Correctness*) and Performance Efficiency (*Time Behaviour*)
 - Linked requirements: `REQ-SRCH-03`, `SRS-FUNC-SRCH-03`, `SRS-NFR-PERF-04`, `UC-01`
 - Inputs: Pure search helper (`filterAndRankArticles(items, query)`) and a fixture corpus of `SearchIndexItem[]`.
-- Procedure: Run assertions for multi-word queries (`"latin honors"`, `"  TOR  "`, `"inc completion"`), verifying that title matches outrank heading and subcategory matches, which outrank body preview matches, with output capped at `<= 8` items. Time execution against `200` synthetic items.
-- Pass criteria: Ranking follows field weights (`title > headings/subcategory > preview/categoryLabel`), results never exceed `8`, and execution completes in `< 16 ms`.
+- Procedure: Run assertions for multi-word queries (`"latin honors"`, `"  TOR  "`, `"inc completion"`), verifying that title matches outrank heading matches, which outrank body preview matches, with output capped at `<= 8` items. Time execution against `200` synthetic items.
+- Pass criteria: Ranking follows field weights (`title > headings > preview/categoryLabel`), results never exceed `8`, and execution completes in `< 16 ms`.
 
 #### `TC-UNIT-02`: Literal substring safety for regex and special characters
 - ISO 25010 characteristic: Reliability (*Fault Tolerance*) and Security (*Integrity*)
@@ -98,18 +98,15 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - Procedure: Invoke the search scoring helper with empty and whitespace inputs.
 - Pass criteria: Returns `[]` without matching all articles.
 
-#### `TC-UNIT-04`: Subcategory grouping and deterministic sorting helper
-- ISO 25010 characteristic: Functional Suitability (*Correctness*)
-- Linked requirements: `REQ-CAT-03`, `AC-CAT-03`, `SRS-FUNC-RND-03`, `UC-02`
-- Inputs: Unsorted mock article array spanning multiple `subcategory` strings plus an empty array `[]`.
-- Procedure: Run the category grouping helper used by `src/routes/categories/[slug]/+page.server.ts`.
-- Pass criteria: Articles group under unique `subcategory` keys in deterministic alphabetical order; empty input returns `[]` without throwing.
+#### `TC-UNIT-04`: Article helpers
+
+`tests/unit/articles.test.ts` checks article slugs, previews, related articles, deterministic daily groups, and UTC date formatting.
 
 #### `TC-UNIT-05`: Pure `buildSearchIndex()` payload schema contract (`< 100 KB`)
 - ISO 25010 characteristic: Functional Suitability (*Completeness*) and Maintainability
 - Linked requirements: `REQ-SRCH-01`, `SW-INT-03`, `SRS-FUNC-SRCH-01`, `SRS-NFR-PERF-03`
 - Inputs: Repository Markdown articles loaded and serialized directly through pure `buildSearchIndex()`.
-- Procedure: Validate every array entry against a Zod contract requiring `slug`, `title`, `preview`, `category` (in `CATEGORY_SLUGS`), `categoryLabel`, `subcategory`, and `headings` (`string[]`), and assert serialized UTF-8 byte length `< 100 KB`.
+- Procedure: Validate every array entry against a Zod contract requiring `slug`, `title`, `preview`, `category` (in `CATEGORY_SLUGS`), `categoryLabel` and `headings` (`string[]`), and assert serialized UTF-8 byte length `< 100 KB`.
 - Pass criteria: 100% of serialized entries satisfy the `SearchIndexItem` Zod schema, match the repository article count, and remain `< 100 KB` (no pre-built build-output file dependency).
 
 #### `TC-UNIT-06`: Campus map search and viewport math
@@ -143,12 +140,9 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
   3. Verify `hasAnswerableEvidence` gates weak matches; `buildAskMessages` embeds sources with `[n]` ordering and `updatedDate`; `parseCitedAnswer` detects `NOT_COVERED` and converts valid `[n]` markers into citation segments while leaving out-of-range markers literal.
 - Pass criteria: Retrieval is deterministic, citation indices always map to real sources, `NOT_COVERED` never yields answer segments, and malformed markers degrade safely.
 
-#### `TC-UNIT-10`: Wizard request aggregation and hash/storage helpers
-- ISO 25010 characteristic: Functional Suitability (*Functional Correctness*) and Reliability (*Fault Tolerance*)
-- Linked requirements: `REQ-WIZ-01` to `REQ-WIZ-04`, `AC-WIZ-01` to `AC-WIZ-04`, `SRS-FUNC-WIZ-01`, `SRS-FUNC-WIZ-03` to `SRS-FUNC-WIZ-04`, `SW-INT-09`, `ERR-13`, `UC-08`
-- Inputs: Mock article entries carrying `wizard` frontmatter plus hash strings and serialized `localStorage` payloads.
-- Procedure: Execute `tests/unit/wizard.test.ts` asserting: `getWizardRequests` flattens entries with resolved `articleSlug`/`articleTitle`/`articleCategory` and deterministic ordering; `parseWizardHash`/`buildWizardHash` round-trip `#<id>` and `#<id>:<indices>` states; malformed hashes (`#`, `#:`, unknown ids, out-of-range indices) return safe defaults; corrupt or missing `localStorage` JSON yields an empty checklist without throwing.
-- Pass criteria: All aggregation, hash round-trip, and storage-fallback assertions pass with `0` thrown exceptions.
+#### `TC-UNIT-10`: Wizard helpers — retired
+
+The wizard and its test were removed.
 
 ### 3.3 Layer 3: Browser E2E smoke and responsive layout suite (`Playwright`)
 
@@ -209,24 +203,16 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - Procedure: Visit `/map`, search `"Registrar"` in the map search input, verify a match appears showing `Flores Hall`, select it, verify `Flores Hall` becomes active on the SVG map and displays `Office of the University Registrar` in the inspector, click `Roxas Hall` directly on the map, and exercise zoom and reset controls.
 - Pass criteria: Location search maps matches to parent buildings, clicking a building or choosing a search result updates the inspector without runtime errors, and `/map` passes `TC-E2E-04` and `TC-A11Y-01` with `0` violations.
 
-#### `TC-E2E-10`: Document Request Wizard (`/wizard`)
-- ISO 25010 characteristic: Functional Suitability and Usability (*Operability*)
-- Linked requirements: `REQ-WIZ-01` to `REQ-WIZ-05`, `AC-WIZ-01` to `AC-WIZ-05`, `SRS-FUNC-WIZ-01` to `SRS-FUNC-WIZ-05`, `UJ-08`, `UC-08`, `AF-08A` to `AF-08C`, `EF-08A` to `EF-08B`, `ERR-13`
-- Preconditions / inputs: Built site served via `vite preview`; articles declaring `wizard` frontmatter.
-- Procedure:
-  1. Visit `/wizard`; confirm the request picker lists declared request types and `/categories/documents` shows a wizard entry card.
-  2. Select a request (e.g., via `/wizard#tor`); verify summary rows (office/fee/processing time), ordered checkboxes, `x of y` progress, verify-with-office note, and guide link.
-  3. Toggle two checkboxes; reload the page and confirm checks restore from `localStorage`; confirm `location.hash` mirrors `#tor:<indices>`.
-  4. Open `/wizard#bogus-id` in a fresh context; confirm picker fallback with zero page errors.
-  5. Confirm an article body contains a "check off your requirements" link resolving to `/wizard#<id>`.
-- Pass criteria: Picker → checklist flow works end-to-end, state persists across reload, hash sharing round-trips, malformed hash recovers silently, and `0` page errors occur.
+#### `TC-E2E-10`: Wizard flow — retired
+
+The wizard and its test were removed.
 
 ### 3.4 Layer 4: Accessibility and security suite
 
 #### `TC-A11Y-01`: Automated WCAG 2.1 Level AA scan (`@axe-core/playwright`)
 - ISO 25010 characteristic: Usability (*Accessibility*)
 - Linked requirements: `REQ-UI-01`, `SRS-NFR-USAB-01`, `SRS-NFR-USAB-03`
-- Inputs: Pages `/`, `/categories/<slug>`, `/articles/<slug>`, `/calendar`, `/map`, `/wizard`, and HTTP `404`.
+- Inputs: Pages `/`, `/categories/<slug>`, `/articles/<slug>`, `/calendar`, `/map`, and HTTP `404`.
 - Procedure: Run `new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()` on each representative page template, including the open `<SearchBar />` dropdown state.
 - Pass criteria: `violations.length === 0`, confirming WCAG 2.1 Level AA contrast across all [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) tokens.
 
@@ -272,9 +258,9 @@ Automated verification gates for `BL-22` (`RTM-22`), executed in `tests/e2e/smok
 - Linked requirements: `REQ-ASK-02` to `REQ-ASK-05`, `AC-ASK-02` to `AC-ASK-05`, `SRS-FUNC-ASK-02` to `SRS-FUNC-ASK-05`, `SRS-NFR-REL-03`, `SRS-NFR-SEC-03`, `UJ-07`, `UC-07`, `EF-07A` to `EF-07D`, `ERR-10` to `ERR-12`
 - Inputs: Built site served via `vite preview`; `/api/ask` intercepted with `page.route()` since Workers AI bindings do not run under local preview.
 - Procedure:
-  1. Load `/`; assert the **Ask Geary** floating launcher is visible and closed by default with a `1` unread badge; click it to open, assert the badge clears, `"Hi! What can I help you with?"` is visible, and submit `"how do I apply for a scholarship"`; assert `/ask-index.json` fetched once and `POST /api/ask` fired with `{ query, sources }` where every source `url` matches `/articles/`.
-  2. Fulfill `/api/ask` with `{ "answer": "Apply through the online admissions portal [1] after preparing documents [2]." }`; assert `[1]`/`[2]` render as links to real article URLs and the Sources list shows titles, categories, and *Last updated* dates.
-  3. Submit an unrelated question (e.g., "zzzz quantum physics"); assert no `POST /api/ask` request fires and the not-covered notice with 7 category links renders.
+  1. Load `/`; assert the **Ask Geary** floating launcher is visible and closed by default with a `1` unread badge; click it to open, assert the badge clears, `"Hi! What can I help you with?"` is visible, and submit `"how do I apply for a scholarship"`; assert `/ask-index.json` fetched once and `POST /api/ask` fired with `{ query, sources }` with retrieved article, page, calendar, or map sources and recent conversation history.
+  2. Fulfill `/api/ask` with `{ "answer": "Apply through the online admissions portal [1] after preparing documents [2]." }`; assert `[1]`/`[2]` render as links to real article URLs and the Sources list shows cited titles and available update dates.
+  3. Submit an unrelated question (e.g., "zzzz quantum physics"); assert no `POST /api/ask` request fires and the not-covered notice renders.
   4. Intercept `/api/ask` returning `{ "answer": "NOT_COVERED" }`; assert the not-covered UI renders.
   5. In a fresh context, fail `/ask-index.json` (HTTP 500) and `/api/ask` (HTTP 503); open **Ask Geary** and assert the short friendly unavailable chat message renders with zero page errors.
 - Pass criteria: Cited answers link only to indexed article URLs; unsupported questions never reach the answer endpoint; all failure modes render recovery UI with zero uncaught exceptions.
@@ -291,7 +277,7 @@ Tests run in four stages:
 | Script command | Tool | Target verification | Where it runs |
 | :--- | :--- | :--- | :--- |
 | `bun run check` | `svelte-check` | `TC-BLD-01` (TypeScript and Svelte diagnostics) | CI (`.github/workflows/ci.yml`) and local PR prep |
-| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-10` (frontmatter Zod schema, Markdown parsing, search scorer, pure `buildSearchIndex()` contract, grouping, map search, academic calendar, MCP tools, ask retrieval/citations, wizard helpers) | CI (`.github/workflows/ci.yml`) and local PR prep |
+| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09` (frontmatter Zod schema, Markdown parsing, search scorer, pure `buildSearchIndex()` contract, grouping, map search, academic calendar, MCP tools, ask retrieval/citations) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build` | `vite build` | `TC-BLD-03` (SvelteKit + `@sveltejs/adapter-vercel` SSR build) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run test:e2e` | `playwright test` | `TC-BLD-03`, `TC-BLD-04`, `TC-E2E-01` to `TC-E2E-10`, `TC-A11Y-01` to `TC-A11Y-03`, `TC-SEC-01` | Local before opening or merging UI, route, or theme PRs |
 | `bun run freshness` | `scripts/content-freshness.ts` | Report-only content audit: source URL status, `updatedDate` age, expiry-prone claim flags (#3) | Local and weekly via `content-freshness.yml` |
