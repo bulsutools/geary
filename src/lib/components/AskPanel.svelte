@@ -32,6 +32,7 @@
   import { formatArticleDate } from '#lib/articles';
   import {
     hasAnswerableEvidence,
+    retrieveFollowUpSources,
     parseCitedAnswer,
     renderAskAnswerHtml,
     retrieveAskSources,
@@ -66,6 +67,7 @@
   let sources = $state<AskSource[]>([]);
   let segments = $state<AnswerSegment[]>([]);
   let lastQuestion = $state('');
+  let history = $state<{ question: string; phase: Phase; sources: AskSource[]; segments: AnswerSegment[] }[]>([]);
 
   let launcherEl: HTMLButtonElement | undefined = $state();
   let inputEl: HTMLInputElement | undefined = $state();
@@ -74,14 +76,6 @@
   let visualHeight = $state<number | null>(null);
 
   const busy = $derived(phase === 'loading' || phase === 'asking');
-  const uniqueSources = $derived.by(() => {
-    const seen = new Set<string>();
-    return sources.filter((source) => {
-      if (seen.has(source.slug)) return false;
-      seen.add(source.slug);
-      return true;
-    });
-  });
   const panelStyle = $derived(
     keyboardInset > 0 && visualHeight
       ? `bottom: ${keyboardInset + 12}px; max-height: ${Math.max(220, visualHeight - 24)}px;`
@@ -178,15 +172,41 @@
     };
   });
 
+  function conversationalReply(question: string): string | undefined {
+    const text = question.toLowerCase().replace(/[^a-z0-9\s']/g, '').trim().replace(/\s+/g, ' ');
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(text)) return 'Hi! What can I help you find about BulSU?';
+    if (/^(thanks|thank you|thank you so much|thanks so much|thank u)$/.test(text)) return "You're welcome!";
+    if (/^(bye|goodbye|see you)$/.test(text)) return 'Take care!';
+    if (/^(how are you|how are you doing)$/.test(text)) return 'Ready to help! What would you like to know?';
+    if (/^(who are you|what are you)$/.test(text)) return "I'm Ask Geary. I answer questions using information from Geary's sources.";
+    if (/^(what can you do|what do you do|help)$/.test(text)) return 'I can help you find information in Geary. Try asking how to request a transcript or file a leave of absence.';
+    if (/^(can you help me|i have another question)$/.test(text)) return 'Sure! What would you like to know?';
+    if (/^(i dont understand|i don't understand|i am confused|im confused)$/.test(text)) return 'No problem. Which part would you like me to explain?';
+    if (/^(tell me more|explain more)$/.test(text)) return 'Which part would you like me to explain?';
+    if (/^(thats wrong|that's wrong|that is wrong)$/.test(text)) return 'Thanks for pointing that out. Which detail seems wrong?';
+    if (/^(what is the weather|whats the weather|what's the weather)$/.test(text)) return "I don't have live weather information. I can help you find BulSU information in Geary.";
+    if (/^(write my essay|write an essay for me)$/.test(text)) return 'I can help you find and understand information in Geary.';
+    return undefined;
+  }
+
   async function submitQuestion(question: string) {
     const trimmed = question.trim();
     if (!trimmed || busy) return;
 
+    if (lastQuestion) history = [...history, { question: lastQuestion, phase, sources, segments }];
     query = '';
     phase = 'loading';
     sources = [];
     segments = [];
     lastQuestion = trimmed;
+    const reply = conversationalReply(trimmed);
+    if (reply) {
+      segments = [{ type: 'text', text: reply }];
+      phase = 'answered';
+      await tick();
+      if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+      return;
+    }
     await tick();
     if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
 
@@ -198,7 +218,11 @@
       return;
     }
 
-    const retrieved = retrieveAskSources(items, trimmed);
+    const previous = history.at(-1);
+    const referential = /\b(it|its|they|them|their|that|those|this|these)\b/i.test(trimmed);
+    const retrieved = referential && previous?.sources.length
+      ? retrieveFollowUpSources(items, trimmed, previous.sources)
+      : retrieveAskSources(items, trimmed);
     if (!hasAnswerableEvidence(retrieved)) {
       sources = [];
       phase = 'not-covered';
@@ -212,7 +236,10 @@
       const response = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: trimmed, sources: retrieved }),
+        body: JSON.stringify({ query: trimmed, sources: retrieved, history: history.filter((turn) => turn.phase === 'answered').slice(-4).map((turn) => ({
+          question: turn.question,
+          answer: turn.segments.filter((segment) => segment.type === 'text').map((segment) => segment.text).join(''),
+        })) }),
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -227,6 +254,9 @@
       }
     } catch {
       phase = 'api-error';
+    } finally {
+      await tick();
+      if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
     }
   }
 
@@ -317,16 +347,17 @@
         </div>
       {/if}
 
-      {#if lastQuestion && phase !== 'idle'}
+      {#each [...history, ...(lastQuestion ? [{ question: lastQuestion, phase, sources, segments }] : [])] as turn, index}
+      {#if turn.question}
         <div class="flex justify-end">
           <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-crimson-solid px-3.5 py-2.5 text-sm leading-relaxed text-white">
-            {lastQuestion}
+            {turn.question}
           </div>
         </div>
       {/if}
 
       <div aria-live="polite" class="space-y-3">
-        {#if busy}
+        {#if index === history.length && busy}
           <div class="flex justify-start">
             <p
               role="status"
@@ -337,20 +368,21 @@
           </div>
         {/if}
 
-        {#if phase === 'answered'}
+        {#if turn.phase === 'answered'}
           <div class="flex justify-start">
             <div class="max-w-[90%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-3">
               <div class="text-sm leading-relaxed text-ink-primary [&_p+p]:mt-2 [&_p+ul]:mt-1.5 [&_p+ol]:mt-1.5 [&_ul+p]:mt-2 [&_ol+p]:mt-2 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li+li]:mt-0.5 [&_strong]:font-semibold [&_code]:rounded [&_code]:bg-surface-subtle [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_blockquote]:my-1.5 [&_blockquote]:border-l-2 [&_blockquote]:border-brand-crimson/40 [&_blockquote]:pl-3 [&_blockquote]:text-ink-secondary [&_h1]:mt-2 [&_h1]:font-semibold [&_h2]:mt-2 [&_h2]:font-semibold [&_h3]:mt-1.5 [&_h3]:font-semibold [&_a:not([data-citation])]:text-brand-crimson [&_a:not([data-citation])]:underline [&_a:not([data-citation])]:underline-offset-2">
                 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                {@html renderAskAnswerHtml(segments)}
+                {@html renderAskAnswerHtml(turn.segments)}
               </div>
 
+              {#if turn.sources.length > 0}
               <div class="mt-3 border-t border-border-subtle pt-2.5">
                 <h3 class="text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                   Sources
                 </h3>
                 <ul class="mt-1.5 space-y-2">
-                  {#each uniqueSources as source (source.slug)}
+                  {#each turn.sources.filter((source, i, all) => all.findIndex((item) => item.slug === source.slug) === i) as source (source.slug)}
                     <li>
                       <a
                         href={source.url}
@@ -368,11 +400,12 @@
                   {/each}
                 </ul>
               </div>
+              {/if}
             </div>
           </div>
         {/if}
 
-        {#if phase === 'not-covered'}
+        {#if turn.phase === 'not-covered'}
           <div class="flex justify-start">
             <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
               Sorry, I don&apos;t know that yet. Please ask me another question.
@@ -380,7 +413,7 @@
           </div>
         {/if}
 
-        {#if phase === 'index-error' || phase === 'api-error'}
+        {#if turn.phase === 'index-error' || turn.phase === 'api-error'}
           <div class="flex justify-start">
             <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
               Sorry, Ask Geary is unavailable at the moment. Please try again later.
@@ -388,6 +421,7 @@
           </div>
         {/if}
       </div>
+      {/each}
     </div>
 
     <form
