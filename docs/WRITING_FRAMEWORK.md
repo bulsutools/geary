@@ -236,16 +236,16 @@ Document guides remain subject to the other principles in this framework, includ
 
 Use standard Markdown elements supported by Geary's renderer—headings, paragraphs, bullet lists, numbered lists, tables, and blockquotes—strictly for clarity and scannability, not decoration. Never rely on custom interactive widgets, graphical timelines, or non-standard Markdown extensions.
 
-Do not default to dense paragraphs when another Markdown structure communicates information with less cognitive effort. Match the format to the content:
+Favor bullet lists, numbered lists, and tables wherever they reasonably make information easier to scan in the article’s context. Use paragraphs for information that cannot reasonably be expressed in a list or table. Match the format to the content:
 
 * **Timelines and chronological events:** Chronological bullet or numbered lists.
 * **Multiple dates, schedules, fees, or comparisons:** Markdown tables.
 * **Procedures and sequential instructions:** Numbered lists.
 * **Requirements and items to gather or complete:** Regular bullet lists (never checkbox lists; see §5.4).
 * **Important exceptions or restrictions:** Clearly separated paragraphs, blockquotes, or bullet points.
-* **Explanations, context, and conceptual discussions:** Prose with clear headings and short paragraphs.
+* **Explanations, context, and conceptual discussions:** Lists when the ideas can reasonably be separated; otherwise, short paragraphs with clear headings.
 
-Do not force every detail into a table or list—use structured formats only when they materially improve comprehension.
+Keep related ideas together when splitting them into list items would make the meaning harder to understand.
 
 ### 5.1 Paragraphs
 
@@ -255,8 +255,9 @@ Do not force every detail into a table or list—use structured formats only whe
 
 ### 5.2 Bullet Lists
 
-Use bullet lists (`-` or `*`) for unordered related items, options, or facts. Each bullet must add distinct information. Do not turn regular prose into bullets.
+Use bullet lists (`-` or `*`) for unordered related items, options, or facts. Each bullet must add distinct information. Favor lists or tables over paragraphs when the content can reasonably be presented in either format.
 
+* Keep each bullet concise, with no more than two paragraphs. Split or reorganize longer items when the meaning remains clear.
 * Keep list items parallel in structure (all verb-led or all noun phrases).
 * Frontload the differentiating word in each bullet—never repeat the same opening phrase on every line (move shared phrasing like "You must submit" into the lead-in sentence so scanners do not bypass the list).
 * Aim for 2–7 items per list—never use a 1-item list, and split longer lists into grouped subsections when natural.

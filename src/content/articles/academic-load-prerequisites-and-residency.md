@@ -1,7 +1,7 @@
 ---
 title: "Academic Load, Prerequisites, and Residency"
 category: "academics"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -26,11 +26,11 @@ Exemptions to the special student cap require a recommendation from the unit hea
 
 ### Missing subjects during online enrollment
 
-Regular students can still finish enrollment in ALAB SMS if some subjects are not listed yet while schedules are still being posted. Those subjects stay part of your load and appear automatically once scheduled.
+If schedules are still being posted and some subjects are missing from ALAB SMS, regular students can still finish enrollment. The subjects remain part of your load and appear automatically once scheduled.
 
 ## Prerequisite enrollment blocks
 
-Two rules stop you from advancing to dependent subjects:
+Prerequisites affect enrollment in dependent subjects:
 
 - An INC grade in a prerequisite subject blocks enrollment in the next subject until you complete and clear it.
 - Failing or dropping **2 subjects** in 1 term blocks enrollment in requisite subjects the next semester. With your Dean's approval, you may take minor subjects ahead as long as you stay within your curriculum unit limit.

@@ -2,7 +2,7 @@
 title: "BulSU Medical Services and Student Insurance Guide"
 category: "health"
 categoryIcon: "health"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "Bulacan State University Citizen's Charter 2026 (1st Edition) - Health Services & Office of Student Welfare"
     url: "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
@@ -69,7 +69,13 @@ For OJT and off-campus activity certificates, you go through a brief health asse
 
 ## File a 24/7 Enhanced Student Accident Insurance claim
 
-Every bona fide enrolled BulSU student is covered **24 hours a day, 7 days a week**, on or off campus, for personal accidents, road accidents, and animal or insect bites. Injuries resulting from self-harm or intoxication are excluded.
+Every bona fide enrolled BulSU student is covered **24 hours a day, 7 days a week**, on or off campus. Coverage includes:
+
+- Personal accidents
+- Road accidents
+- Animal or insect bites
+
+Injuries resulting from self-harm or intoxication are excluded.
 
 Meet both filing deadlines:
 
@@ -82,8 +88,10 @@ Meet both filing deadlines:
 - Incident Report signed by you (1 original)
 - Medical Certificate from your attending physician (1 original)
 - Official receipts for hospitalization, medicines, laboratory tests, radiology, and accident-related procedures (originals)
-- Hospital Statement of Account showing admission and discharge dates if confined, plus medicine prescriptions (originals)
-- BulSU ID (original and photocopy) and COR (1 original)
+- Hospital Statement of Account showing admission and discharge dates if confined (original)
+- Medicine prescriptions (originals)
+- BulSU ID (original and photocopy)
+- COR (1 original)
 - Photo of the accident or injury
 
 ### Additional requirements by incident type
@@ -102,7 +110,8 @@ Beneficiaries must submit these mandatory items:
 - Proof of relationship, such as a PSA birth or marriage certificate (original)
 - Student's BulSU ID and COR (original)
 - Autopsy or Medico-Legal Report (original)
-- Police Report (original) and incident photos
+- Police Report (original)
+- Incident photos
 
 Include these conditional items when applicable:
 

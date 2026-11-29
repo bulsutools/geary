@@ -2,7 +2,7 @@
 title: "BulSU Guidance and Counseling Services"
 category: "health"
 categoryIcon: "health"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Guidance and Counseling Services Center Main Campus - Six Core Services & Contact Guide (Aug 12, 2025)"
     url: "https://www.facebook.com/BulSUGCSCMain/videos/4208534679418109/"
@@ -25,12 +25,12 @@ Book a session online through the [GCSC Counseling Appointment Form](https://for
 
 ## 6 core services at GCSC
 
-- Counseling Service offers confidential one-on-one or group sessions for stress, anxiety, academic struggles, relationship concerns, or major decisions. You can book voluntarily, walk in, or be referred by a faculty member or office.
-- Testing Service administers standardized psychological and readiness assessments with counselor interpretation, plus scholarship and graduate admission tests.
-- Individual Inventory Service builds your confidential Student Cumulative Record starting from freshman or transferee entry so counselors can match you with the right support.
-- Information Service runs seminars, webinars, Peer Facilitators training, and resources on campus adjustment, mental health, and career direction.
-- Follow-up Service monitors student progress after counseling, conducts graduating Exit Interviews, and reaches out to students facing low grades or academic probation to help rebuild study habits and coping skills.
-- Referral Service connects students who need specialized outside medical, psychological, financial, or family support to qualified professionals and partner agencies.
+- **Counseling Service:** Confidential individual or group sessions for stress, anxiety, academic struggles, relationship concerns, or major decisions. Book voluntarily, walk in, or be referred by a faculty member or office.
+- **Testing Service:** Standardized psychological and readiness assessments with counselor interpretation, plus scholarship and graduate admission tests.
+- **Individual Inventory Service:** A confidential Student Cumulative Record, started upon freshman or transferee entry, helps counselors identify suitable support.
+- **Information Service:** Seminars, webinars, Peer Facilitators training, and resources on campus adjustment, mental health, and career direction.
+- **Follow-up Service:** Monitors progress after counseling and conducts graduating Exit Interviews. It also supports students with low grades or academic probation in rebuilding study habits and coping skills.
+- **Referral Service:** Connects students needing specialized outside medical, psychological, financial, or family support with qualified professionals and partner agencies.
 
 ### Standardized tests by year level
 

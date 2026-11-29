@@ -1,7 +1,7 @@
 ---
 title: "BulSU Library Guide"
 category: "campus"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Library"
     url: "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
@@ -24,7 +24,14 @@ The Main Campus e-Library operates with **no noon break** on this regular schedu
 
 During major exam weeks such as midterms, the e-Library occasionally opens **24-hour service** through QR reservation.
 
-External campuses set their own hours. Meneses Campus operates Monday to Thursday from 7:00 AM to 6:00 PM and handles transactions online on Fridays. Check your campus library page for updates.
+External campuses set their own hours. Meneses Campus follows this schedule:
+
+| Days | Service |
+| --- | --- |
+| Monday to Thursday | 7:00 AM to 6:00 PM |
+| Friday | Online transactions |
+
+Check your campus library page for updates.
 
 ### Access catalogs, forms, and announcements
 
@@ -65,9 +72,10 @@ If you are a Graduate School student, also include an endorsement letter from th
 
 BulSU requires **10% or lower** plagiarism similarity and **35% or lower** AI score.
 
-If your paper passes both limits, you receive an emailed Plagiarism Certificate and AI Use Declaration Form. Thesis and capstone submissions also receive Confidentiality Agreement and Open Access Permission forms.
+Your result depends on whether the paper meets both limits:
 
-If your paper exceeds either limit, you receive the similarity report so you can revise and resubmit.
+- **Passes both limits:** You receive an emailed Plagiarism Certificate and AI Use Declaration Form. Thesis and capstone submissions also receive Confidentiality Agreement and Open Access Permission forms.
+- **Exceeds either limit:** You receive the similarity report so you can revise and resubmit.
 
 For in-person questions about plagiarism or AI checking, visit the 4th or 5th floor of the BulSU e-Library.
 

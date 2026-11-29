@@ -1,7 +1,7 @@
 ---
 title: "Understanding the BulSU Grading System"
 category: "academics"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -62,7 +62,11 @@ A 4.00 means a slight deficiency kept you just below 3.00. An INC means you earn
 
 ## Exam permits and final exam exemptions
 
-Bring your examination permit to scheduled midterm and final exams so your instructor or proctor can sign it. Your instructor may exempt you from the final exam if you have a **pre-final grade of at least 1.5** and have finished all course requirements. Special or removal exams require instructor recommendation and unit head approval.
+Keep these exam requirements in mind:
+
+- **Permits:** Bring your examination permit to scheduled midterm and final exams for your instructor or proctor to sign.
+- **Final exam exemption:** Your instructor may exempt you if your pre-final grade is at least **1.5** and you have finished all course requirements.
+- **Special or removal exams:** These require your instructor's recommendation and unit head approval.
 
 ## Grade transparency, corrections, and disputes
 

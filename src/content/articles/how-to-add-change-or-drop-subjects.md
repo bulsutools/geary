@@ -1,7 +1,7 @@
 ---
 title: "How to Add, Change, or Drop Subjects"
 category: "academics"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU ICTO - Regular and Irregular Student Enrollment Guides in ALAB SMS (Nov 14, 2026)"
     url: "https://www.facebook.com/bulsu.icto/posts/pfbid0EbpbEz5CeD5FbZgMWbxnE42PfWLDo8B1xPJewtTGzeCu9ErTecwdYEQKd1px7Shnl"
@@ -15,7 +15,10 @@ sources:
     url: "https://www.facebook.com/BulSUSCRegistrar/posts/pfbid0JKj5Zn4qK7dRMHcFwqmURbWYzqVXqVEyffjKnNYwKVvKfCM5dMrVT3ww6hq8Lmdfl"
 ---
 
-BulSU processes adding, changing, and dropping subjects through the ALAB SMS Portal during the enrollment adjustment period, subject to college and Registrar approval. Routine adding and changing must happen within the **first 2 weeks of regular classes**. Official dropping stays open up to **1 week before midterm examinations**.
+BulSU processes subject adjustments through the ALAB SMS Portal, subject to college and Registrar approval. The deadlines are:
+
+- **Adding or changing:** Within the first 2 weeks of regular classes
+- **Official dropping:** Up to 1 week before midterm examinations
 
 ## Rules before requesting changes
 

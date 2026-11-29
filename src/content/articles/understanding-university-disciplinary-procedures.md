@@ -1,7 +1,7 @@
 ---
 title: "Understanding University Disciplinary Procedures"
 category: "policies"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "UNDERGRADUATE STUDENT MANUAL OF BULACAN STATE UNIVERSITY, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -53,7 +53,12 @@ Any person may file a sworn written complaint with witness statements and suppor
 
 ### Summary proceedings
 
-The university skips formal hearings when a respondent admits guilt in writing, is caught in the act by university authorities, faces overwhelming evidence, or is a habitual offender punished 3 or more times before.
+The university skips formal hearings when a respondent:
+
+- Admits guilt in writing
+- Is caught in the act by university authorities
+- Faces overwhelming evidence
+- Is a habitual offender punished 3 or more times before
 
 ## Expunge a suspension record
 

@@ -1,7 +1,7 @@
 ---
 title: "Understanding University Attendance Policies"
 category: "policies"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "UNDERGRADUATE STUDENT MANUAL OF BULACAN STATE UNIVERSITY, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -13,7 +13,8 @@ sources:
     url: "https://www.facebook.com/BulSUBustosLSC/posts/pfbid0s7WebWJPd32PPHfXkTGCCifi9U1DA9uqiD9No1zkGvYMsHiGMcLd1U8pP2DJY3WAl"
 ---
 
-BulSU tracks class attendance closely, and showing up late or missing too many sessions carries fixed numeric cutoffs. Only students officially listed on the Management Information System (MIS) class roster may attend a class; sit-in students need prior permission from the academic unit head. During the first weeks of a semester, faculty exercise leniency and log attendance manually while enrollment lists stabilize.
+- **Class roster:** Only students officially listed on the Management Information System (MIS) class roster may attend. Sit-in students need prior permission from the academic unit head.
+- **Opening weeks:** Faculty exercise leniency and log attendance manually while enrollment lists stabilize.
 
 ## Late and absent cutoffs
 
@@ -40,7 +41,10 @@ Absences are excused only for 3 reasons:
 - Illness certified by an attending physician or the BulSU University Physician
 - Force majeure, such as natural disasters or unavoidable emergencies
 
-Even when an absence is excused, you still have to complete all required coursework, and total excused absences cannot exceed **30% of required semester attendance**.
+For excused absences:
+
+- Complete all required coursework.
+- Keep total excused absences within **30% of required semester attendance**.
 
 ## Unexcused absences and automatic FDA or UD (20% cap)
 
@@ -54,10 +58,20 @@ During typhoons, monsoon flooding, extreme heat indexes, or transport strikes, B
 
 ### Synchronous online learning
 
-Synchronous online learning is common during extreme heat advisories, transport strikes, or initial storm warnings. Scheduled lectures move online; exams, presentations, or lab activities may continue in safe venues or be rescheduled depending on the advisory.
+During synchronous online learning:
+
+- Scheduled lectures move online.
+- Exams, presentations, or lab activities may continue in safe venues or be rescheduled, depending on the advisory.
+
+This mode is common during extreme heat advisories, transport strikes, or initial storm warnings.
 
 ### Asynchronous online learning
 
-Asynchronous online learning is common during prolonged Southwest Monsoon rains, widespread flooding, or government work suspensions. Under recent directives, faculty avoid synchronous sessions, hold off on graded deadlines requiring immediate submission, post review materials only, and extend leniency to students dealing with floods or power outages.
+Asynchronous learning is common during prolonged Southwest Monsoon rains, widespread flooding, or government work suspensions. Under recent directives, faculty:
+
+- Avoid synchronous sessions.
+- Hold off on graded deadlines requiring immediate submission.
+- Post review materials only.
+- Extend leniency to students dealing with floods or power outages.
 
 Student council petitions and Student Government advocacy posts calling for suspensions are requests, not official cancellations. Always wait for a signed university memorandum reposted on official BulSU or Student Government channels before skipping a scheduled session. If an instructor refuses academic consideration during an official flooding or weather advisory, report the issue through [How to File a Student Complaint](/articles/how-to-file-a-student-complaint).

@@ -1,7 +1,7 @@
 ---
 title: "BulSU Student Publication Guide"
 category: "organizations"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Student Publications Office - Pacesetter Editorial Board Application & Selection (Mar-Apr 2026)"
     url: "https://www.facebook.com/permalink.php?story_fbid=pfbid028j622rEojbDgvjJNr8eXxKe9yEYvw2R8yYzmMVpbTsHwLzetpbsRBF9Rxty6kA4zl&id=100076097386289"
@@ -15,7 +15,12 @@ The Office of Student Publications and Information (OSPI) oversees campus journa
 
 *The Pacesetter* is BulSU's official university-wide student publication, distributed across the Main Campus and external campuses and funded through the student paper trust fund. Follow [The Pacesetter on Facebook](https://www.facebook.com/BulSUPacesetter) or email **newsroom.pacesetter@gmail.com** for open calls and coverage inquiries.
 
-OSPI also recognizes local student papers across colleges and satellite campuses and coordinates press training workshops. It safeguards editorial independence and handles formal complaints involving campus publications separately from regular college Student Discipline Committees.
+OSPI also:
+
+- Recognizes local student papers across colleges and satellite campuses
+- Coordinates press training workshops
+- Safeguards editorial independence
+- Handles formal complaints involving campus publications separately from regular college Student Discipline Committees
 
 ## Editorial board positions
 
@@ -41,7 +46,9 @@ Prior campus publication experience is preferred.
 
 Applications for the incoming academic year typically open between **March and April** on the BulSU Student Publications Office and *The Pacesetter* Facebook pages. Follow-up calls go out if specific section editor seats remain open.
 
-1. Take the written exam and panel interview. An ad hoc selection committee conducts the screening: the Head of Student Publications and Information, 1 faculty member, 1 jointly accepted media practitioner, and 2 past editors chosen by the outgoing board. Recent screenings have been held at Carpio Hall and the Office of Student Publications.
+1. Take the written exam and panel interview. Recent screenings have been held at Carpio Hall and the Office of Student Publications.
+
+   An ad hoc selection committee conducts the screening. It includes the Head of Student Publications and Information, 1 faculty member, 1 jointly accepted media practitioner, and 2 past editors chosen by the outgoing board.
 2. Receive formal appointment. The selection committee endorses qualifiers to the University President for designation.
 3. Serve a 1-year term. Each board serves until the close of the academic year, and the next board must be selected **at least 30 days before** the academic year ends.
 

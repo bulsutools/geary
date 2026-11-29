@@ -17,13 +17,14 @@ sources:
     url: "https://www.facebook.com/permalink.php?story_fbid=pfbid0ooC5AuHyF7xdot8Smp8Vuz3FMJyqzvWzRhyR9ep5htpm2J1s8HnRbDREYNbXXNNPl&id=61576726373776"
 ---
 
-An approved Leave of Absence (LOA) lets you pause enrollment for up to 1 year without using your maximum residency. Submit your request through ALAB School Management System, then bring the required documents to the Registrar. The Registrar decides whether to approve it.
+An approved Leave of Absence (LOA) lets you pause enrollment for up to 1 year without using your maximum residency. Bring the required documents to the Registrar before submitting your request in ALAB. The Registrar decides whether to approve it.
 
 ## Filing limits and deadlines
 
-You can file through ALAB when your student status is active and a term is open. You can have only one pending request at a time. The Office of the University Registrar announces the filing deadline each semester.
-
-An approved LOA can last up to **1 year**. If you stay away longer, your Dean may require you to take 3 to 6 additional academic units when you return.
+- **Eligibility:** Your student status must be active and a term must be open to file through ALAB.
+- **Pending requests:** You can have only one at a time.
+- **Deadline:** The Office of the University Registrar announces the filing deadline each semester.
+- **Duration:** An approved LOA can last up to 1 year. If you stay away longer, your Dean may require 3 to 6 additional academic units when you return.
 
 ### Leave of absence and residency
 
@@ -37,7 +38,12 @@ If you stop attending without an approved LOA, your residency clock continues to
 
 ## Prepare your documents
 
-Before submitting your request in ALAB, bring your Dean-endorsed letter and LOA form to the Registrar's office. The Registrar checks the letter before deciding on your request. Failure to submit the LOA form within the prescribed period will result in rejection. Ask the Registrar where to obtain the form and when to submit it.
+Before submitting your request in ALAB, bring these to the Registrar's office:
+
+- Your letter endorsed by your Dean
+- Your LOA form
+
+The Registrar checks your letter before deciding on your request. Failure to submit the LOA form within the prescribed period will result in rejection. Ask the Registrar where to obtain the form and when to submit it.
 
 If you are already officially enrolled, you must also submit a dropping form.
 
@@ -54,27 +60,32 @@ For guided practice with sample data, open **User Guide** in ALAB's left menu, c
 
 ## What happens to your enrollment
 
-If you have started enrolling but are not yet officially enrolled, your enrollment is deleted when you submit the request. You cannot enroll while the request is pending. If the request is rejected or canceled, the deleted enrollment is restored; check the **Enrollment** page.
-
-If you are already officially enrolled, you keep your classes while the request is pending. Once the Registrar approves your LOA, your enrolled subjects are officially dropped and each appears as `D` (Officially Dropped) on your transcript. Any refund follows the dropping refund rule.
+- **Started enrolling but not yet officially enrolled:** Your enrollment is deleted when you submit the request. You cannot enroll while it is pending. If the request is rejected or canceled, the deleted enrollment is restored; check the **Enrollment** page.
+- **Already officially enrolled:** You keep your classes while the request is pending. Once the Registrar approves your LOA, your enrolled subjects are officially dropped and each appears as `D` (Officially Dropped) on your transcript. Any refund follows the dropping refund rule.
 
 ## Track or cancel your request
 
-Open **Leave of Absence** in ALAB to see your request status and any comments from the Registrar. Your request remains **Pending** until the Registrar decides. Once approved, your status becomes **On leave**, and you cannot enroll while on leave.
+Open **Leave of Absence** in ALAB to check your request:
 
-You can cancel a pending request by selecting **Cancel request** and confirming. The form becomes available again if you want to file a new request. If your request is rejected, check the Registrar's remarks; you can file again.
+- **Pending:** The Registrar has not yet decided. You can see comments from the Registrar on the request.
+- **Approved:** Your status becomes **On leave**, and you cannot enroll while on leave.
+- **Rejected:** Check the Registrar's remarks. You can file again.
+
+To cancel a pending request, select **Cancel request** and confirm. The form becomes available again if you want to file a new request.
 
 The **Leave history** section shows earlier requests and terms spent on leave. A returned request can also show your return date and the Registrar's remarks.
 
 ## When the filing form is unavailable
 
-- If you already have a pending request, cancel it first if you want to file a new one.
-- If there is no active term, wait until a term opens.
-- If your student status is not active, see the Registrar.
+- **Pending request:** Cancel it first if you want to file a new one.
+- **No active term:** Wait until a term opens.
+- **Inactive student status:** See the Registrar.
 
 ## Return from leave
 
-Report to the Office of the University Registrar to return as a returnee. The existing readmission procedure calls for a Readmission Slip from the Registrar, which you hand to your College or Campus Dean or their authorized representative. The Dean cannot deny a readmitted student from enrolling. Keep a copy of your signed LOA form for readmission.
+1. Report to the Office of the University Registrar to return as a returnee. Keep a copy of your signed LOA form for readmission.
+2. Obtain a Readmission Slip from the Registrar.
+3. Hand the slip to your College or Campus Dean or their authorized representative. The Dean cannot deny a readmitted student from enrolling.
 
 Check your College Dean or campus admissions page for local requirements before your return semester. For reference, Sarmiento Campus has asked returning students for:
 
@@ -86,6 +97,9 @@ Check your College Dean or campus admissions page for local requirements before 
 
 ## Curriculum changes during leave
 
-If your program's curriculum changed while you were away, returning 2nd-year students in a 4-year course and returning 3rd-year students in a 5-year course shift to the new curriculum. Penultimate or senior-year returnees on an old curriculum follow subject substitution rules: unoffered old subjects are replaced with related subjects of equal or higher credit units.
+If your program's curriculum changed while you were away:
+
+- **Returning 2nd-year students in a 4-year course and 3rd-year students in a 5-year course:** Shift to the new curriculum.
+- **Penultimate or senior-year returnees on an old curriculum:** Follow subject substitution rules. Unoffered old subjects are replaced with related subjects of equal or higher credit units.
 
 Student Government officers follow a separate internal filing rule when stepping back from council duties. They still need to file an academic LOA with the Registrar.

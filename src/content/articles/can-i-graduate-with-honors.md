@@ -2,7 +2,7 @@
 title: "Can I Graduate With Honors?"
 category: "graduation"
 categoryIcon: "graduation"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -32,9 +32,10 @@ To graduate with Latin Honors at Bulacan State University, you must hit the Gene
 
 ### Residency and unit rules
 
-In addition to GWA and grade floors, you must meet both requirements:
+In addition to GWA and grade floors, you must meet these requirements:
 
-- Complete at least **75% of total academic units** required for your course and stay at least **2 years in residence** at BulSU.
+- Complete at least **75% of total academic units** required for your course.
+- Stay at least **2 years in residence** at BulSU.
 - Enroll in at least **15 prescribed credit units** every term, except when your curriculum schedules fewer than 15 units or needed subjects are not offered that term.
 
 ### Compute your GWA

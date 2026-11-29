@@ -2,7 +2,7 @@
 title: "How Internships and Job Placement Work at BulSU"
 category: "careers"
 categoryIcon: "careers"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU CarDSI - General Internship Orientation 2026 (Nov 10, 2026)"
     url: "https://www.facebook.com/cardsis/posts/pfbid0yh6KYrz3BdMNmbDfAUAxFFpfspFZkQfMddt2XV5gFmfSwwyVruoWtqR8foausVBul"
@@ -16,7 +16,11 @@ sources:
     url: "https://www.facebook.com/bulsuofficial/posts/pfbid0VF28nakGhwmRgknKs1d8bGCnsSomrK3y5L2XJTfYFDs7yyan6bxZvbSSd35bRC9zl"
 ---
 
-Two BulSU offices handle your move from college to employment. Career Development and Student Internship Services (CarDSI) oversees undergraduate internships, while International Affairs handles overseas internships under CMO No. 22, s. 2013. The Placement and Public Employment Service Office (PPESO) connects students, graduating seniors, and alumni with jobs and campus assistantships.
+BulSU offices support internships and employment in different ways:
+
+- **Career Development and Student Internship Services (CarDSI):** Undergraduate internships
+- **International Affairs:** Overseas internships under CMO No. 22, s. 2013
+- **Placement and Public Employment Service Office (PPESO):** Jobs and campus assistantships for students, graduating seniors, and alumni
 
 ## Complete your undergraduate internship placement
 

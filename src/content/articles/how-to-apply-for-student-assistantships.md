@@ -2,7 +2,7 @@
 title: "How to Apply for Student Assistantships"
 category: "careers"
 categoryIcon: "careers"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU PPESO - Institutional Student Assistant (ISA) Program A.Y. 2026-2027 (Jul 2, 2026)"
     url: "https://www.facebook.com/bulsu.ppeso/posts/pfbid0jbDVz9DTGPQJinuN1hzsV4BVHQ4KnRGTsyhcxaGH7bRdtSqNmQDzqbw52dWvS7nJl"
@@ -53,9 +53,10 @@ PPESO does not publish exact hourly or monthly allowance rates on its Facebook a
 
 ## Duty rules and academic load
 
-Student assistants follow a **"No class, no duty"** rule and only render duty when classes are running. Never miss a regular lecture or lab to cover office hours, or you risk absences and drops under [University Attendance Policies](/articles/university-attendance-policies).
+Student assistants must follow these duty and academic load rules:
 
-Under university academic load rules, working students may carry a reduced minimum load of **15 academic units** per semester.
+- **Duty:** The **"No class, no duty"** rule means you render duty only when classes are running. Do not miss a lecture or lab to cover office hours; see [University Attendance Policies](/articles/university-attendance-policies).
+- **Academic load:** Working students may carry a reduced minimum load of **15 academic units** per semester.
 
 ## Special Program for Employment of Students (SPES)
 
