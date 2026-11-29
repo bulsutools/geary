@@ -34,6 +34,7 @@
     if (pathname === '/articles' || pathname.startsWith('/articles/')) return 'articles';
     if (pathname === '/calendar') return 'calendar';
     if (pathname === '/map') return 'map';
+    if (pathname === '/about') return 'about';
     if (pathname === '/contribute') return 'contribute';
     return undefined;
   });
