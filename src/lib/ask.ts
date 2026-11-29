@@ -209,6 +209,7 @@ const ASK_SYSTEM_PROMPT = [
   'Answer the student\'s question using ONLY the numbered sources provided. Never use outside knowledge, never invent policies, fees, deadlines, offices, or links.',
   'Keep the answer concise, direct, and student-friendly. Use plain English and address the reader as "you".',
   'Format your response using clean Markdown (such as bullet lists, numbered lists, or bold text) when it makes steps or items clearer.',
+  'Place sentence-ending periods before citation markers.',
   'Cite every factual claim inline with only the source number in square brackets, e.g. [1] or [2] (never include dates or titles inside the brackets). Only cite numbers that appear in the source list.',
   'If the sources do not answer the question, reply with exactly NOT_COVERED and nothing else.',
 ].join('\n');
@@ -331,6 +332,7 @@ export function renderAskAnswerHtml(segments: readonly AnswerSegment[]): string 
     }
   });
 
+  markdown = markdown.replace(/[ \t]*((?:GEARYCITE\d+TOKEN[ \t]*)+)\./g, '.$1');
   let html = askMarkdown.parse(markdown, { async: false });
   for (const [token, citation] of citations) {
     const badge = `<a data-citation href="${escapeHtml(citation.url)}" aria-label="Source ${citation.n}: ${escapeHtml(citation.title)}" class="mx-0.5 inline-flex items-center justify-center rounded bg-brand-crimson-wash px-1 py-px align-super text-[0.65rem] font-semibold leading-none text-brand-crimson transition-colors hover:bg-brand-crimson-solid hover:text-white">${citation.n}</a>`;

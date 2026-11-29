@@ -28,6 +28,7 @@
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { page } from '$app/state';
   import { formatArticleDate } from '#lib/articles';
   import {
     hasAnswerableEvidence,
@@ -58,6 +59,7 @@
   const panelId = `${uid}-ask-panel`;
 
   let open = $state(false);
+  let footerVisible = $state(false);
   let hasUnread = $state(true);
   let query = $state('');
   let phase = $state<Phase>('idle');
@@ -100,6 +102,16 @@
     launcherEl?.focus();
   }
 
+  function closeForMobileSource(event: MouseEvent) {
+    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && window.matchMedia('(max-width: 767px)').matches) {
+      open = false;
+    }
+  }
+
+  function handleAnswerClick(event: MouseEvent) {
+    if (event.target instanceof Element && event.target.closest('a[data-citation]') && scrollEl?.contains(event.target)) closeForMobileSource(event);
+  }
+
   function toggleWidget() {
     if (open) {
       closeWidget();
@@ -107,6 +119,21 @@
       void openWidget();
     }
   }
+
+  $effect(() => {
+    void page.url.pathname;
+    footerVisible = false;
+    let observer: IntersectionObserver | undefined;
+    let cancelled = false;
+    void tick().then(() => {
+      if (cancelled) return;
+      const footer = document.querySelector('footer');
+      if (!footer) return;
+      observer = new IntersectionObserver(([entry]) => { footerVisible = entry?.isIntersecting ?? false; });
+      observer.observe(footer);
+    });
+    return () => { cancelled = true; observer?.disconnect(); };
+  });
 
   $effect(() => {
     const onOpenEvent = () => {
@@ -119,9 +146,11 @@
     };
     window.addEventListener('geary:open-ask', onOpenEvent);
     document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('click', handleAnswerClick);
     return () => {
       window.removeEventListener('geary:open-ask', onOpenEvent);
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('click', handleAnswerClick);
     };
   });
 
@@ -224,7 +253,7 @@
     role="dialog"
     aria-label="Ask Geary"
     style={panelStyle}
-    class="fixed right-4 bottom-40 z-50 flex max-h-[min(65dvh,560px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:max-h-[min(76dvh,560px)]"
+    class={`fixed right-4 ${footerVisible ? 'bottom-40' : 'bottom-24'} z-50 flex max-h-[min(65dvh,560px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:max-h-[min(76dvh,560px)]`}
   >
     <header class="flex items-center justify-between gap-3 border-b border-border-subtle bg-surface-card px-4 py-3">
       <div class="flex items-center gap-2.5">
@@ -325,6 +354,7 @@
                     <li>
                       <a
                         href={source.url}
+                        onclick={closeForMobileSource}
                         class="text-xs font-semibold text-brand-crimson hover:text-brand-crimson-hover hover:underline underline-offset-2 transition-colors"
                       >
                         {source.title}
@@ -407,7 +437,7 @@
   </div>
 {/if}
 
-<div class="fixed right-4 bottom-24 z-40 sm:right-6 sm:bottom-6">
+<div class={`fixed right-4 ${footerVisible ? 'bottom-24' : 'bottom-6'} z-40 sm:right-6 sm:bottom-6`}>
   <button
     bind:this={launcherEl}
     type="button"
