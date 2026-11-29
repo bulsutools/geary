@@ -1,7 +1,7 @@
 ---
 title: "BulSU Canteen, Dormitories, and Safety"
 category: "campus"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Office of Safety, Security, and Disaster Risk Management - Nationwide Simultaneous Earthquake Drill Advisories (Sep-Nov 2026)"
     url: "https://www.facebook.com/ossdrrm/posts/pfbid0vsG5NgwAtSH4dmd2o47q8tzUjVoh3uronxUriENfmEqEBTKNsL7ayPeqXihJDqL4l"
@@ -46,7 +46,11 @@ While BulSU respects residents' privacy, authorized staff may enter rooms for:
 
 ## Campus security and disaster drills
 
-Licensed security guards man every university gate to enforce **No ID, No Entry**, manage campus traffic, spot hazards, and issue violation slips.
+Licensed security guards at university gates:
+
+- Enforce **No ID, No Entry**.
+- Manage campus traffic.
+- Identify hazards and issue violation slips.
 
 During emergencies and drills, the Office of Safety, Security, and Disaster Risk Management (OSSDRRM) and the BulSU Action Team (BulSUAcT) coordinate with Malolos authorities, the Philippine National Police (PNP), and the Bureau of Fire Protection.
 

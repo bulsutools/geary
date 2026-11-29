@@ -1,7 +1,7 @@
 ---
 title: "What Every BulSU Freshman Should Know"
 category: "enrollment"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Student Affairs - Main Campus - HANDOG Freshmen Students Orientation Schedule (Jun 22-26, 2026)"
     url: "https://www.facebook.com/BulsuOSAMain/posts/pfbid0ho1pZZowDUmk5wuDDbQjTM2v2Pg4a9SbCvVLPQHjRkQTM2H3eXcjX6m4DcXDmEtl"
@@ -113,13 +113,25 @@ Students registered in the library system can borrow up to 2 books overnight wit
 
 ### University Health Services (Clinic)
 
-Freshmen, transferees, and shifters must complete an annual medical and dental exam at University Health Services. During slot reservation, bring your emailed Medical and Dental Assessment Form, a chest X-ray taken within 6 months, and medical clearance or a PWD ID if applicable. Because the Admissions Office can move between academic years, check its Facebook page for the current venue before going for reservation.
+Freshmen, transferees, and shifters must complete an annual medical and dental exam at University Health Services. During slot reservation, bring:
+
+- Your emailed Medical and Dental Assessment Form
+- A chest X-ray taken within 6 months
+- Medical clearance or a PWD ID, if applicable
+
+The Admissions Office can move between academic years. Check its Facebook page for the current venue before going for reservation.
 
 Once enrolled, Main Campus students get free medical and dental consultations, free medicines, laboratory requests and referrals, free dental prophylaxis and tooth extractions, and teleconsultations through the campus Clinic Facebook page.
 
 ### Guidance and psychological support
 
-Freshmen take the Mental Ability Test (MAT) through the Guidance and Counseling Services Center, followed by the College Adjustment Scale (CAS) in 2nd year and the OMNI Personality Inventory in 3rd year. Wait for your college's assigned schedule.
+Students take these assessments through the Guidance and Counseling Services Center:
+
+- **1st year:** Mental Ability Test (MAT)
+- **2nd year:** College Adjustment Scale (CAS)
+- **3rd year:** OMNI Personality Inventory
+
+Wait for your college's assigned schedule.
 
 The Center for Psychological Wellness (CPW) offers free one-on-one counseling, initial psychological screening (not formal diagnosis), and on-call support with Guidance and the University Clinic during stress-related incidents.
 

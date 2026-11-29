@@ -1,7 +1,7 @@
 ---
 title: "BulSU Student Organizations Guide"
 category: "organizations"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU OSOA Main Campus - Organization Recognition & Renewal Advisories (2025-2026)"
     url: "https://www.facebook.com/osobulsu/posts/pfbid02TiNqu21me3RKe342hoDiwf4KCMZTZ8mt69bwwbdixTS2dVNsSwzuKmvMAH3CtMK9l"
@@ -64,25 +64,49 @@ Every event requires the organization president's and adviser's signatures befor
 
 ### In-campus face-to-face events
 
-Submit an activity letter, proposal form, budget form, venue letter, photocopy of the adviser's ID, and organizer list. Add parental consent forms if the event runs outside school hours.
+Submit these documents:
+
+- Activity letter
+- Proposal form
+- Budget form
+- Venue letter
+- Photocopy of the adviser's ID
+- Organizer list
+- Parental consent forms if the event runs outside school hours
 
 In-campus events require a **1:50** faculty or adviser companion ratio. Approvals go up to the Vice President for Academic Affairs (VPAA), or the Campus Administrator on external campuses.
 
 ### Off-campus face-to-face events
 
-Submit all in-campus documents, plus a Compliance Checklist, organizer and participant lists, invitation letters, Commission on Higher Education (CHED) endorsement, OSOA certification, and parental consent forms.
+Submit all in-campus documents, plus:
+
+- Compliance Checklist
+- Organizer and participant lists
+- Invitation letters
+- Commission on Higher Education (CHED) endorsement
+- OSOA certification
+- Parental consent forms
 
 Off-campus events require a **1:20** faculty companion ratio. Papers route through OSOA, the Office of Student Development (OSD), the OSAS Dean, and the VPAA to the University President.
 
 ### Online activities
 
-Submit an activity letter, proposal form, and organizer and participant list to OSOA for approval. Add a program flow, competition rules, or donation-drive action plan when applicable.
+Submit these to OSOA for approval:
+
+- Activity letter
+- Proposal form
+- Organizer and participant list
+
+Add a program flow, competition rules, or donation-drive action plan when applicable.
 
 ## Rooms, fundraising, and campus posters
 
 ### Reserve a campus room
 
-Check availability with the facility head first, then submit your room request **at least 1 week ahead**. Regular classes always take priority, and one organization cannot book a room on another group's behalf.
+1. Check availability with the facility head.
+2. Submit your room request **at least 1 week ahead**.
+
+Regular classes take priority. One organization cannot book a room on another group's behalf.
 
 ### Run a fundraising activity
 

@@ -1,7 +1,7 @@
 ---
 title: "What Happens When You Fail a Subject?"
 category: "academics"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 source: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
 sourceUrl: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
 ---
@@ -34,7 +34,13 @@ Warning, probation, or shifting does not extend your maximum residency period:
 
 ## Impact on graduation, honors, and scholarships
 
-A past failing grade or irregular schedule does not stop you from graduating. You remain eligible as long as you pass every required curriculum subject, clear all INC and 4.00 marks, settle clearances, resolve any disciplinary holds, and finish at least 1 year of residency before graduation.
+A past failing grade or irregular schedule does not stop you from graduating. To remain eligible:
+
+- Pass every required curriculum subject.
+- Clear all INC and 4.00 marks.
+- Settle clearances.
+- Resolve any disciplinary holds.
+- Finish at least 1 year of residency before graduation.
 
 Failing grades affect awards and financial aid:
 

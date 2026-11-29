@@ -2,7 +2,7 @@
 title: "BulSU Sports, Cultural Arts, and Competitions"
 category: "athletics"
 categoryIcon: "athletics"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Sports Development Office - Tryouts & SCUAA III Regional Meet Advisories (2025-2026)"
     url: "https://www.facebook.com/bulsusdo/posts/pfbid02GBZ2QtPpV7KQAEaLDVpDubMwNQp574ZsoBohptkLdFndHPPUL1rfduBoFJK922L2l"
@@ -20,8 +20,8 @@ Follow [BulSU Sports Development Office on Facebook](https://www.facebook.com/bu
 
 Students enter varsity rosters through 2 paths:
 
-- Incoming freshmen or transferees qualify through external athlete recruitment with at least a bronze medal in Palarong Pambansa or an equivalent national meet, a silver medal in a regional meet, or a gold medal in a provincial meet. Division and district placements do not qualify.
-- Enrolled students join open campus tryouts or get scouted during University Intramurals. Individual teams may set year-level rules, competition background requirements such as BULPRISA or City Meet experience, or personal training gear requirements.
+- **Incoming freshmen or transferees:** Apply through external athlete recruitment. You need at least a bronze medal in Palarong Pambansa or an equivalent national meet, a silver medal in a regional meet, or a gold medal in a provincial meet. Division and district placements do not qualify.
+- **Enrolled students:** Join open campus tryouts or get scouted during University Intramurals. Teams may set year-level, competition background, or personal training gear requirements. Competition experience may include BULPRISA or City Meet.
 
 Coaches evaluate athlete candidates using 5 weighted criteria:
 

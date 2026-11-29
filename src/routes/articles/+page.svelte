@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageProps } from './$types';
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+  import { formatArticleDate } from '#lib/articles';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import { filterAndRankArticles } from '#lib/search';
   import { buildBreadcrumbJsonLd } from '#lib/seo';
@@ -62,6 +63,7 @@
           <span class="mb-2 text-xs font-semibold text-brand-crimson">{article.categoryLabel}</span>
           <h2 class="font-heading text-base font-semibold leading-snug text-ink-primary group-hover:text-brand-crimson">{article.title}</h2>
           <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-secondary">{article.preview}</p>
+          <p class="mt-auto pt-4 text-xs text-ink-muted">Last updated <time datetime={article.updatedDate}>{formatArticleDate(new Date(article.updatedDate))}</time></p>
         </a>
       {/each}
     </div>

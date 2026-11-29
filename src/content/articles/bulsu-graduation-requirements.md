@@ -2,7 +2,7 @@
 title: "BulSU Graduation Requirements"
 category: "graduation"
 categoryIcon: "graduation"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -18,7 +18,7 @@ sources:
 
 ## Mandatory graduation requirements
 
-Beyond passing every subject in your curriculum, every candidate for graduation must complete 4 requirements:
+After passing every subject in your curriculum, complete these graduation requirements:
 
 - File an Application for Graduation at the Office of the University Registrar once you finish your program requirements. For timing reference, June 2026 graduates had a June 15, 2026 cutoff, and late filings receive the lowest priority for Transcript of Records (TOR) processing.
 - Complete at least **1 year of residence** at BulSU before graduation (Latin Honors require 2 years of residency).
@@ -33,7 +33,11 @@ Any open INC or 4.00 blocks graduation clearance and converts to **5.00** if you
 
 ### Petition for a tutorial class if 1 subject is unoffered
 
-Graduating seniors blocked by a single unoffered course can petition for a Tutorial Class. Secure a graduating-student certification from the Office of the University Registrar, get your Dean's endorsement, and obtain approval from the Vice President for Academic Affairs for Main Campus students or the Vice President for Executive Operations for external campus students.
+Graduating seniors blocked by a single unoffered course can petition for a Tutorial Class:
+
+1. Secure a graduating-student certification from the Office of the University Registrar.
+2. Get your Dean's endorsement.
+3. Obtain approval from the Vice President for Academic Affairs if you are a Main Campus student, or the Vice President for Executive Operations if you are an external campus student.
 
 ## Documents to claim your "Graduated" TOR
 
@@ -50,6 +54,11 @@ If your TOR cannot be printed because of record discrepancies, watch your email 
 
 ## Commencement exercises and the Loyalty Award
 
-Candidates are expected to attend commencement exercises on dates set by the Academic Council and wear the prescribed academic costume for both baccalaureate and commencement ceremonies. Confirm your college's final commencement venue on [Bulacan State University's Facebook page](https://www.facebook.com/bulsuofficial) before traveling, and confirm current graduation fees directly with your college or Registrar.
+Candidates are expected to:
+
+- Attend commencement exercises on dates set by the Academic Council.
+- Wear the prescribed academic costume for both baccalaureate and commencement ceremonies.
+
+Confirm your college's final commencement venue on [Bulacan State University's Facebook page](https://www.facebook.com/bulsuofficial) before traveling. Confirm current graduation fees with your college or Registrar.
 
 BulSU gives the Loyalty Award at graduation to students who started Grade 7 at BulSU Laboratory High School and completed their bachelor's degree continuously at BulSU.

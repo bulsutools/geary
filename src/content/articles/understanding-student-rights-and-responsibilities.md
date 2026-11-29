@@ -1,7 +1,7 @@
 ---
 title: "Student Rights and Responsibilities at BulSU"
 category: "policies"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "UNDERGRADUATE STUDENT MANUAL OF BULACAN STATE UNIVERSITY, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -40,7 +40,7 @@ If an instructor posts grades without consultation or refuses to explain a score
 
 ## Freedom of expression and its responsibilities
 
-BulSU affirms democracy, academic freedom, and critical thinking as central to university life. Because public statements reflect on the university community, intellectual criticism must remain respectful and avoid offensive or disparaging language.
+BulSU affirms democracy, academic freedom, and critical thinking as central to university life. Intellectual criticism must remain respectful and avoid offensive or disparaging language because public statements reflect on the university community.
 
 Student councils and the Office of the Student Regent also champion expanded student welfare charters covering gender sensitivity, mental health breaks, and all-hazards safety guidelines. Proposed policies and consultation drafts become binding university rules only once formally approved by the administration or Board of Regents.
 

@@ -2,7 +2,7 @@
 title: "BulSU Microsoft Student Account Benefits"
 category: "technology"
 categoryIcon: "technology"
-updatedDate: 2026-11-27
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU VPAA Guidelines on the Hybrid-Flexible (Hyflex) Learning Modalities (2022)"
     url: "https://bulsu.edu.ph/assets/announcements/guidelines-vpaa-2022/Guidelines-on-the-Hybrid-Flexible-Hyflex-Learning-Modalities.pdf"
@@ -98,13 +98,16 @@ Add and verify your **@ms.bulsu.edu.ph** email in your GitHub account settings f
 
 Through the [Visual Studio Dev Essentials portal](https://visualstudio.microsoft.com/dev-essentials/), you get free access to Visual Studio Community, Visual Studio Code, SQL Server Developer Edition, Azure DevOps, and partner training perks.
 
-Students in the Philippines also qualify for academic pricing on Microsoft Certification exams. Sign in to your Microsoft Learn profile, open the Interest Survey, set your career path to **Student**, and verify your academic status before registering on the [Microsoft Learn student discounts page](https://learn.microsoft.com/en-us/credentials/certifications/student-discounts).
+Students in the Philippines qualify for academic pricing on Microsoft Certification exams:
+
+1. Sign in to your Microsoft Learn profile.
+2. Open the Interest Survey and set your career path to **Student**.
+3. Verify your academic status before registering on the [Microsoft Learn student discounts page](https://learn.microsoft.com/en-us/credentials/certifications/student-discounts).
 
 ## Storage limits and leaving BulSU
 
-Your OneDrive quota is **5 GB**, which fills up quickly if you save video recordings or large project folders there. Keep heavy media on local storage or a personal cloud drive so you do not lose the ability to save Office files.
-
-BulSU does not publish a public deactivation schedule for **@ms.bulsu.edu.ph** accounts after graduation, a leave of absence, or dropping. Back up any files you want to keep before your final semester ends, and email **icto@bulsu.edu.ph** if you need the current retention timeline for your account.
+- **Storage:** Your OneDrive quota is **5 GB**. Keep large recordings and project folders on local storage or a personal cloud drive so you can continue saving Office files.
+- **Account access:** BulSU does not publish a public deactivation schedule for **@ms.bulsu.edu.ph** accounts after graduation, a leave of absence, or dropping. Back up files you want to keep before your final semester ends. Email **icto@bulsu.edu.ph** for the current retention timeline.
 
 ## Reset passwords and fix Microsoft Authenticator lockouts
 

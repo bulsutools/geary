@@ -1,7 +1,7 @@
 ---
 title: "How to Shift Programs in BulSU"
 category: "enrollment"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -28,7 +28,12 @@ Shifting is open to these student groups:
 - Main Campus shifters who are incoming 2nd-year or 3rd-year students
 - External campus shifters who are incoming 3rd-year students
 
-Voluntary shifters need satisfactory academic standing and an open slot in the receiving program. Shifting does not reset your maximum residency clock from initial entry. You still have 6 years for a 4-year course and 7.5 years for a 5-year course, so switching late can limit how many semesters you have left.
+Voluntary shifters need satisfactory academic standing and an open slot in the receiving program. Shifting does not reset your maximum residency clock from initial entry:
+
+- **4-year courses:** 6 years
+- **5-year courses:** 7.5 years
+
+Switching late can limit how many semesters you have left.
 
 ### Application window for A.Y. 2026-2027
 
@@ -39,7 +44,7 @@ Only limited slots open each year. During the May 2026 cycle, applications ran o
 | Online application | May 20 to 29, 2026 | May 27 to June 1, 2026 | Submitted through the announced portal link |
 | Hard-copy appointment | May 21 to 30, 2026 | May 28 to June 2, 2026 | Excludes May 25 to 26, Sundays, and holidays; held at Malolos Campus, BulSU E-Library 2nd Floor |
 
-On-site document submission for shifters has **no fee**. Confirm on the current cycle announcement if any college testing fee applies.
+On-site document submission for shifters has **no fee**. Check the current cycle announcement for any college testing fee.
 
 ## Shifting exam requirements
 

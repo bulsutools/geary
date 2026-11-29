@@ -1,7 +1,7 @@
 ---
 title: "BulSU Dress Code, Grooming, and ID Policy"
 category: "policies"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Office of the Chancellors - Uniform Policy & Mandatory Wearing Advisories A.Y. 2026-2027 (Jun-Jul 2026)"
     url: "https://www.facebook.com/CICTLSCofficialpage/posts/pfbid0diGFB7rNR8T76R7aJYkUFmEgH9j9yrDu3d6hdEDXppnHW881u5kGxc5f4n1BitvKl"
@@ -32,7 +32,12 @@ Across BulSU colleges and external campuses, the standard school week follows th
 
 ### Opening-of-year grace period
 
-Freshmen typically get about 1 month of civilian clothing at the start of a new academic year while uniforms are being prepared. 2nd- to 5th-year students shift to mandatory uniform wearing right after opening week. Attire must stay clean and decent even on civilian days and during grace periods.
+Uniform timing varies by year level:
+
+- **Freshmen:** Typically have about 1 month of civilian clothing while uniforms are prepared.
+- **2nd- to 5th-year students:** Begin wearing uniforms after opening week.
+
+Keep attire clean and decent on civilian days and during grace periods.
 
 ## Uniform variations by college and campus
 
@@ -57,10 +62,12 @@ Wear your BulSU ID visibly whenever you enter or walk around campus. Only 2 temp
 
 ### If you left your ID at home
 
-Present your current Certificate of Registration (COR) to the gate guard. The guard writes a remark, dates it, and signs over their printed name on the back of your COR before letting you enter.
+1. Present your current Certificate of Registration (COR) to the gate guard.
+2. Wait for the guard to write a remark, date it, and sign over their printed name on the back of your COR before entering.
 
 ### If you lost your ID
 
-Report it immediately to the Office of Student Affairs and Services (OSAS) and the Office of the University Registrar. A notarized Affidavit of Loss counts as temporary gate entry for **only 3 days** while you process a replacement card.
+1. Report the loss immediately to the Office of Student Affairs and Services (OSAS) and the Office of the University Registrar.
+2. Use a notarized Affidavit of Loss for temporary gate entry while you process a replacement. It is accepted for **only 3 days**.
 
 Never lend, alter, or swap photos on a BulSU ID. Security guards confiscate tampered IDs on the spot and escort you straight to your College Dean for disciplinary action.

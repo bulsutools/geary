@@ -1,7 +1,7 @@
 ---
 title: "How to Transfer to BulSU"
 category: "enrollment"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -23,7 +23,10 @@ College students from other recognized higher education institutions apply throu
 
 ## Eligibility, schedule, and fees
 
-Transfer admission covers incoming 2nd-year students from other recognized schools. Second-degree admission covers applicants who already hold a bachelor's or associate's degree.
+The combined track covers different applicants:
+
+- **Transfer admission:** Incoming 2nd-year students from other recognized schools
+- **Second-degree admission:** Applicants who already hold a bachelor's or associate's degree
 
 Transfer applicants must meet these academic conditions:
 

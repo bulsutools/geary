@@ -1,7 +1,7 @@
 ---
 title: "Admission Test for BulSU (ATBulSU)"
 category: "enrollment"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU Freshman Undergraduate Admissions Policy (Updated Guidelines BulSU Freshmen 2027-2028, Student Policy Development Office / UAO - PDF)"
     url: "https://drive.google.com/file/d/16mFYH2WBi2gbmhCntvnljXbUiRUiwJZr/view"
@@ -59,11 +59,22 @@ The Admission Test for Bulacan State University (ATBulSU) is a free, single-day,
 
 ## Eligibility, fees, and course rules
 
-- Taking ATBulSU is **free**. BulSU charges no application or exam fee.
-- Only incoming freshmen may apply. You qualify if you are a Senior High School (SHS) candidate for graduation, an SHS graduate from a public or DepEd-recognized private school, a graduate of an accredited secondary school abroad, or an Alternative Learning System (ALS) graduate with Accreditation and Equivalency (A&E) certification.
-- You must never have enrolled in or attended any college or university before the academic year you apply for. Transferees, shifters, and second-degree applicants follow a separate admission track.
-- You get **2 course choices only**: a 1st-choice program and an allied 2nd-choice program. Choices lock once the Admissions Office stamps your hard copies, and you cannot switch programs after results come out. Admitted freshmen must finish 1 full academic year before applying to shift.
-- BS Nursing and the College of Nursing are no longer listed under Main Campus in the [A.Y. 2027-2028 Programs Offered post](https://www.facebook.com/BulSUAdmissionsOffice/posts/pfbid0g7pPsC6Wy1jXtAXzy1XtkqMAqZuF92pDP2eXSVGWMi68RT1U5x25VykfcVKTDhJtl). Apply through San Rafael Campus if you want BS Nursing.
+Taking ATBulSU is **free**. Only incoming freshmen may apply. You qualify if you are:
+
+- A Senior High School (SHS) candidate for graduation
+- An SHS graduate from a public or DepEd-recognized private school
+- A graduate of an accredited secondary school abroad
+- An Alternative Learning System (ALS) graduate with Accreditation and Equivalency (A&E) certification
+
+You must never have enrolled in or attended college or university before the academic year you apply for. Transferees, shifters, and second-degree applicants follow a separate admission track.
+
+You get **2 course choices**: a 1st-choice program and an allied 2nd-choice program.
+
+- Your choices lock once the Admissions Office stamps your hard copies.
+- You cannot switch programs after results come out.
+- Admitted freshmen must finish 1 full academic year before applying to shift.
+
+BS Nursing and the College of Nursing are no longer listed under Main Campus in the [A.Y. 2027-2028 Programs Offered post](https://www.facebook.com/BulSUAdmissionsOffice/posts/pfbid0g7pPsC6Wy1jXtAXzy1XtkqMAqZuF92pDP2eXSVGWMi68RT1U5x25VykfcVKTDhJtl). Apply through San Rafael Campus if you want BS Nursing.
 
 ### Grounds for disqualification
 
@@ -103,7 +114,12 @@ The same portal also hosts separate forms for graduate programs, Expanded Tertia
 
 ## Documents to upload and bring
 
-Upload your 2" x 2" white-background ID photo (with printed name tag and no computer-generated edits) as a `.jpeg` file, and upload your Grade 11 Report Card as a `.pdf` file. BulSU has not published a file-size limit for the portal.
+Upload these files to the portal:
+
+- A 2" x 2" white-background ID photo as a `.jpeg` file, with a printed name tag and no computer-generated edits
+- Your Grade 11 Report Card as a `.pdf` file
+
+BulSU has not published a file-size limit for the portal.
 
 Bring hard copies matching your uploads to your on-site validation appointment:
 
@@ -160,7 +176,12 @@ Pack all exam-day items inside 1 **short transparent plastic envelope**:
 
 ## Exam schedule, venue, and exam-day rules
 
-All campuses hold ATBulSU on the same Sunday in 2 batches. Based on coverage by *The Communiqué*, BulSU's College of Arts and Letters student publication, the morning batch runs from 8:15 AM to 10:15 AM and the afternoon batch runs from 1:15 PM to 3:15 PM.
+All campuses hold ATBulSU on the same Sunday in 2 batches. *The Communiqué*, BulSU's College of Arts and Letters student publication, reported these times:
+
+| Batch | Time |
+| --- | --- |
+| Morning | 8:15 AM to 10:15 AM |
+| Afternoon | 1:15 PM to 3:15 PM |
 
 Lines start much earlier than the test hour. ATBulSU 2026 coverage noted examinees queuing by 6:00 AM.
 
@@ -263,7 +284,10 @@ UAO notifies shortlisted applicants who need college interviews, skill tests, or
 
 ### Results, waitlist batches, and anti-fixer warning
 
-Results come out roughly 6 to 9 weeks after exam day. The 2025 results took 61 days, while the 2026 results took 47 days. In 2026, about 10,600 out of 31,000 examinees qualified, a 34.19% passing rate.
+Results come out roughly 6 to 9 weeks after exam day:
+
+- **2025:** Results took 61 days.
+- **2026:** Results took 47 days. About 10,600 out of 31,000 examinees qualified, a 34.19% passing rate.
 
 BulSU posts alphabetical PDF Lists of Qualifiers by college and program on the [BulSU official website](https://bulsu.edu.ph/) and shares links on the BulSU Official and BulSU Admissions Office Facebook pages. If your name is not on the list, you did not qualify in the initial release.
 

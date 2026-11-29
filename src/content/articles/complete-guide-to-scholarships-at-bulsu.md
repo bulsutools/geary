@@ -1,7 +1,7 @@
 ---
 title: "Complete Guide to Scholarships at BulSU"
 category: "scholarships"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU OSFAS - Relocation of Scholarships Office to Natividad Hall (Sep 21, 2026)"
     url: "https://www.facebook.com/BulSUStudentFinancialAssistanceandScholarships/posts/pfbid02sQh8mrdJU7QYSSYaWTguh65R8uzGdHZjSeUKWXb81PCBjvTpyR6zuGMAJsf2BAZil"
@@ -115,7 +115,19 @@ Beyond OSFAS partner calls, BulSU recognizes baseline university discounts and e
 
 ## Screening criteria for university-administered scholarships
 
-University-administered grants and general private benefactors require a baseline GPA of at least 2.00, at least 15 academic units, and no grade of 3.00 unless the donor sets custom terms. OSFAS typically collects your admission files, COG or Form 138, Barangay Certificate of Indigency, electric bill, and Certificate of Good Moral Character.
+University-administered grants and general private benefactors have these baseline requirements unless the donor sets custom terms:
+
+- GPA of at least 2.00
+- At least 15 academic units
+- No grade of 3.00
+
+OSFAS typically collects:
+
+- Admission files
+- COG or Form 138
+- Barangay Certificate of Indigency
+- Electric bill
+- Certificate of Good Moral Character
 
 OSFAS scores applicants on a **100-point rubric**:
 

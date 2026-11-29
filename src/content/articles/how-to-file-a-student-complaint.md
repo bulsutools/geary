@@ -1,7 +1,7 @@
 ---
 title: "How to File a Student Complaint"
 category: "policies"
-updatedDate: 2026-11-25
+updatedDate: 2026-11-29
 sources:
   - label: "BulSU SG Academic Affairs Committee - TAMBAD 2026 Grade Consultation Grievance (Nov 11, 2026)"
     url: "https://www.facebook.com/permalink.php?story_fbid=pfbid02khKjQ4YVz8jJZLNsrwj5SidqMsURn1YX7Y8Ci6k9rAouyXNiSzvqRwXpwggb7T3xl&id=61573139957540"
@@ -59,7 +59,11 @@ BulSU provides Student Grievance Intervention for unfair treatment, abuse of aut
 
 ### File a formal disciplinary complaint
 
-If you are seeking formal disciplinary penalties, file sworn written statements, witness affidavits, and documentary evidence directly with your college or campus Student Discipline Committee.
+If you are seeking formal disciplinary penalties, file these directly with your college or campus Student Discipline Committee:
+
+- Sworn written statements
+- Witness affidavits
+- Documentary evidence
 
 ### Report gender-based sexual harassment
 
