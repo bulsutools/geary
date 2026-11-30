@@ -451,3 +451,7 @@ geary/
         └── sitemap.xml/
             └── +server.ts           # Edge-cached XML sitemap listing all canonical routes
 ```
+
+### Foundation Week booth directory
+
+`/booths` displays the temporary ALABFest 2026 directory from `src/data/foundation-booths.ts`, with search, category filters, venue listings, and a link to `/map?area=lovers-lane`. The map focuses the existing Lover's Lane label; individual booth positions are not represented.

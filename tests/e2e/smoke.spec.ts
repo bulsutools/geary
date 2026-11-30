@@ -30,6 +30,10 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       expect(cacheControl, `Missing SWR header on ${route}`).toContain('stale-while-revalidate=');
     }
 
+    const boothsRes = await request.get('/booths');
+    expect(boothsRes.status()).toBe(200);
+    expect(boothsRes.headers()['cache-control'] ?? '').toContain('no-store');
+
     const mdFiles = readdirSync(ARTICLES_DIR).filter((f) => f.endsWith('.md'));
     expect(mdFiles.length).toBeGreaterThanOrEqual(1);
     for (const file of mdFiles) {
@@ -60,13 +64,14 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(askItems.length).toBeGreaterThan(mdFiles.length + 3);
     expect(askItems.some((item) => item.url.startsWith('/calendar?'))).toBe(true);
     expect(askItems.some((item) => item.url.startsWith('/map?'))).toBe(true);
+    expect(askItems.some((item) => item.url.startsWith('/booths?'))).toBe(true);
     expect(askItems.filter((item) => ['/about', '/terms', '/privacy'].includes(item.url))).toHaveLength(3);
     for (const item of askItems) {
       if (item.url.startsWith('/articles/')) {
         expect(item.url).toBe(`/articles/${item.slug}`);
         expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       } else {
-        expect(item.url.startsWith('/calendar?') || item.url.startsWith('/map?') || ['/about', '/terms', '/privacy'].includes(item.url)).toBe(true);
+        expect(item.url.startsWith('/calendar?') || item.url.startsWith('/map?') || item.url.startsWith('/booths?') || ['/about', '/terms', '/privacy'].includes(item.url)).toBe(true);
         expect(item.updatedDate).toBe('');
       }
       expect(item.chunks.length).toBeGreaterThanOrEqual(1);
@@ -98,6 +103,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/contribute',
       '/calendar',
       '/map',
+      '/booths',
       '/terms',
       '/privacy',
     ];
@@ -353,6 +359,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/contribute',
       '/calendar',
       '/map',
+      '/booths',
       '/terms',
       '/privacy',
       '/this-route-does-not-exist',
@@ -362,7 +369,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await page.goto(route);
 
       await expect(page.locator('header')).toHaveCount(1);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(6);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(7);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveText('ALABFest');
       await expect(page.locator('header nav[aria-label="Primary navigation"] summary')).toHaveText('Explore');
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('footer')).toHaveCount(

@@ -6,6 +6,8 @@
 
   const { data }: PageProps = $props();
 
+  const currentEvent = { title: 'ALABFest: BulSUan’s Grand Bazaar', href: '/booths' };
+
   const HERO_GEARS = [
     {
       className:
@@ -64,6 +66,11 @@
         Student-managed information portal for BulSUans, by BulSUans.
       </p>
 
+      <a href={currentEvent.href} class="event-shine relative mt-5 inline-flex max-w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-brand-gold/30 bg-brand-gold/10 px-4 py-2 text-sm text-brand-crimson transition-colors hover:bg-brand-gold/20 motion-safe:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10a2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0M9 20v-6h6v6" /></svg>
+        <span class="font-bold">{currentEvent.title} <span aria-hidden="true">↗</span></span>
+      </a>
+
       <div class="mt-8 sm:mt-10">
         <SearchBar variant="hero" enableGlobalShortcut={true} />
       </div>
@@ -77,3 +84,21 @@
 
   </div>
 </section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .event-shine::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+      transform: translateX(-150%);
+      animation: event-shine 6s ease-in-out infinite;
+    }
+  }
+  @keyframes event-shine {
+    0%, 75% { transform: translateX(-150%); }
+    100% { transform: translateX(150%); }
+  }
+</style>

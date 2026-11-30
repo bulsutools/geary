@@ -82,6 +82,10 @@
   }
 
   $effect(() => {
+    if (page.url.searchParams.get('area') === 'lovers-lane') {
+      untrack(() => viewport.focusBuilding({ center: { x: 239.4, y: 519.2 } }));
+      return;
+    }
     const buildingId = page.url.searchParams.get('building');
     const locationId = page.url.searchParams.get('location');
     const building = buildingId ? buildingById.get(buildingId) : undefined;
@@ -219,7 +223,7 @@
         font-size="8"
         font-weight="600"
         letter-spacing="0.04em"
-        fill="var(--color-ink-secondary)"
+        fill={page.url.searchParams.get('area') === 'lovers-lane' ? 'var(--color-brand-crimson)' : 'var(--color-ink-secondary)'}
         stroke="var(--color-canvas-paper)"
         stroke-width="3"
         style="paint-order: stroke"
