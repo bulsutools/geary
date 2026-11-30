@@ -2,6 +2,7 @@
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { tick, untrack } from 'svelte';
+  import { animate } from 'motion';
   import {
     ACADEMIC_CALENDAR_EVENTS,
     CALENDAR_CATEGORIES,
@@ -285,17 +286,13 @@
     const offset = swipeOffset;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     swipeAnimating = true;
-    if (!reducedMotion) {
+    if (!reducedMotion && offset !== 0) {
       const target = shouldChange ? (dx < 0 ? -grid.clientWidth : grid.clientWidth) : 0;
-      await new Promise<void>((resolve) => {
-        const start = performance.now();
-        const frame = (now: number) => {
-          const progress = Math.min((now - start) / 100, 1);
-          swipeOffset = offset + (target - offset) * (1 - (1 - progress) ** 3);
-          if (progress < 1) requestAnimationFrame(frame);
-          else resolve();
-        };
-        requestAnimationFrame(frame);
+      await animate(offset, target, {
+        type: 'spring',
+        duration: 0.22,
+        bounce: 0,
+        onUpdate: (value) => { swipeOffset = value; },
       });
     }
     if (shouldChange) activeMonth = (dx < 0 ? nextMatchingMonth : prevMatchingMonth)!;

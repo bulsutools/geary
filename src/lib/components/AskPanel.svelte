@@ -28,6 +28,8 @@
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { animate } from 'motion';
+  import { fade } from 'svelte/transition';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { formatArticleDate } from '#lib/articles';
@@ -77,6 +79,17 @@
   let keyboardInset = $state(0);
   let visualHeight = $state<number | null>(null);
 
+  function animateEntry(node: HTMLElement, kind: 'panel' | 'message' | 'sources' = 'message') {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const distance = kind === 'panel' ? 6 : kind === 'message' ? 5 : 3;
+    const controls = animate(node, { opacity: [0, 1], y: [distance, 0] }, { duration: 0.2, ease: 'easeOut' });
+    return () => controls.stop();
+  }
+
+  function panelExit(node: Element) {
+    return fade(node, { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 120 });
+  }
+
   const busy = $derived(phase === 'loading' || phase === 'asking');
   const panelStyle = $derived(
     keyboardInset > 0 && visualHeight
@@ -85,6 +98,10 @@
   );
 
   async function openWidget() {
+    const gear = launcherEl?.querySelector('svg');
+    if (gear && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      animate(gear, { rotate: [0, 45, 0] }, { duration: 0.45, ease: 'easeInOut' });
+    }
     open = true;
     hasUnread = false;
     await tick();
@@ -310,6 +327,8 @@
 {#if open}
   <div
     id={panelId}
+    {@attach (node) => animateEntry(node, 'panel')}
+    out:panelExit
     role="dialog"
     aria-label="Ask Geary"
     style={panelStyle}
@@ -379,7 +398,7 @@
 
       {#each [...history, ...(lastQuestion ? [{ question: lastQuestion, phase, sources, segments }] : [])] as turn, index}
       {#if turn.question}
-        <div class="flex justify-end">
+        <div class="flex justify-end" {@attach (node) => animateEntry(node)}>
           <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-crimson-solid px-3.5 py-2.5 text-sm leading-relaxed text-white">
             {turn.question}
           </div>
@@ -388,7 +407,7 @@
 
       <div aria-live="polite" class="space-y-3">
         {#if index === history.length && busy}
-          <div class="flex justify-start">
+          <div class="flex justify-start" {@attach (node) => animateEntry(node)}>
             <p
               role="status"
               class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm text-ink-secondary"
@@ -400,7 +419,7 @@
 
         {#if turn.phase === 'answered'}
           {@const displayedSources = citedSources(turn.sources, turn.segments)}
-          <div class="flex justify-start">
+          <div class="flex justify-start" {@attach (node) => animateEntry(node)}>
             <div class="max-w-[90%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-3">
               <div class="text-sm leading-relaxed text-ink-primary [&_p+p]:mt-2 [&_p+ul]:mt-1.5 [&_p+ol]:mt-1.5 [&_ul+p]:mt-2 [&_ol+p]:mt-2 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li+li]:mt-0.5 [&_strong]:font-semibold [&_code]:rounded [&_code]:bg-surface-subtle [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_blockquote]:my-1.5 [&_blockquote]:border-l-2 [&_blockquote]:border-brand-crimson/40 [&_blockquote]:pl-3 [&_blockquote]:text-ink-secondary [&_h1]:mt-2 [&_h1]:font-semibold [&_h2]:mt-2 [&_h2]:font-semibold [&_h3]:mt-1.5 [&_h3]:font-semibold [&_a:not([data-citation])]:text-brand-crimson [&_a:not([data-citation])]:underline [&_a:not([data-citation])]:underline-offset-2">
                 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
@@ -408,7 +427,7 @@
               </div>
 
               {#if displayedSources.length > 0}
-              <div class="mt-3 border-t border-border-subtle pt-2.5">
+              <div class="mt-3 border-t border-border-subtle pt-2.5" {@attach (node) => animateEntry(node, 'sources')}>
                 <h3 class="text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                   Sources
                 </h3>
@@ -437,7 +456,7 @@
         {/if}
 
         {#if turn.phase === 'not-covered'}
-          <div class="flex justify-start">
+          <div class="flex justify-start" {@attach (node) => animateEntry(node)}>
             <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
               Sorry, I don&apos;t know that yet. Please ask me another question.
             </p>
@@ -445,7 +464,7 @@
         {/if}
 
         {#if turn.phase === 'uncited'}
-          <div class="flex justify-start">
+          <div class="flex justify-start" {@attach (node) => animateEntry(node)}>
             <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
               Sorry, I couldn't produce an answer with sources. Please try again.
             </p>
@@ -453,7 +472,7 @@
         {/if}
 
         {#if turn.phase === 'index-error' || turn.phase === 'api-error'}
-          <div class="flex justify-start">
+          <div class="flex justify-start" {@attach (node) => animateEntry(node)}>
             <p class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
               Sorry, Ask Geary is unavailable at the moment. Please try again later.
             </p>
