@@ -9,29 +9,21 @@
 
   const { data }: PageProps = $props();
   let query = $state('');
-  let category = $state('all');
-  let categoryScroll: HTMLDivElement | undefined = $state();
-  let canScrollLeft = $state(false);
-  let canScrollRight = $state(false);
+  let categories = $state<string[]>([]);
+  let categoryMenu: HTMLDetailsElement | undefined = $state();
 
-  function updateCategoryScroll() {
-    if (!categoryScroll) return;
-    canScrollLeft = categoryScroll.scrollLeft > 1;
-    canScrollRight = categoryScroll.scrollLeft + categoryScroll.clientWidth < categoryScroll.scrollWidth - 1;
-  }
-
-  function scrollCategories(direction: number) {
-    categoryScroll?.scrollBy({ left: direction * 200, behavior: 'smooth' });
+  function toggleCategory(slug: string) {
+    categories = categories.includes(slug) ? categories.filter((item) => item !== slug) : [...categories, slug];
   }
 
   $effect(() => {
-    const element = categoryScroll;
-    if (!element) return;
-    const observer = new ResizeObserver(updateCategoryScroll);
-    observer.observe(element);
-    if (element.firstElementChild) observer.observe(element.firstElementChild);
-    updateCategoryScroll();
-    return () => observer.disconnect();
+    const handleOutsideClick = (event: PointerEvent) => {
+      if (categoryMenu?.open && event.target instanceof Node && !categoryMenu.contains(event.target)) {
+        categoryMenu.open = false;
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => document.removeEventListener('pointerdown', handleOutsideClick);
   });
 
   onMount(() => {
@@ -45,7 +37,7 @@
 
   $effect(() => {
     query = page.url.searchParams.get('q') ?? '';
-    category = 'all';
+    categories = [];
   });
 
   const filteredArticles = $derived.by(() => {
@@ -53,10 +45,10 @@
       const articlesBySlug = new Map(data.articles.map((article) => [article.slug, article]));
       return filterAndRankArticles(data.articles, query, data.articles.length)
         .map((match) => articlesBySlug.get(match.slug)!)
-        .filter((article) => category === 'all' || article.category === category);
+        .filter((article) => categories.length === 0 || categories.includes(article.category));
     }
     return data.articles
-      .filter((article) => category === 'all' || article.category === category)
+      .filter((article) => categories.length === 0 || categories.includes(article.category))
       .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate) || a.title.localeCompare(b.title));
   });
 
@@ -78,29 +70,27 @@
 
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
   <h1 class="sr-only">Articles</h1>
-  <div class="flex flex-col gap-3 sm:flex-row">
+  <div class="flex items-start gap-3">
     <label class="relative min-w-0 flex-1">
       <span class="sr-only">Search articles</span>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
       <input type="search" bind:value={query} placeholder="Search articles..." class="h-11 w-full rounded-lg border border-border-strong bg-surface-card pr-4 pl-10 text-sm text-ink-primary placeholder:text-ink-muted focus:border-brand-crimson focus:outline-none focus:ring-2 focus:ring-brand-crimson/20" />
     </label>
-  </div>
-
-  <div class="mt-5 flex items-stretch border-b border-border-subtle" role="group" aria-label="Filter articles by category">
-    {#if canScrollLeft}
-      <button type="button" aria-label="Scroll categories left" onclick={() => scrollCategories(-1)} class="shrink-0 px-2 text-ink-secondary hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">‹</button>
-    {/if}
-    <div bind:this={categoryScroll} onscroll={updateCategoryScroll} class="category-scroll min-w-0 flex-1 overflow-x-auto">
-    <div class="flex w-max min-w-full items-stretch gap-6 sm:gap-8">
-      <button type="button" aria-pressed={category === 'all'} onclick={() => category = 'all'} class={`shrink-0 border-b-2 px-0.5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-crimson ${category === 'all' ? 'border-brand-crimson text-brand-crimson' : 'border-transparent text-ink-secondary hover:text-ink-primary'}`}>All</button>
-      {#each data.categories as item (item.slug)}
-        <button type="button" aria-pressed={category === item.slug} onclick={() => category = item.slug} class={`shrink-0 border-b-2 px-0.5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-crimson ${category === item.slug ? 'border-brand-crimson text-brand-crimson' : 'border-transparent text-ink-secondary hover:text-ink-primary'}`}>{item.title}</button>
-      {/each}
-    </div>
-    </div>
-    {#if canScrollRight}
-      <button type="button" aria-label="Scroll categories right" onclick={() => scrollCategories(1)} class="shrink-0 px-2 text-ink-secondary hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">›</button>
-    {/if}
+    <details bind:this={categoryMenu} class="relative shrink-0">
+      <summary class="flex h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-border-strong bg-surface-card px-3 text-sm font-medium text-ink-primary hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson [&::-webkit-details-marker]:hidden">
+        <span>Categories{categories.length ? ` (${categories.length})` : ''}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="m5 7.5 5 5 5-5" /></svg>
+      </summary>
+      <div class="absolute right-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg" role="group" aria-label="Filter articles by category">
+        <button type="button" onclick={() => categories = []} class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-surface-subtle">All categories</button>
+        {#each data.categories as item (item.slug)}
+          <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-primary hover:bg-surface-subtle">
+            <input type="checkbox" checked={categories.includes(item.slug)} onchange={() => toggleCategory(item.slug)} class="h-4 w-4 accent-brand-crimson" />
+            <span>{item.title}</span>
+          </label>
+        {/each}
+      </div>
+    </details>
   </div>
 
   {#if filteredArticles.length}
@@ -117,12 +107,8 @@
   {:else}
     <div class="mt-6 rounded-xl border border-border-subtle bg-surface-card px-5 py-12 text-center">
       <p class="text-sm text-ink-secondary">No articles match your search.</p>
-      <button type="button" onclick={() => { query = ''; category = 'all'; }} class="mt-3 text-sm font-semibold text-brand-crimson hover:underline focus-visible:outline-2 focus-visible:outline-brand-crimson">Clear search and filters</button>
+      <button type="button" onclick={() => { query = ''; categories = []; }} class="mt-3 text-sm font-semibold text-brand-crimson hover:underline focus-visible:outline-2 focus-visible:outline-brand-crimson">Clear search and filters</button>
     </div>
   {/if}
 </div>
 
-<style>
-  .category-scroll { scrollbar-width: none; }
-  .category-scroll::-webkit-scrollbar { display: none; }
-</style>

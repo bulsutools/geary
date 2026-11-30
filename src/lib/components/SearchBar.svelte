@@ -107,6 +107,28 @@
     activeIndex = -1;
   });
 
+  // Keep the focused input visible as the mobile keyboard changes the viewport.
+  $effect(() => {
+    if (!isFocused || !window.matchMedia('(max-width: 767px)').matches) return;
+    const viewport = window.visualViewport;
+    const revealInput = () => {
+      if (!inputEl || document.activeElement !== inputEl) return;
+      const rect = inputEl.getBoundingClientRect();
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      if (rect.bottom > bottom - 24) {
+        inputEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    };
+    const frame = requestAnimationFrame(revealInput);
+    viewport?.addEventListener('resize', revealInput);
+    viewport?.addEventListener('scroll', revealInput);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize', revealInput);
+      viewport?.removeEventListener('scroll', revealInput);
+    };
+  });
+
   // Mark hydrated
   $effect(() => {
     isHydrated = true;
