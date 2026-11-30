@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { page } from '$app/state';
+  import { beforeNavigate } from '$app/navigation';
+  import { animate } from 'motion';
+  import { animatedDetails } from '#lib/animated-details';
   import type { CategorySlug } from '../../data/categories';
   import SearchBar from './SearchBar.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
@@ -24,34 +26,37 @@
   const isHome = $derived(activeNav === 'home');
 
   let mobileOpen = $state(false);
-  let exploreOpen = $state(false);
-  let mobileExploreOpen = $state(false);
   let exploreEl: HTMLDetailsElement | undefined = $state();
+  let mobileExploreEl: HTMLDetailsElement | undefined = $state();
   let toggleEl: HTMLButtonElement | undefined = $state();
   let drawerEl: HTMLElement | undefined = $state();
 
-  // Close mobile drawer on route navigation
-  $effect(() => {
-    const _path = page.url.pathname;
-    void _path;
+  function turnLogo(event: MouseEvent) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const gear = (event.currentTarget as HTMLElement).querySelector('svg');
+    if (gear) animate(gear, { rotate: [0, 45] }, { duration: 0.3, ease: 'easeOut' });
+  }
+
+  // Reset menus before the destination is rendered.
+  beforeNavigate(() => {
     mobileOpen = false;
-    exploreOpen = false;
-    mobileExploreOpen = false;
+    exploreEl?.dispatchEvent(new Event('animated-menu-reset'));
+    mobileExploreEl?.dispatchEvent(new Event('animated-menu-reset'));
   });
 
   // Outside click and Escape dismissal
   $effect(() => {
     const onDocumentClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
-      if (exploreOpen && target && !exploreEl?.contains(target)) exploreOpen = false;
+      if (exploreEl?.open && target && !exploreEl.contains(target)) exploreEl.dispatchEvent(new Event('animated-menu-close'));
       if (mobileOpen && target && !drawerEl?.contains(target) && !toggleEl?.contains(target)) {
         mobileOpen = false;
       }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && exploreOpen) {
-        exploreOpen = false;
+      if (event.key === 'Escape' && exploreEl?.open) {
+        exploreEl?.dispatchEvent(new Event('animated-menu-close'));
         exploreEl?.querySelector('summary')?.focus();
       }
       if (event.key === 'Escape' && mobileOpen) {
@@ -76,6 +81,7 @@
       <a
         href="/"
         aria-label="Geary"
+        onclick={turnLogo}
         class={isHome
           ? 'group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:static md:translate-x-0 md:translate-y-0 inline-flex shrink-0 items-center gap-2.5 rounded-lg py-1 md:pr-1 text-ink-primary hover:text-brand-crimson transition-colors duration-150'
           : 'group inline-flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-1 text-ink-primary hover:text-brand-crimson transition-colors duration-150'}
@@ -110,9 +116,9 @@
 
       <nav aria-label="Primary navigation" class="hidden items-center gap-1 md:flex lg:gap-2">
         <a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Home</a>
-        <details bind:this={exploreEl} bind:open={exploreOpen} class="relative">
+        <details bind:this={exploreEl} use:animatedDetails class="relative group">
           <summary class={`flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></summary>
-          <div class="absolute left-0 top-full z-50 mt-2 w-52 rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
+          <div data-animated-menu class="absolute left-0 top-full z-50 mt-2 w-52 origin-top-left rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
             {#each EXPLORE_LINKS as item (item.key)}
               <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`block rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>{item.label}</a>
             {/each}
@@ -164,9 +170,9 @@
     <ul class="space-y-1">
       <li><a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Home</a></li>
       <li>
-        <details bind:open={mobileExploreOpen}>
+        <details bind:this={mobileExploreEl} use:animatedDetails class="group">
           <summary class={`flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-lg px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></summary>
-          <ul class="ml-3 border-l border-border-subtle pl-2">
+          <ul data-animated-menu class="ml-3 origin-top border-l border-border-subtle pl-2">
             {#each EXPLORE_LINKS as item (item.key)}
               <li><a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>{item.label}</a></li>
             {/each}

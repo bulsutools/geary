@@ -2,6 +2,9 @@
   import type { PageProps } from './$types';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
+  import { animatedDetails } from '#lib/animated-details';
+  import { flip } from 'svelte/animate';
+  import { fade } from 'svelte/transition';
   import { formatArticleDate } from '#lib/articles';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import { filterAndRankArticles } from '#lib/search';
@@ -11,6 +14,7 @@
   let query = $state('');
   let categories = $state<string[]>([]);
   let categoryMenu: HTMLDetailsElement | undefined = $state();
+  let reducedMotion = $state(true);
 
   function toggleCategory(slug: string) {
     categories = categories.includes(slug) ? categories.filter((item) => item !== slug) : [...categories, slug];
@@ -19,11 +23,29 @@
   $effect(() => {
     const handleOutsideClick = (event: PointerEvent) => {
       if (categoryMenu?.open && event.target instanceof Node && !categoryMenu.contains(event.target)) {
-        categoryMenu.open = false;
+        categoryMenu.dispatchEvent(new Event('animated-menu-close'));
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && categoryMenu?.open) {
+        categoryMenu.dispatchEvent(new Event('animated-menu-close'));
+        categoryMenu.querySelector('summary')?.focus();
       }
     };
     document.addEventListener('pointerdown', handleOutsideClick);
-    return () => document.removeEventListener('pointerdown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  });
+
+  onMount(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => reducedMotion = preference.matches;
+    updatePreference();
+    preference.addEventListener('change', updatePreference);
+    return () => preference.removeEventListener('change', updatePreference);
   });
 
   onMount(() => {
@@ -76,12 +98,12 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
       <input type="search" bind:value={query} placeholder="Search articles..." class="h-11 w-full rounded-lg border border-border-strong bg-surface-card pr-4 pl-10 text-sm text-ink-primary placeholder:text-ink-muted focus:border-brand-crimson focus:outline-none focus:ring-2 focus:ring-brand-crimson/20" />
     </label>
-    <details bind:this={categoryMenu} class="relative shrink-0">
+    <details bind:this={categoryMenu} use:animatedDetails class="group relative shrink-0">
       <summary class="flex h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-border-strong bg-surface-card px-3 text-sm font-medium text-ink-primary hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson [&::-webkit-details-marker]:hidden">
         <span>Categories{categories.length ? ` (${categories.length})` : ''}</span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="m5 7.5 5 5 5-5" /></svg>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 motion-safe:transition-transform motion-safe:duration-200 group-open:rotate-180"><path d="m5 7.5 5 5 5-5" /></svg>
       </summary>
-      <div class="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg" role="group" aria-label="Filter articles by category">
+      <div data-animated-menu class="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg" role="group" aria-label="Filter articles by category">
         <button type="button" onclick={() => categories = []} class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-surface-subtle">All categories</button>
         <div class="grid grid-cols-2 gap-x-1">
         {#each data.categories as item (item.slug)}
@@ -98,7 +120,7 @@
   {#if filteredArticles.length}
     <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {#each filteredArticles as article (article.slug)}
-        <a href={`/articles/${article.slug}`} class="group flex flex-col rounded-xl border border-border-subtle bg-surface-card p-5 transition-colors hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
+        <a href={`/articles/${article.slug}`} animate:flip={{ duration: reducedMotion ? 0 : 200 }} in:fade={{ duration: reducedMotion ? 0 : 180 }} class="group flex flex-col rounded-xl border border-border-subtle bg-surface-card p-5 transition-colors hover:border-brand-crimson motion-safe:active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-brand-crimson">
           <span class="mb-2 text-xs font-semibold text-brand-crimson">{article.categoryLabel}</span>
           <h2 class="font-heading text-base font-semibold leading-snug text-ink-primary group-hover:text-brand-crimson">{article.title}</h2>
           <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-secondary">{article.preview}</p>
