@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { untrack } from 'svelte';
   import {
     CAMPUS_2_PATHS,
     CAMPUS_BUILDINGS,
@@ -86,7 +87,7 @@
     const building = buildingId ? buildingById.get(buildingId) : undefined;
     if (!building) return;
     const validLocation = locationId && (building.locations.some((item) => item.id === locationId) || building.colleges?.some((item) => item.id === locationId));
-    selectBuilding(building.id, { locationId: validLocation ? locationId : null, centerMap: true });
+    untrack(() => selectBuilding(building.id, { locationId: validLocation ? locationId : null, centerMap: true }));
   });
 
   function handleSelectMatch(match: MapSearchMatch) {
@@ -309,6 +310,7 @@
         {/if}
         <path
           d={building.svgPath}
+          class:selected-pulse={isSelected}
           {fill}
           fill-rule="evenodd"
           {stroke}
@@ -444,7 +446,7 @@
       type="button"
       aria-label="Zoom in map"
       onclick={viewport.zoomIn}
-      class="inline-flex h-10 w-10 items-center justify-center text-base font-bold text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson"
+      class="inline-flex h-10 w-10 items-center justify-center text-base font-bold text-ink-primary transition-colors motion-safe:active:scale-90 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson"
     >
       +
     </button>
@@ -452,7 +454,7 @@
       type="button"
       aria-label="Zoom out map"
       onclick={viewport.zoomOut}
-      class="inline-flex h-10 w-10 items-center justify-center text-base font-bold text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson"
+      class="inline-flex h-10 w-10 items-center justify-center text-base font-bold text-ink-primary transition-colors motion-safe:active:scale-90 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson"
     >
       -
     </button>
@@ -462,7 +464,7 @@
       disabled={isAtDefaultView}
       onclick={viewport.resetView}
       title="Reset map view"
-      class="inline-flex h-10 w-10 items-center justify-center text-ink-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson"
+      class="inline-flex h-10 w-10 items-center justify-center text-ink-primary transition-colors motion-safe:active:scale-90 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson"
     >
       <svg
         viewBox="0 0 24 24"
@@ -508,3 +510,12 @@
     </span>
   </div>
 </section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .selected-pulse { animation: building-highlight 420ms ease-out; }
+  }
+  @keyframes building-highlight {
+    50% { filter: brightness(1.5); }
+  }
+</style>

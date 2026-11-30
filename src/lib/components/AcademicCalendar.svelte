@@ -3,6 +3,8 @@
   import { page } from '$app/state';
   import { tick, untrack } from 'svelte';
   import { animate } from 'motion';
+  import { fade, scale } from 'svelte/transition';
+  import { flip } from 'svelte/animate';
   import {
     ACADEMIC_CALENDAR_EVENTS,
     CALENDAR_CATEGORIES,
@@ -83,6 +85,31 @@
   let swipeOffset = $state(0);
   let swipeAnimating = false;
   let mobileGridEl: HTMLDivElement | undefined = $state();
+  let desktopGridEl: HTMLDivElement | undefined = $state();
+  let desktopDetailsEl: HTMLElement | undefined = $state();
+  let mobileDetailsEl: HTMLElement | undefined = $state();
+  let reducedMotion = $state(true);
+
+  $effect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => { reducedMotion = media.matches; };
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  });
+
+  $effect(() => {
+    void activeMonth;
+    const grid = desktopGridEl;
+    if (grid && !reducedMotion) animate(grid, { opacity: [0.65, 1] }, { duration: 0.18 });
+  });
+
+  $effect(() => {
+    void selectedDate;
+    void selectedEventId;
+    const elements = [desktopDetailsEl, mobileDetailsEl].filter((element): element is HTMLElement => !!element);
+    if (!reducedMotion && elements.length) animate(elements, { opacity: [0.65, 1] }, { duration: 0.18 });
+  });
 
   const filteredEvents = $derived(
     filterCalendarEvents(ACADEMIC_CALENDAR_EVENTS, query, selectedCategories),
@@ -393,6 +420,7 @@
 
           {#if showSearchResults}
             <div
+              in:fade={{ duration: reducedMotion ? 0 : 140 }}
               class="absolute top-full left-0 right-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-xl"
             >
               {#if filteredEvents.length === 0}
@@ -408,7 +436,7 @@
                 >
                   {#each filteredEvents as event, i (event.id)}
                     {@const isHighlighted = i === highlightedResultIndex}
-                    <li role="presentation">
+                    <li role="presentation" animate:flip={{ duration: reducedMotion ? 0 : 180 }} in:fade={{ duration: reducedMotion ? 0 : 140 }}>
                       <button
                         type="button"
                         role="option"
@@ -470,6 +498,7 @@
 
           {#if filtersOpen}
             <div
+              transition:scale={{ duration: reducedMotion ? 0 : 160, start: 0.97 }}
               role="dialog"
               aria-label="Calendar filters"
               class="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-border-subtle bg-surface-card p-2 shadow-xl"
@@ -553,7 +582,7 @@
         <button
           type="button"
           onclick={jumpToToday}
-          class="inline-flex h-9 items-center rounded-lg border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          class="inline-flex h-9 items-center rounded-lg border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
         >
           Today
         </button>
@@ -562,7 +591,7 @@
           onclick={() => stepMonth(-1)}
           disabled={!canGoPrev}
           aria-label="Previous month"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
@@ -573,7 +602,7 @@
           onclick={() => stepMonth(1)}
           disabled={!canGoNext}
           aria-label="Next month"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
@@ -592,6 +621,7 @@
           </div>
 
           <div
+            bind:this={desktopGridEl}
             class="grid min-h-0 flex-1"
             style={`grid-template-rows: repeat(${gridModel.weeks.length}, minmax(0, 1fr));`}
           >
@@ -603,7 +633,7 @@
                     {@const isToday = cell.date === todayIso}
                     {@const isLastRow = weekIdx === gridModel.weeks.length - 1}
                     <div class="relative h-full min-h-0 border-r border-border-subtle/70 last:border-r-0">
-                      <button type="button" aria-label={formatIsoDateReadable(cell.date)} aria-pressed={isSelected} onclick={() => selectDay(cell.date)}
+                      <button type="button" class:selected-date-motion={isSelected} aria-label={formatIsoDateReadable(cell.date)} aria-pressed={isSelected} onclick={() => selectDay(cell.date)}
                         class={`flex h-full w-full min-h-0 cursor-pointer flex-col items-center justify-start px-1.5 pt-1 pb-1 text-center transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-crimson ${
                           isLastRow && colIdx === 0 ? 'rounded-bl-2xl' : ''
                         } ${isLastRow && colIdx === 6 ? 'rounded-br-2xl' : ''} ${
@@ -679,6 +709,7 @@
         </section>
 
         <aside
+          bind:this={desktopDetailsEl}
           aria-label="Selected day details"
           class="flex h-full min-h-0 flex-col rounded-2xl border border-border-subtle bg-surface-card p-5 md:col-start-2 md:row-span-2 md:row-start-1"
         >
@@ -764,7 +795,7 @@
               <button
                 type="button"
                 onclick={jumpToToday}
-                class="inline-flex h-8 items-center rounded-lg border border-border-subtle bg-canvas-paper px-2.5 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                class="inline-flex h-8 items-center rounded-lg border border-border-subtle bg-canvas-paper px-2.5 text-xs font-semibold text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
               >
                 Today
               </button>
@@ -773,7 +804,7 @@
                 onclick={() => stepMonth(-1)}
                 disabled={!canGoPrev}
                 aria-label="Previous month"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas-paper text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas-paper text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
@@ -784,7 +815,7 @@
                 onclick={() => stepMonth(1)}
                 disabled={!canGoNext}
                 aria-label="Next month"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas-paper text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas-paper text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
@@ -859,7 +890,7 @@
                   {#each week.days as cell (cell.date)}
                     {@const isSelected = mobileAgendaOpen && cell.date === selectedDate}
                     {@const isToday = cell.date === todayIso}
-                    <button type="button" aria-label={formatIsoDateReadable(cell.date)} aria-pressed={isSelected} onclick={() => selectDay(cell.date)}
+                    <button type="button" class:selected-date-motion={isSelected} aria-label={formatIsoDateReadable(cell.date)} aria-pressed={isSelected} onclick={() => selectDay(cell.date)}
                       class={`flex h-full w-full min-h-0 cursor-pointer flex-col items-center justify-between border-r border-border-subtle/70 px-0.5 pt-1 pb-0.5 text-center transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-crimson ${
                         isSelected
                           ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70'
@@ -925,6 +956,7 @@
         {#if mobileAgendaOpen}
         <div class="relative order-2" bind:this={mobileAgendaEl}>
           <section
+            bind:this={mobileDetailsEl}
             aria-label="Selected day agenda"
             class="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-xs"
           >
@@ -992,3 +1024,12 @@
       </div>
   </div>
 </section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .selected-date-motion { animation: calendar-select 180ms ease-out; }
+  }
+  @keyframes calendar-select {
+    from { box-shadow: inset 0 0 0 2px transparent; }
+  }
+</style>

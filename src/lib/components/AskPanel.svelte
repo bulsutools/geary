@@ -93,7 +93,7 @@
   const busy = $derived(phase === 'loading' || phase === 'asking');
   const panelStyle = $derived(
     keyboardInset > 0 && visualHeight
-      ? `bottom: ${keyboardInset + 12}px; max-height: ${Math.max(220, visualHeight - 24)}px;`
+      ? `bottom: ${keyboardInset + 12}px; max-height: ${Math.max(0, visualHeight - 92)}px;`
       : undefined,
   );
 
@@ -332,7 +332,7 @@
     role="dialog"
     aria-label="Ask Geary"
     style={panelStyle}
-    class={`fixed right-4 ${footerVisible ? 'bottom-40' : 'bottom-24'} z-50 flex max-h-[min(65dvh,560px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:max-h-[min(76dvh,560px)]`}
+    class={`fixed right-4 ${footerVisible ? 'bottom-40 max-h-[calc(100dvh-15rem)]' : 'bottom-24 max-h-[calc(100dvh-11rem)]'} z-50 flex h-[min(80dvh,720px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:h-auto sm:max-h-[min(76dvh,560px,calc(100dvh-11rem))]`}
   >
     <header class="flex items-center justify-between gap-3 border-b border-border-subtle bg-surface-card px-4 py-3">
       <div class="flex items-center gap-2.5">
@@ -374,7 +374,7 @@
       </button>
     </header>
 
-    <div bind:this={scrollEl} class="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+    <div bind:this={scrollEl} class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
       <div class="flex justify-start">
         <div class="max-w-[85%] rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink-primary">
           Hi! What can I help you with?
