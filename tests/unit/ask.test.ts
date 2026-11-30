@@ -141,6 +141,16 @@ describe('retrieveAskSources', () => {
     expect(retrieveAskSources(FIXTURE_ITEMS, '   ')).toEqual([]);
   });
 
+  test('finds food booths for natural questions without including unrelated booths', () => {
+    const items = [
+      makeItem({ slug: 'food', title: 'sugar snap', headings: ['ALABFest', 'booths', 'Food & Drinks'], excerpt: 'Cookies', chunks: [{ id: 'c1', text: 'sugar snap sells cookies at ALABFest.' }] }),
+      makeItem({ slug: 'books', title: 'Circe’s Library', headings: ['ALABFest', 'booths', 'Books'], excerpt: 'Books', chunks: [{ id: 'c1', text: 'Circe’s Library sells books at ALABFest.' }] }),
+    ];
+    for (const query of ['What food booths are there at ALABFest?', 'Where can I find food booths?', 'What food booths are available?']) {
+      expect(retrieveAskSources(items, query).map((source) => source.slug)).toEqual(['food']);
+    }
+  });
+
   test('caps sources and per-article chunks', () => {
     const manyChunks = Array.from({ length: 8 }, (_, i) => ({
       id: `c${i}`,
