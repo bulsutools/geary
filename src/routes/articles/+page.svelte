@@ -81,14 +81,16 @@
         <span>Categories{categories.length ? ` (${categories.length})` : ''}</span>
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="m5 7.5 5 5 5-5" /></svg>
       </summary>
-      <div class="absolute right-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg" role="group" aria-label="Filter articles by category">
+      <div class="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg" role="group" aria-label="Filter articles by category">
         <button type="button" onclick={() => categories = []} class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-surface-subtle">All categories</button>
+        <div class="grid grid-cols-2 gap-x-1">
         {#each data.categories as item (item.slug)}
-          <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-primary hover:bg-surface-subtle">
+          <label class="flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm text-ink-primary hover:bg-surface-subtle">
             <input type="checkbox" checked={categories.includes(item.slug)} onchange={() => toggleCategory(item.slug)} class="h-4 w-4 accent-brand-crimson" />
-            <span>{item.title}</span>
+            <span class="min-w-0">{item.title}</span>
           </label>
         {/each}
+        </div>
       </div>
     </details>
   </div>
