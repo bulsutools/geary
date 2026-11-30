@@ -15,6 +15,7 @@
   const featuredBooth = $derived(booths[data.featuredBoothIndex]);
   let selectedBooth = $state<(typeof booths)[number] | null>(null);
   let confirmDialog: HTMLDialogElement;
+  let creditsDialog: HTMLDialogElement;
   function confirmBooth(event: MouseEvent, booth: (typeof booths)[number]) {
     event.preventDefault();
     selectedBooth = booth;
@@ -54,7 +55,9 @@
 
 <SeoHead title="ALABFest: BulSUan’s Grand Bazaar" description="Find booths and designated areas at ALABFest." canonicalUrl={new URL('/booths', data.siteOrigin).href} ogImageUrl={new URL('/og-image.png', data.siteOrigin).href} />
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-  <h1 class="font-heading text-3xl font-bold text-ink-primary">ALABFest: BulSUan’s Grand Bazaar</h1>
+  <h1 class="font-heading text-3xl font-bold text-ink-primary">ALABFest: BulSUan’s Grand Bazaar <button type="button" onclick={() => creditsDialog.showModal()} aria-label="View credits" class="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-strong bg-surface-card align-middle hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
+    <svg aria-hidden="true" viewBox="0 0 8 8" class="h-6 w-6" fill="#ec4899" shape-rendering="crispEdges"><path d="M1 1h2v1h2V1h2v1h1v3H7v1H6v1H5v1H3V7H2V6H1V5H0V2h1z" /></svg>
+  </button></h1>
   <p class="mt-2 text-sm text-ink-secondary">December 1–4, 2026</p>
   {#if featuredBooth}
     <section class="mt-8" aria-labelledby="featured-booth-heading">
@@ -106,6 +109,14 @@
   </section>
 
 </div>
+
+<dialog bind:this={creditsDialog} aria-labelledby="credits-title" aria-describedby="credits-description" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl backdrop:bg-black/50">
+  <h2 id="credits-title" class="font-heading text-lg font-bold">Credits</h2>
+  <p id="credits-description" class="mt-2 text-sm text-ink-secondary">With thanks to BM Kent de Jesus of CICT LSC and the BulSU Student Government for providing booth information 🩷🩷🩷</p>
+  <div class="mt-6 flex justify-end">
+    <button type="button" onclick={() => creditsDialog.close()} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Much love</button>
+  </div>
+</dialog>
 
 <dialog bind:this={confirmDialog} onclose={() => { selectedBooth = null; }} aria-labelledby="booth-dialog-title" aria-describedby="booth-dialog-description" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl backdrop:bg-black/50">
   <h2 id="booth-dialog-title" class="font-heading text-lg font-bold">Visit booth page?</h2>
