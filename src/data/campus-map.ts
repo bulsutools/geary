@@ -1445,30 +1445,6 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
     "summary": "Multi-purpose university auditorium on Main Campus.",
     "locations": [
       {
-        "id": "valencia-registrar",
-        "name": "University Registrar Office (Enrollment Station)",
-        "category": "administration",
-        "keywords": [
-          "Registrar",
-          "Enrollment",
-          "Valencia Hall"
-        ],
-        "articleSlug": "transcript-of-records"
-      },
-      {
-        "id": "valencia-health-services",
-        "name": "University Health Services (Enrollment Station)",
-        "category": "student-services",
-        "keywords": [
-          "Health Services",
-          "Medical",
-          "Clinic",
-          "Enrollment",
-          "Valencia Hall"
-        ],
-        "articleSlug": "bulsu-medical-and-health-services-guide"
-      },
-      {
         "id": "cser-lsc-office",
         "name": "CSER LSC Office",
         "floor": "Beside Valencia Hall",
