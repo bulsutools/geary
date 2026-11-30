@@ -112,7 +112,7 @@
 
 <dialog bind:this={creditsDialog} aria-labelledby="credits-title" aria-describedby="credits-description" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl backdrop:bg-black/50">
   <h2 id="credits-title" class="font-heading text-lg font-bold">Credits</h2>
-  <p id="credits-description" class="mt-2 text-sm text-ink-secondary">With thanks to BM Kent de Jesus of CICT LSC and the BulSU Student Government for providing booth information 🩷🩷🩷</p>
+  <p id="credits-description" class="mt-2 text-sm text-ink-secondary">With thanks to BM Kent de Jesus of CICT LSC for helping gather and organize booth information, and to the BulSU Student Government for providing it 🩷🩷🩷</p>
   <div class="mt-6 flex justify-end">
     <button type="button" onclick={() => creditsDialog.close()} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Much love</button>
   </div>
