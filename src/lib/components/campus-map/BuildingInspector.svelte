@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { animate } from 'motion';
+  import { slide, fade } from 'svelte/transition';
   import type { CampusBuilding } from '../../../data/campus-map';
   import {
     getCollegeShortLabel,
@@ -28,6 +30,15 @@
   let isDesktop = $state(false);
   let sheetSnap = $state<SheetSnap>('collapsed');
   let dragHeightPx = $state<number | null>(null);
+  let sheetAnimation: ReturnType<typeof animate> | undefined;
+  let reducedMotion = $state(true);
+  $effect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => { reducedMotion = media.matches; };
+    update();
+    media.addEventListener('change', update);
+    return () => { media.removeEventListener('change', update); sheetAnimation?.stop(); };
+  });
   let locationListEl: HTMLUListElement | undefined = $state();
   let lastScrolledHighlight: string | null = null;
 
@@ -133,10 +144,11 @@
 
   function handleSheetPointerDown(event: PointerEvent) {
     if (isDesktop) return;
+    sheetAnimation?.stop();
     if ((event.target as HTMLElement).closest('button[data-no-drag="true"]')) return;
 
     const containerHeight = getContainerHeight();
-    const startHeight = getSnapHeightPx(sheetSnap, containerHeight);
+    const startHeight = dragHeightPx ?? getSnapHeightPx(sheetSnap, containerHeight);
     sheetDrag = {
       pointerId: event.pointerId,
       startY: event.clientY,
@@ -197,7 +209,14 @@
     }
 
     sheetDrag = null;
-    dragHeightPx = null;
+    if (dragHeightPx !== null && !reducedMotion) {
+      const target = getSnapHeightPx(sheetSnap, getContainerHeight());
+      sheetAnimation = animate(dragHeightPx, target, {
+        type: 'spring', duration: 0.3, bounce: 0,
+        onUpdate: (height) => { dragHeightPx = height; },
+        onComplete: () => { dragHeightPx = null; },
+      });
+    } else dragHeightPx = null;
   }
 
   function cycleSheetSnap() {
@@ -212,7 +231,7 @@
   aria-label="Selected building locations"
   style={mobileSheetStyle}
   class={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-2xl border-t border-border-subtle bg-surface-card shadow-[0_-8px_24px_rgba(0,0,0,0.12)] lg:static lg:inset-auto lg:h-auto! lg:min-h-0 lg:max-h-full lg:rounded-2xl lg:border lg:shadow-md ${
-    dragHeightPx === null ? 'transition-[height] duration-200 ease-out' : 'transition-none'
+    dragHeightPx === null ? 'motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out' : 'transition-none'
   }`}
 >
   <div
@@ -235,7 +254,8 @@
     </button>
 
     {#if selectedBuilding}
-      <div>
+      {#key selectedBuilding.id}
+      <div in:fade={{ duration: reducedMotion ? 0 : 180 }}>
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <h2 class="truncate font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl">
@@ -288,6 +308,7 @@
           </ul>
         {/if}
       </div>
+      {/key}
     {:else}
       <div>
         <p class="font-heading text-sm font-bold text-ink-primary lg:text-base">
@@ -325,7 +346,7 @@
                   stroke="currentColor"
                   stroke-width="2"
                   aria-hidden="true"
-                  class={`h-4 w-4 shrink-0 text-ink-secondary transition-transform duration-150 ${
+                  class={`h-4 w-4 shrink-0 text-ink-secondary motion-safe:transition-transform motion-safe:duration-150 ${
                     isOpen ? 'rotate-180' : ''
                   }`}
                 >
@@ -333,7 +354,7 @@
                 </svg>
               </button>
               {#if isOpen}
-                <ul class="space-y-2 border-t border-border-subtle bg-surface-card p-2.5">
+                <ul transition:slide={{ duration: reducedMotion ? 0 : 180 }} class="space-y-2 border-t border-border-subtle bg-surface-card p-2.5">
                   {#each group.locations as loc (loc.id)}
                     {@const isHighlightedLoc = highlightedLocationId === loc.id}
                     <li

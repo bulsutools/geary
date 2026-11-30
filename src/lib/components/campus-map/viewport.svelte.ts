@@ -7,6 +7,7 @@ import {
   type ViewBoxRect,
 } from '#lib/map-search';
 import type { CampusBuilding } from '../../../data/campus-map';
+import { animate } from 'motion';
 
 type GestureState =
   | {
@@ -61,10 +62,13 @@ export function createMapViewport() {
   const activePointers = new Map<number, { x: number; y: number }>();
   let gesture: GestureState | null = null;
   let didGestureMove = false;
+  let focusAnimation: ReturnType<typeof animate> | undefined;
 
   const isZoomed = $derived(viewBox.width < DEFAULT_MAP_VIEWBOX.width - 1);
 
   function updateViewBox(updater: ViewBoxRect | ((prev: ViewBoxRect) => ViewBoxRect)) {
+    focusAnimation?.stop();
+    focusAnimation = undefined;
     viewBox = typeof updater === 'function' ? updater(viewBox) : updater;
   }
 
@@ -262,7 +266,25 @@ export function createMapViewport() {
     const offset = isDesktop
       ? { offsetXRatio: 0.14, offsetYRatio: 0 }
       : { offsetXRatio: 0, offsetYRatio: -0.16 };
-    updateViewBox(focusBuildingViewBox(building, 480, offset));
+    const target = focusBuildingViewBox(building, 480, offset);
+    focusAnimation?.stop();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      viewBox = target;
+      return;
+    }
+    const start = { ...viewBox };
+    focusAnimation = animate(0, 1, {
+      duration: 0.3,
+      ease: 'easeOut',
+      onUpdate: (progress) => {
+        viewBox = {
+          x: start.x + (target.x - start.x) * progress,
+          y: start.y + (target.y - start.y) * progress,
+          width: start.width + (target.width - start.width) * progress,
+          height: start.height + (target.height - start.height) * progress,
+        };
+      },
+    });
   }
 
   return {
