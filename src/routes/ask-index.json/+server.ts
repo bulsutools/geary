@@ -73,7 +73,7 @@ function buildAskIndex(): AskIndexItem[] {
     return entries.map((entry) => ({ slug: `map-${building.id}-${entry.id}`, title: entry.name, excerpt: entry.text, category: 'geary' as const, categoryLabel: 'Campus Map', headings: [building.name, ...entry.keywords], updatedDate: '', url: `/map?${new URLSearchParams({ building: building.id, ...(entry.locationId ? { location: entry.locationId } : {}) })}`, chunks: buildAskChunks(entry.text) }));
   });
   const boothSources: AskIndexItem[] = booths.map((booth, index) => {
-    const text = `${booth.name} is an ALABFest: BulSUan’s Grand Bazaar booth at ${booth.area}. Products or services: ${booth.description}. Category: ${booth.category}. The designated booth venue schedule is December 1–4, 2026. Booth page: ${booth.url}`;
+    const text = `${booth.name} is an ALABFest: BulSUan’s Grand Bazaar booth at ${booth.area}. ${booth.description ? `Products or services: ${booth.description}. ` : ""}Category: ${booth.category}. The designated booth venue schedule is December 1–4, 2026.${booth.url ? ` Booth page: ${booth.url}` : ""}`;
     return { slug: `alabfest-booth-${index}`, title: booth.name, excerpt: text, category: 'geary', categoryLabel: 'ALABFest Booths', headings: ['ALABFest', 'Foundation Week', 'booths', booth.area, booth.category], updatedDate: '', url: `/booths?${new URLSearchParams({ q: booth.name })}`, chunks: buildAskChunks(text) };
   });
   cachedAskIndex = [...articles, ...staticPages, ...calendar, ...map, ...boothSources];
