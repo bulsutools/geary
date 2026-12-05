@@ -3,6 +3,7 @@
   import SearchBar from '#lib/components/SearchBar.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import { buildWebsiteJsonLd } from '#lib/seo';
+  import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
 
   const { data }: PageProps = $props();
 
@@ -66,10 +67,12 @@
         Student-managed information portal for BulSUans, by BulSUans.
       </p>
 
+      {#if BOOTH_DIRECTORY_ENABLED}
       <a href={currentEvent.href} class="event-shine relative mt-5 inline-flex max-w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-brand-gold/30 bg-brand-gold/10 px-4 py-2 text-sm text-brand-crimson transition-colors hover:bg-brand-gold/20 motion-safe:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10a2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0 2.25 2.25 0 0 0 4.5 0M9 20v-6h6v6" /></svg>
         <span class="font-bold">{currentEvent.title} <span aria-hidden="true">↗</span></span>
       </a>
+      {/if}
 
       <div class="mt-8 sm:mt-10">
         <SearchBar variant="hero" enableGlobalShortcut={true} />
