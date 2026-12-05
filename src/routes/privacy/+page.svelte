@@ -11,7 +11,7 @@
 
 <SeoHead
   title="Privacy Policy - Geary"
-  description="Privacy Policy for Geary: zero accounts, zero tracking cookies, and client-side search."
+  description="Learn how Geary handles search, analytics, and other data."
   {canonicalUrl}
   {ogImageUrl}
 />
@@ -29,12 +29,8 @@
       Privacy Policy
     </h1>
 
-    <p class="mt-3 text-base sm:text-lg leading-relaxed text-ink-secondary">
-      How Geary handles data: zero accounts, client-side search, and zero personal tracking.
-    </p>
-
     <p class="mt-4 text-xs font-medium text-ink-secondary">
-      Effective Date: November 19, 2026
+      Last updated: December 5, 2026
     </p>
   </div>
 
@@ -46,7 +42,7 @@
 
     <h2>2. Information We Do Not Collect</h2>
     <p>
-      Geary does <strong>not</strong> ask for, collect, store, or sell personal information. Specifically:
+      Geary does not require personal information to browse the site. Specifically:
     </p>
     <ul>
       <li>No user accounts, logins, or student number inputs.</li>
@@ -59,28 +55,36 @@
 
     <h2>3. Client-Side Search, Campus Map, Daily Rotation &amp; Ask Geary</h2>
     <p>
-      When you use the search bar, your browser downloads a JSON search index containing article titles, headings, and summaries. All filtering and ranking run locally inside your browser; your search terms are never sent to a Geary server or stored by us.
+      When you use the search bar, your browser downloads a JSON search index containing article titles, headings, and summaries. Filtering and ranking run locally inside your browser. Search terms included in a page URL may be sent to Umami as part of a pageview.
     </p>
     <p>
       The interactive Campus Map page and the Home page's daily rotating article spotlight also run locally in your browser using bundled data and your device's local calendar date. Geary never requests GPS or browser geolocation permissions.
     </p>
     <p>
-      When you use the Ask Geary chat widget, your browser first retrieves relevant article passages locally from a JSON ask corpus (<code>/ask-index.json</code>), so your question is not sent anywhere at that stage. Only when the question is submitted does a single request go to Geary's <code>/api/ask</code> endpoint, which forwards the question and the matched public article excerpts to Cloudflare Workers AI to generate a cited answer. That endpoint stores nothing, sets no cookies, and keeps no logs of your question; the only data that leaves your device is that one request containing your question text and public handbook content.
+      When you use the Ask Geary chat widget, your browser first retrieves relevant article passages locally from a JSON ask corpus (<code>/ask-index.json</code>), so your question is not sent anywhere at that stage. When you submit a question, a request goes to Geary's <code>/api/ask</code> endpoint, which forwards the question and matched public article excerpts to Cloudflare Workers AI to generate a cited answer. That endpoint stores nothing, sets no cookies, and keeps no logs of your question.
     </p>
 
-    <h2>4. Hosting &amp; Standard Server Logs</h2>
+    <h2>4. Analytics</h2>
+    <p>
+      Geary uses Umami Cloud to understand site traffic and improve the site. Umami records pageviews, page URLs and titles, referring pages, browser and device details, screen size, language, and approximate location. Page URLs can include search terms or other information in query parameters. Umami's tracker does not use cookies.
+    </p>
+    <p>
+      Your browser connects to Umami to load its script and send analytics. Umami processes IP addresses to derive approximate location and generate an anonymous session identifier, but does not store IP addresses as fields in standard analytics records. Umami or its infrastructure providers may retain IP addresses in operational or security logs. See <a href="https://umami.is/privacy">Umami's Privacy Policy</a> and <a href="https://docs.umami.is/docs/metric-definitions">metric definitions</a> for more information.
+    </p>
+
+    <h2>5. Hosting &amp; Standard Server Logs</h2>
     <p>
       Like any website on the internet, the hosting provider serving Geary’s pages may automatically record standard HTTP request logs (such as IP address, browser user-agent, requested path, and timestamp) to maintain uptime, prevent abuse, and serve pages securely. Geary does not use these logs to identify individual students.
     </p>
 
-    <h2>5. External Links</h2>
+    <h2>6. External Links</h2>
     <p>
       Articles frequently reference or link to official BulSU portals, university and student council Facebook pages, Google Forms, and external resources. Once you leave Geary, those third-party platforms operate under their own privacy practices and terms.
     </p>
 
-    <h2>6. Updates to This Policy</h2>
+    <h2>7. Updates to This Policy</h2>
     <p>
-      If Geary ever introduces optional features that process user data or analytics, this Privacy Policy will be updated before those changes take effect.
+      We will update this Privacy Policy when Geary's data practices change.
     </p>
   </article>
 </div>
