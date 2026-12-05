@@ -1,5 +1,6 @@
 <script lang="ts">
   import { booths, boothCategories, boothAreas } from '../../data/foundation-booths';
+  import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import type { PageProps } from './$types';
   import { page } from '$app/state';
@@ -48,8 +49,8 @@
   let reducedMotion = $state(true);
   const featuredBooth = $derived(booths[data.featuredBoothIndex]);
   let selectedBooth = $state<(typeof booths)[number] | null>(null);
-  let confirmDialog: HTMLDialogElement;
-  let creditsDialog: HTMLDialogElement;
+  let confirmDialog = $state<HTMLDialogElement>(undefined!);
+  let creditsDialog = $state<HTMLDialogElement>(undefined!);
   function confirmBooth(event: MouseEvent, booth: (typeof booths)[number]) {
     event.preventDefault();
     selectedBooth = booth;
@@ -87,7 +88,8 @@
   function clearFilters() { query = ''; category = 'All'; area = 'All'; }
 </script>
 
-<SeoHead title="ALABFest: BulSUan’s Grand Bazaar" description="Find booths and designated areas at ALABFest." canonicalUrl={new URL('/booths', data.siteOrigin).href} ogImageUrl={new URL('/og-image.png', data.siteOrigin).href} />
+<SeoHead title="ALABFest: BulSUan’s Grand Bazaar" description={BOOTH_DIRECTORY_ENABLED ? 'Find booths and designated areas at ALABFest.' : 'Foundation Week 2026 has ended.'} noindex={!BOOTH_DIRECTORY_ENABLED} canonicalUrl={new URL('/booths', data.siteOrigin).href} ogImageUrl={new URL('/og-image.png', data.siteOrigin).href} />
+{#if BOOTH_DIRECTORY_ENABLED}
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
   <h1 class="font-heading text-3xl font-bold text-ink-primary">ALABFest: BulSUan’s Grand Bazaar <button type="button" onclick={() => creditsDialog.showModal()} aria-label="View credits" class="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-strong bg-surface-card align-middle hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
     <svg aria-hidden="true" viewBox="0 0 8 8" class="h-6 w-6" fill="#ec4899" shape-rendering="crispEdges"><path d="M1 1h2v1h2V1h2v1h1v3H7v1H6v1H5v1H3V7H2V6H1V5H0V2h1z" /></svg>
@@ -166,6 +168,14 @@
     <a href={selectedBooth?.url} target="_blank" rel="noopener noreferrer" onclick={() => confirmDialog.close()} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Confirm</a>
   </div>
 </dialog>
+
+{:else}
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+    <h1 class="font-heading text-3xl font-bold text-ink-primary">ALABFest: BulSUan’s Grand Bazaar</h1>
+    <p class="mt-4 text-ink-secondary">Foundation Week 2026 has ended. Thank you for exploring ALABFest with Geary!</p>
+    <a href="/" class="mt-6 inline-block font-semibold text-brand-crimson hover:underline">Go to home page</a>
+  </div>
+{/if}
 
 <style>
   .category-scroll { scrollbar-width: none; }

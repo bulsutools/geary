@@ -10,7 +10,7 @@
 | Version | `2.0 (SvelteKit SSR Baseline)` |
 | Date | `2026-11-24` |
 | Standard reference | ISO/IEC 25010:2011/2023 (*Systems and software Quality Requirements and Evaluation [SQuaRE]*) and ISO/IEC/IEEE 29148:2018 Clauses 6.6 and 9.6.4 (*Verification, Validation and Traceability*) |
-| Related baseline documents | [PROJECT_CHARTER.md](./PROJECT_CHARTER.md), [PRD.md](./PRD.md), [SRS.md](./SRS.md), [USER_FLOWS.md](./USER_FLOWS.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md), [REQUIREMENTS.md](./REQUIREMENTS.md) |
+| Related guides | [ARCHITECTURE.md](./ARCHITECTURE.md), [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) |
 | Status | Approved Verification Baseline |
 
 ### 1.2 Verification layers
@@ -296,4 +296,3 @@ Following organization standards from `bulsutools/room-tba`, automated checks ru
 | `.github/workflows/codeql.yml` | `pull_request`, `push: [main]`, weekly cron | Static application security testing (SAST) for `javascript-typescript`. |
 | `.github/workflows/content-freshness.yml` | weekly cron, `workflow_dispatch` | Runs `bun run freshness` and upserts a single rolling "Content freshness report" issue; report-only, no article edits. |
 
-Full bidirectional mapping between requirements, source artifacts, and `TC-*` test cases lives in [REQUIREMENTS.md](./REQUIREMENTS.md).

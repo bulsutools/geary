@@ -2,15 +2,10 @@
 
 `docs/` holds the project specs:
 
-- `docs/PROJECT_CHARTER.md` — vision, users, MVP scope boundaries
-- `docs/PRD.md` — MVP features (`P0`/`P1`) and acceptance criteria
-- `docs/SRS.md` — functional, non-functional, and security requirements
-- `docs/USER_FLOWS.md` — operational modes, user journeys, error flows
 - `docs/ARCHITECTURE.md` — Bun + SvelteKit 3 + Svelte 5 + Tailwind v4 stack, routes, contracts
 - `docs/DESIGN_SYSTEM.md` — color tokens, WCAG contrast, typography, component states
 - `docs/TESTING.md` — verification layers, `TC-*` cases, CLI pipeline
-- `docs/REQUIREMENTS.md` — bidirectional traceability matrix
-- `docs/ROADMAP.md` — milestones, backlog, known issues
+- `ROADMAP.md` — ideas for future work
 - `docs/WRITING_FRAMEWORK.md` — editorial, formatting, and source standard for articles
 
 ### Mandatory Workflow

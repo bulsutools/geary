@@ -10,7 +10,7 @@
 | Version | `1.0 (MVP Baseline)` |
 | Date | `2026-11-17` |
 | Standard reference | ISO/IEC 25010:2011/2023 (*Usability / Interaction Capability*) and WCAG 2.1 Level AA |
-| Related baseline documents | [PROJECT_CHARTER.md](./PROJECT_CHARTER.md), [PRD.md](./PRD.md), [SRS.md](./SRS.md), [USER_FLOWS.md](./USER_FLOWS.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [TESTING.md](./TESTING.md) |
+| Related guides | [ARCHITECTURE.md](./ARCHITECTURE.md), [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md), [TESTING.md](./TESTING.md) |
 | Status | Approved UI/UX baseline |
 
 ### 1.2 Alignment with ISO/IEC 25010 Usability / Interaction Capability

@@ -59,15 +59,10 @@ bunx wrangler deploy
 
 - [CONTRIBUTING.md](./docs/CONTRIBUTING.md) - Contributor workflow, branching, testing gate, and article process
 - [AGENTS.md](./AGENTS.md) - Documentation-first workflow rules and dev server notes
-- [PROJECT_CHARTER.md](./docs/PROJECT_CHARTER.md) - Scope, target users, and constraints
-- [PRD.md](./docs/PRD.md) - Feature requirements and acceptance criteria
-- [SRS.md](./docs/SRS.md) - System interfaces and quality attributes
-- [USER_FLOWS.md](./docs/USER_FLOWS.md) - User journeys and recovery flows
 - [ARCHITECTURE.md](./docs/ARCHITECTURE.md) - Tech stack, schemas, and directory map
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) - Tokens, typography, and contrast rules
 - [TESTING.md](./docs/TESTING.md) - Verification layers and test cases
-- [REQUIREMENTS.md](./docs/REQUIREMENTS.md) - Master Requirements Traceability Matrix
-- [ROADMAP.md](./docs/ROADMAP.md) - Milestones and backlog
+- [ROADMAP.md](./ROADMAP.md) - Ideas for future work
 - [WRITING_FRAMEWORK.md](./docs/WRITING_FRAMEWORK.md) - Editorial, tone, and article writing framework
 
 ## Sources and attribution
