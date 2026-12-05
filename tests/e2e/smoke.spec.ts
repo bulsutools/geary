@@ -31,8 +31,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     }
 
     const boothsRes = await request.get('/booths');
-    expect(boothsRes.status()).toBe(200);
-    expect(boothsRes.headers()['cache-control'] ?? '').toContain('no-store');
+    expect(boothsRes.status()).toBe(404);
 
     const mdFiles = readdirSync(ARTICLES_DIR).filter((f) => f.endsWith('.md'));
     expect(mdFiles.length).toBeGreaterThanOrEqual(1);
@@ -64,7 +63,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(askItems.length).toBeGreaterThan(mdFiles.length + 3);
     expect(askItems.some((item) => item.url.startsWith('/calendar?'))).toBe(true);
     expect(askItems.some((item) => item.url.startsWith('/map?'))).toBe(true);
-    expect(askItems.some((item) => item.url.startsWith('/booths?'))).toBe(true);
+    expect(askItems.some((item) => item.url.startsWith('/booths?'))).toBe(false);
     expect(askItems.filter((item) => ['/about', '/terms', '/privacy'].includes(item.url))).toHaveLength(3);
     for (const item of askItems) {
       if (item.url.startsWith('/articles/')) {
@@ -103,7 +102,6 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/contribute',
       '/calendar',
       '/map',
-      '/booths',
       '/terms',
       '/privacy',
     ];
@@ -359,7 +357,6 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/contribute',
       '/calendar',
       '/map',
-      '/booths',
       '/terms',
       '/privacy',
       '/this-route-does-not-exist',
@@ -369,8 +366,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await page.goto(route);
 
       await expect(page.locator('header')).toHaveCount(1);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(7);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveText('ALABFest');
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(6);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveCount(0);
       await expect(page.locator('header nav[aria-label="Primary navigation"] summary')).toHaveText('Explore');
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('footer')).toHaveCount(

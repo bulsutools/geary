@@ -641,7 +641,7 @@
                             ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70'
                             : cell.inMonth
                               ? 'bg-surface-card'
-                              : 'bg-surface-card text-ink-muted'
+                              : 'bg-surface-card text-ink-secondary'
                         }`}
                       >
                         <span
@@ -652,7 +652,7 @@
                                 ? 'bg-brand-crimson-wash text-brand-crimson font-semibold'
                                 : cell.inMonth
                                   ? 'text-ink-primary'
-                                  : 'text-ink-muted'
+                                  : 'text-ink-secondary'
                           }`}
                         >
                           {cell.day}
@@ -859,7 +859,7 @@
                       <div class="grid h-full grid-cols-7">
                         {#each week.days as cell}
                           <div class={`flex h-full min-h-0 flex-col items-center justify-between border-r border-border-subtle/70 px-0.5 pt-1 pb-0.5 text-center last:border-r-0 ${mobileAgendaOpen && cell.date === selectedDate ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70' : ''}`}>
-                            <span class={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums ${cell.date === todayIso ? 'bg-brand-crimson text-white font-semibold' : mobileAgendaOpen && cell.date === selectedDate ? 'bg-brand-crimson-wash text-brand-crimson font-semibold' : cell.inMonth ? 'text-ink-primary' : 'text-ink-muted'}`}>
+                            <span class={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums ${cell.date === todayIso ? 'bg-brand-crimson text-white font-semibold' : mobileAgendaOpen && cell.date === selectedDate ? 'bg-brand-crimson-wash text-brand-crimson font-semibold' : cell.inMonth ? 'text-ink-primary' : 'text-ink-secondary'}`}>
                               {cell.day}
                             </span>
                             {#if cell.overflowCount > 0}
@@ -896,7 +896,7 @@
                           ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70'
                           : cell.inMonth
                             ? 'bg-surface-card'
-                            : 'bg-surface-card text-ink-muted'
+                            : 'bg-surface-card text-ink-secondary'
                       }`}
                     >
                       <span
@@ -907,7 +907,7 @@
                               ? 'bg-brand-crimson-wash text-brand-crimson font-semibold'
                               : cell.inMonth
                                 ? 'text-ink-primary'
-                                : 'text-ink-muted'
+                                : 'text-ink-secondary'
                         }`}
                       >
                         {cell.day}

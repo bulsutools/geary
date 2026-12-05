@@ -454,4 +454,4 @@ geary/
 
 ### Foundation Week booth directory
 
-`/booths` displays the temporary ALABFest 2026 directory from `src/data/foundation-booths.ts`, with search, category filters, venue listings, and a link to `/map?area=lovers-lane`. The map focuses the existing Lover's Lane label; individual booth positions are not represented.
+The temporary ALABFest 2026 directory at `/booths` is disabled after the event. Its page and booth data remain available for reuse; `BOOTH_DIRECTORY_ENABLED` in `src/lib/event-config.ts` controls the route, navigation, home link, and Ask Geary sources. When enabled, the directory provides search, filters, and area links to the campus map.

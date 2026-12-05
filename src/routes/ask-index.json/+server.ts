@@ -9,6 +9,7 @@ import privacyPage from '../privacy/+page.svelte?raw';
 import { ACADEMIC_CALENDAR_EVENTS, ACADEMIC_CALENDAR_META, CALENDAR_CATEGORY_MAP } from '../../data/academic-calendar';
 import { CAMPUS_BUILDINGS, LOCATION_CATEGORY_LABELS } from '../../data/campus-map';
 import { booths } from '../../data/foundation-booths';
+import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
 
 let cachedAskIndex: AskIndexItem[] | null = null;
 
@@ -76,7 +77,7 @@ function buildAskIndex(): AskIndexItem[] {
     const text = `${booth.name} is an ALABFest: BulSUan’s Grand Bazaar booth at ${booth.area}. ${booth.description ? `Products or services: ${booth.description}. ` : ""}Category: ${booth.category}. The designated booth venue schedule is December 1–4, 2026.${booth.url ? ` Booth page: ${booth.url}` : ""}`;
     return { slug: `alabfest-booth-${index}`, title: booth.name, excerpt: text, category: 'geary', categoryLabel: 'ALABFest Booths', headings: ['ALABFest', 'Foundation Week', 'booths', booth.area, booth.category], updatedDate: '', url: `/booths?${new URLSearchParams({ q: booth.name })}`, chunks: buildAskChunks(text) };
   });
-  cachedAskIndex = [...articles, ...staticPages, ...calendar, ...map, ...boothSources];
+  cachedAskIndex = [...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
   return cachedAskIndex;
 }
 
