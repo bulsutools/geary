@@ -31,7 +31,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     }
 
     const boothsRes = await request.get('/booths');
-    expect(boothsRes.status()).toBe(404);
+    expect(boothsRes.status()).toBe(200);
+    expect(await boothsRes.text()).toContain('Foundation Week 2026 has ended');
 
     const mdFiles = readdirSync(ARTICLES_DIR).filter((f) => f.endsWith('.md'));
     expect(mdFiles.length).toBeGreaterThanOrEqual(1);

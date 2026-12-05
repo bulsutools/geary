@@ -8,7 +8,7 @@
 | Version | `2.0 (SvelteKit SSR Architecture)` |
 | Date | `2026-11-24` |
 | Standard reference | ISO/IEC/IEEE 42010 (*Architecture description*) and ISO/IEC/IEEE 12207 Clause 6.4.3 (*Architecture Definition Process*) |
-| Related baselines | [PROJECT_CHARTER.md](./PROJECT_CHARTER.md), [PRD.md](./PRD.md), [SRS.md](./SRS.md), [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) |
+| Related guide | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) |
 | Status | Approved for SvelteKit SSR migration |
 
 This document specifies Geary's technology stack, SSR and edge-caching pipeline, Markdown content ingestion pipeline, Svelte 5 component responsibilities, TypeScript and Zod contracts, and repository layout. Contributors working on content, routes, or UI components share these boundaries so pull requests stay isolated and reviewable.
@@ -318,15 +318,9 @@ geary/
 │   └── workflows/
 │       └── ci.yml                   # PR & push CI pipeline (check, unit tests, build)
 ├── docs/                            # Authoritative ISO-aligned project specifications
-│   ├── PROJECT_CHARTER.md           # ISO 12207 Project Charter
-│   ├── PRD.md                       # Adapted ISO 29148 Product Requirements Document
-│   ├── SRS.md                       # ISO 29148 / 25010 Software Requirements Specification
-│   ├── USER_FLOWS.md                # ISO 29148 Operational Concept & User Flows
 │   ├── ARCHITECTURE.md              # This Software Architecture Document
 │   ├── TESTING.md                   # ISO 25010 / 29148 Lean Verification & Testing Spec
 │   ├── DESIGN_SYSTEM.md             # ISO 25010 / WCAG 2.1 Design System Specification
-│   ├── REQUIREMENTS.md              # ISO 29148 Master Requirements Traceability Matrix (RTM)
-│   ├── ROADMAP.md                   # ISO 12207 Project Milestones, Backlog & Known Issues
 │   └── WRITING_FRAMEWORK.md         # Editorial, tone & humanizer writing standard
 ├── AGENTS.md                        # Repository agent development instructions
 ├── README.md                        # Contributor quickstart, commands & spec index
@@ -454,4 +448,4 @@ geary/
 
 ### Foundation Week booth directory
 
-The temporary ALABFest 2026 directory at `/booths` is disabled after the event. Its page and booth data remain available for reuse; `BOOTH_DIRECTORY_ENABLED` in `src/lib/event-config.ts` controls the route, navigation, home link, and Ask Geary sources. When enabled, the directory provides search, filters, and area links to the campus map.
+The temporary ALABFest 2026 directory at `/booths` is disabled after the event; the route displays a noindex event-ended message. Its page and booth data remain available for reuse; `BOOTH_DIRECTORY_ENABLED` in `src/lib/event-config.ts` controls the directory, navigation, home link, and Ask Geary sources. When enabled, the directory provides search, filters, and area links to the campus map.

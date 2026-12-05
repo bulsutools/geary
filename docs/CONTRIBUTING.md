@@ -28,15 +28,10 @@ Useful scripts from `package.json`:
 
 The `docs/` folder is the source of truth for Geary's scope, requirements, architecture, design tokens, and testing rules:
 
-- [PROJECT_CHARTER.md](./PROJECT_CHARTER.md) — Problem statement, scope boundaries, and project constraints
-- [PRD.md](./PRD.md) — Features, priorities, and acceptance criteria
-- [SRS.md](./SRS.md) — System constraints, functional requirements, and quality targets
-- [USER_FLOWS.md](./USER_FLOWS.md) — User journeys and edge/error flows
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Stack, SvelteKit SSR architecture, and data contracts
 - [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) — Color tokens, typography, contrast, and component states
 - [TESTING.md](./TESTING.md) — Test cases and verification layers
-- [REQUIREMENTS.md](./REQUIREMENTS.md) — Bidirectional traceability matrix
-- [ROADMAP.md](./ROADMAP.md) — Milestones and backlog
+- [ROADMAP.md](../ROADMAP.md) — Ideas for future work
 - [WRITING_FRAMEWORK.md](./WRITING_FRAMEWORK.md) — Editorial standard for all articles
 
 **Before writing code:** Read the relevant spec file(s). If your change alters scope, features, requirements, user flows, architecture, design tokens, or testing strategy, **update the matching spec in `docs/` first** in the same PR.
