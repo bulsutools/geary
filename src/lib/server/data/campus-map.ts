@@ -1,63 +1,21 @@
-export type LocationCategory =
-  | 'administration'
-  | 'student-services'
-  | 'academic'
-  | 'library'
-  | 'food-housing'
-  | 'sports-events';
+import {
+  SHOW_CAMPUS_2,
+  type CampusBuilding,
+  type CampusGate,
+  type CampusPark,
+} from '#lib/map-types';
 
-export const LOCATION_CATEGORY_LABELS: Record<LocationCategory, string> = {
-  administration: 'Admin & Records',
-  'student-services': 'Student Services',
-  academic: 'Colleges & Labs',
-  library: 'Libraries',
-  'food-housing': 'Food & Housing',
-  'sports-events': 'Sports & Events',
-};
-
-export interface CampusLocation {
-  id: string;
-  name: string;
-  floor?: string;
-  category: LocationCategory;
-  keywords?: string[];
-  notes?: string;
-  articleSlug?: string;
-}
-
-export interface CampusCollege {
-  id: string;
-  name: string;
-  keywords?: string[];
-}
-
-export interface CampusBuilding {
-  id: string;
-  name: string;
-  shortLabel: string;
-  interactive?: boolean;
-  floors?: number | null;
-  svgPath: string;
-  center: { x: number; y: number };
-  summary: string;
-  colleges?: CampusCollege[];
-  locations: CampusLocation[];
-}
-
-export interface CampusPark {
-  name: string;
-  svgPath: string;
-  center: { x: number; y: number };
-}
-
-export interface CampusGate {
-  name: string;
-  x: number;
-  y: number;
-}
-
-export const SHOW_CAMPUS_2 = true;
-export const CAMPUS_MAP_VIEWBOX = SHOW_CAMPUS_2 ? "-120 -520 1240 1380" : "0 0 1000 850";
+export {
+  CAMPUS_MAP_VIEWBOX,
+  LOCATION_CATEGORY_LABELS,
+  SHOW_CAMPUS_2,
+  type CampusBuilding,
+  type CampusCollege,
+  type CampusGate,
+  type CampusLocation,
+  type CampusPark,
+  type LocationCategory,
+} from '#lib/map-types';
 export const CAMPUS_PERIMETER_PATH = "M175.1,411.1 L269.0,324.3 L368.0,235.0 L525.2,408.3 L704.6,257.8 L545.3,79.2 L575.1,50.0 L612.5,84.5 L618.5,93.2 L779.9,280.6 L785.9,286.6 L940.9,456.3 L904.2,486.9 L872.6,454.4 L804.5,509.0 L704.9,593.4 L680.1,559.5 L643.0,573.5 L555.7,628.5 L489.8,670.9 L440.6,702.1 L423.7,720.2 L397.3,744.3 L344.6,795.1 L330.3,800.0 L272.1,733.1 L160.9,612.5 L91.6,669.3 L70.1,637.8 L119.9,601.3 L127.0,595.0 L59.1,515.2 L175.1,411.1 Z";
 export const CAMPUS_PATHS: readonly string[] = [
   "M-1043.7,-651.2 L-43.7,551.1 L-18.0,582.0 L58.0,673.6 L196.0,832.0 L1196.0,1979.8",

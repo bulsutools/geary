@@ -2,7 +2,7 @@
   import { animate } from 'motion';
   import { fade } from 'svelte/transition';
   import { Collapsible } from 'bits-ui';
-  import type { CampusBuilding } from '../../../data/campus-map';
+  import type { CampusBuilding } from '#lib/map-types';
   import {
     getCollegeShortLabel,
     getLocationType,

@@ -6,8 +6,8 @@ import { buildAskChunks, type AskIndexItem } from '#lib/ask';
 import aboutPage from '../about/+page.svelte?raw';
 import termsPage from '../terms/+page.svelte?raw';
 import privacyPage from '../privacy/+page.svelte?raw';
-import { ACADEMIC_CALENDAR_EVENTS, ACADEMIC_CALENDAR_META, CALENDAR_CATEGORY_MAP } from '../../data/academic-calendar';
-import { CAMPUS_BUILDINGS, LOCATION_CATEGORY_LABELS } from '../../data/campus-map';
+import { ACADEMIC_CALENDAR_EVENTS, ACADEMIC_CALENDAR_META, CALENDAR_CATEGORY_MAP } from '#lib/server/data/academic-calendar';
+import { CAMPUS_BUILDINGS, LOCATION_CATEGORY_LABELS } from '#lib/server/data/campus-map';
 import { booths } from '../../data/foundation-booths';
 import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
 

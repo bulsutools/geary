@@ -3,7 +3,7 @@ import {
   type CampusBuilding,
   type CampusLocation,
   type LocationCategory,
-} from '../data/campus-map';
+} from '#lib/map-types';
 
 export interface MapSearchMatch {
   kind: 'location' | 'building';

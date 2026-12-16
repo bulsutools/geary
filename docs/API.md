@@ -1,0 +1,111 @@
+# Geary API v1 Reference
+
+Public, read-only JSON API for Geary's structured BulSU datasets (`/api/v1/*`).
+
+## Base & Conventions
+
+- **Base path:** `/api/v1` (e.g., `https://geary.bulsu.tools/api/v1`)
+- **Methods:** `GET`, `OPTIONS` (CORS preflight returns `204`)
+- **CORS:** `Access-Control-Allow-Origin: *`
+- **Caching:** `200` responses set `Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400`; `400`/`404` responses set `Cache-Control: no-store`.
+- **Errors:** Non-2xx responses return JSON `{ "error": "<message>" }`.
+
+---
+
+## `GET /api/v1/calendar`
+
+Returns AY 2026–2027 BulSU academic calendar metadata, category definitions, and events.
+
+### Query Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `category` | `string` | Filter by category ID (`all`, `undergraduate`, `graduate-school`, `laboratory-high-school`, `college-of-law`, `college-of-medicine`, `holiday`). Repeat param or comma-separate for multiple. |
+| `month` | `string` | Filter by `YYYY-MM` (`2026-06` through `2027-06`). |
+| `q` | `string` | Multi-token case-insensitive search across event title, date text, month label, and category label. |
+
+Invalid `category` or `month` values return `400 Bad Request`.
+
+### Response (`200 OK`)
+
+```ts
+interface CalendarApiResponse {
+  meta: {
+    academicYear: string;
+    sourceLabel: string;
+    sourceUrl: string;
+    presidentialNote: string;
+  };
+  categories: Array<{ id: CalendarCategory; label: string }>;
+  events: Array<{
+    id: string;
+    month: string;       // YYYY-MM
+    monthLabel: string;
+    dateText: string;
+    title: string;
+    category: CalendarCategory;
+    subjectToPresidentialChange?: boolean;
+  }>;
+}
+```
+
+### Example
+
+```bash
+curl "https://geary.bulsu.tools/api/v1/calendar?category=holiday&month=2026-12"
+```
+
+---
+
+## `GET /api/v1/map`
+
+Returns BulSU Malolos campus map geometry, parks, gates, and building/office directory entries.
+
+### Query Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `q` | `string` | Search across building names, short labels, summaries, colleges, and indoor locations. |
+| `category` | `string` | Filter by location category (`administration`, `student-services`, `academic`, `library`, `food-housing`, `sports-events`). |
+| `building` | `string` | Filter to a single building `id`. |
+
+Invalid `category` values return `400 Bad Request`.
+
+### Response (`200 OK`)
+
+```ts
+interface MapApiResponse {
+  showCampus2: boolean;
+  viewBox: string;
+  categoryLabels: Record<LocationCategory, string>;
+  perimeterPath: string;
+  paths: string[];
+  campus2Paths: string[];
+  parks: Array<{ name: string; svgPath: string; center: { x: number; y: number } }>;
+  gates: Array<{ name: string; x: number; y: number }>;
+  buildings: CampusBuilding[];
+}
+```
+
+### Example
+
+```bash
+curl "https://geary.bulsu.tools/api/v1/map?q=CICT"
+```
+
+---
+
+## `GET /api/v1/map/buildings/{id}`
+
+Returns a single campus building and its indoor locations/colleges.
+
+### Response
+
+- `200 OK`: `{ "building": CampusBuilding }`
+- `404 Not Found`: `{ "error": "Building not found: <id>" }`
+
+### Example
+
+```bash
+curl "https://geary.bulsu.tools/api/v1/map/buildings/pimentel-hall"
+```

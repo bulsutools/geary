@@ -1,16 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { untrack } from 'svelte';
-  import {
-    CAMPUS_2_PATHS,
-    CAMPUS_BUILDINGS,
-    CAMPUS_GATES,
-    CAMPUS_PARKS,
-    CAMPUS_PATHS,
-    CAMPUS_PERIMETER_PATH,
-    SHOW_CAMPUS_2,
-    type CampusBuilding,
-  } from '../../data/campus-map';
+  import type { CampusBuilding, MapApiResponse } from '#lib/map-types';
   import {
     DEFAULT_MAP_VIEWBOX,
     searchCampusLocations,
@@ -21,14 +12,23 @@
   import CampusMapSearch from './campus-map/CampusMapSearch.svelte';
   import { createMapViewport } from './campus-map/viewport.svelte';
 
+  interface Props {
+    map: MapApiResponse;
+  }
+
+  const { map }: Props = $props();
+
   function formatViewBox(vb: ViewBoxRect): string {
     return `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
   }
 
-  const buildingById = new Map<string, CampusBuilding>();
-  for (const b of CAMPUS_BUILDINGS) {
-    if (b.interactive !== false) buildingById.set(b.id, b);
-  }
+  const buildingById = $derived.by(() => {
+    const lookup = new Map<string, CampusBuilding>();
+    for (const b of map.buildings) {
+      if (b.interactive !== false) lookup.set(b.id, b);
+    }
+    return lookup;
+  });
 
   let query = $state('');
   let selectedBuildingId = $state<string | null>(null);
@@ -49,7 +49,7 @@
   );
 
   const searchMatches = $derived(
-    query.trim() ? searchCampusLocations(CAMPUS_BUILDINGS.filter((building) => building.interactive !== false), query).slice(0, 12) : [],
+    query.trim() ? searchCampusLocations(map.buildings.filter((building) => building.interactive !== false), query).slice(0, 12) : [],
   );
 
   const matchingBuildingIds = $derived.by(() => {
@@ -146,14 +146,14 @@
     }`}
   >
     <path
-      d={CAMPUS_PERIMETER_PATH}
+      d={map.perimeterPath}
       fill="var(--color-canvas-paper)"
       stroke="var(--color-border-strong)"
       stroke-width="2.5"
       style="pointer-events: none"
     />
 
-    {#each CAMPUS_PARKS as park (`${park.name}-fill`)}
+    {#each map.parks as park (`${park.name}-fill`)}
       <path
         d={park.svgPath}
         fill="var(--color-map-park-fill)"
@@ -171,11 +171,11 @@
       stroke-linejoin="round"
       style="pointer-events: none"
     >
-      {#each CAMPUS_PATHS as d, index (index)}
+      {#each map.paths as d, index (index)}
         <path {d} />
       {/each}
-      {#if SHOW_CAMPUS_2}
-        {#each CAMPUS_2_PATHS as d, index (`c2-${index}`)}
+      {#if map.showCampus2}
+        {#each map.campus2Paths as d, index (`c2-${index}`)}
           <path {d} />
         {/each}
       {/if}
@@ -189,18 +189,18 @@
       stroke-linejoin="round"
       style="pointer-events: none"
     >
-      {#each CAMPUS_PATHS as d, index (index)}
+      {#each map.paths as d, index (index)}
         <path {d} />
       {/each}
-      {#if SHOW_CAMPUS_2}
-        {#each CAMPUS_2_PATHS as d, index (`c2-${index}`)}
+      {#if map.showCampus2}
+        {#each map.campus2Paths as d, index (`c2-${index}`)}
           <path {d} />
         {/each}
       {/if}
     </g>
 
     <g aria-hidden="true" style="pointer-events: none">
-      {#each CAMPUS_PARKS as park (`${park.name}-label`)}
+      {#each map.parks as park (`${park.name}-label`)}
         <text
           x={park.center.x}
           y={park.center.y}
@@ -244,7 +244,7 @@
       >
         Mojon Diversion Road
       </text>
-      {#if SHOW_CAMPUS_2}
+      {#if map.showCampus2}
         <text
           transform="translate(686.3, -135.3) rotate(-43)"
           text-anchor="middle"
@@ -262,7 +262,7 @@
       {/if}
     </g>
 
-    {#each CAMPUS_BUILDINGS as building (building.id)}
+    {#each map.buildings as building (building.id)}
       {@const isSelected = selectedBuildingId === building.id}
       {@const isHovered = hoveredBuildingId === building.id}
       {@const isHighlighted = matchingBuildingIds.has(building.id)}
@@ -326,7 +326,7 @@
     {/each}
 
     <g aria-hidden="true" style="pointer-events: none">
-      {#each CAMPUS_BUILDINGS.filter((building) => building.interactive !== false) as building (`${building.id}-label`)}
+      {#each map.buildings.filter((building) => building.interactive !== false) as building (`${building.id}-label`)}
         {@const isSelected = selectedBuildingId === building.id}
         {@const isHovered = hoveredBuildingId === building.id}
         {@const isHighlighted = matchingBuildingIds.has(building.id)}
@@ -356,7 +356,7 @@
       {/each}
     </g>
 
-    {#each CAMPUS_GATES as gate (gate.name)}
+    {#each map.gates as gate (gate.name)}
       <g transform={`translate(${gate.x}, ${gate.y})`} style="pointer-events: none">
         <circle
           r="6"

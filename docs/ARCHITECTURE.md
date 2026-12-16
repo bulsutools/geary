@@ -128,7 +128,7 @@ flowchart TD
     subgraph ServerAndDomain["Server Loader & Pure Domain Modules"]
         S_CNT["lib/server/content.ts (Vite ?raw glob + gray-matter + marked + zod)"]
         D_CORE["lib/articles.ts, search.ts, ask.ts, calendar.ts, map-search.ts, seo.ts"]
-        D_DATA["data/categories.ts, campus-map.ts, academic-calendar.ts"]
+        D_DATA["data/categories.ts, server/data/campus-map.ts, server/data/academic-calendar.ts"]
     end
 
     R_LAY --> C_HDR
@@ -170,8 +170,8 @@ flowchart TD
 | `src/lib/components/TableOfContents.svelte` | Svelte 5 component | `headings: MarkdownHeading[]`, `mode: 'desktop' \| 'mobile'` | Filters `depth === 2 \|\| depth === 3`; renders nothing when `< 2` headings exist; outputs sticky sidebar (`desktop`) or `<details>` disclosure (`mobile`). |
 | `src/lib/components/SearchBar.svelte` | Svelte 5 component | `variant: 'hero' \| 'header'`, `enableGlobalShortcut?: boolean` | Lazily fetches and caches `/search-index.json` in module memory; calls `filterAndRankArticles` (`src/lib/search.ts`); manages keyboard navigation, outside-click dismissal, zero-match category pills, and fetch-error fallback UI. |
 | `src/lib/components/ExploreSpotlight.svelte` | Svelte 5 component | `items`, `initialDateKey`, `groupSize = 3`, `groupCount = 3` | Legacy component; the current home hero does not render featured articles. |
-| `src/lib/components/AcademicCalendar.svelte` | Svelte 5 component | Data from `src/data/academic-calendar.ts` | Renders the searchable, category-filterable AY 2026–2027 BulSU Academic Calendar grouped by month on `/calendar`, with sticky filter bar, month jump nav, `/` & `Ctrl/Cmd+K` shortcut, and floating back-to-top button. |
-| `src/lib/components/CampusMap.svelte` | Svelte 5 component | Data from `src/data/campus-map.ts` | Renders the full-bleed interactive 2D BulSU Malolos SVG schematic, floating search (`campus-map/CampusMapSearch.svelte`), desktop card / mobile bottom-sheet inspector (`campus-map/BuildingInspector.svelte`), and pan/zoom viewport state (`campus-map/viewport.svelte.ts`). |
+| `src/lib/components/AcademicCalendar.svelte` | Svelte 5 component | `events` prop loaded via `/calendar/+page.ts` from `GET /api/v1/calendar` | Renders the searchable, category-filterable AY 2026–2027 BulSU Academic Calendar grouped by month on `/calendar`, with sticky filter bar, month jump nav, `/` & `Ctrl/Cmd+K` shortcut, and floating back-to-top button. |
+| `src/lib/components/CampusMap.svelte` | Svelte 5 component | `map` prop loaded via `/map/+page.ts` from `GET /api/v1/map` | Renders the full-bleed interactive 2D BulSU Malolos SVG schematic, floating search (`campus-map/CampusMapSearch.svelte`), desktop card / mobile bottom-sheet inspector (`campus-map/BuildingInspector.svelte`), and pan/zoom viewport state (`campus-map/viewport.svelte.ts`). |
 | `src/lib/server/content.ts` | Server content module | Bundled `src/content/articles/**/*.md` via Vite `?raw` glob | Parses YAML frontmatter (`gray-matter`), validates via `articleSchema` (`zod`), compiles GFM Markdown + unique heading IDs (`marked`), extracts `headings` and plain-text `preview`, and exposes `getAllArticles()`, `getArticleBySlug()`, and `buildSearchIndex()`. |
 | `src/lib/search.ts` | Pure TypeScript module | `items: SearchIndexItem[]`, `query: string` | Normalizes queries and scores multi-term literal substring matches (`title` > `headings` > `preview`/`categoryLabel`). |
 | `src/lib/articles.ts` | Pure TypeScript module | Articles list | Subcategory grouping, daily deterministic shuffle/partitioning (`getDailyItemGroups`), sibling selection, preview extraction, and UTC date formatting. |
@@ -319,6 +319,7 @@ geary/
 │       └── ci.yml                   # PR & push CI pipeline (check, unit tests, build)
 ├── docs/                            # Authoritative ISO-aligned project specifications
 │   ├── ARCHITECTURE.md              # This Software Architecture Document
+│   ├── API.md                       # Public /api/v1/* endpoint reference
 │   ├── TESTING.md                   # ISO 25010 / 29148 Lean Verification & Testing Spec
 │   ├── DESIGN_SYSTEM.md             # ISO 25010 / WCAG 2.1 Design System Specification
 │   └── WRITING_FRAMEWORK.md         # Editorial, tone & humanizer writing standard
@@ -366,8 +367,6 @@ geary/
     ├── content/
     │   └── articles/                # UTF-8 handbook-verified Markdown articles
     ├── data/
-    │   ├── academic-calendar.ts     # AY 2026-2027 BulSU academic calendar events
-    │   ├── campus-map.ts            # BulSU Malolos building footprints & office directory data
     │   └── categories.ts            # Canonical 7-category registry & lookup helpers
     ├── lib/
     │   ├── articles.ts              # Subcategory grouping, daily spotlight & sibling article helpers
@@ -379,9 +378,11 @@ geary/
     │   ├── search.ts                # Pure query normalization & weighted scoring engine
     │   ├── seo.ts                   # Pure JSON-LD builders & canonical origin resolution
     │   ├── server/
+    │   │   ├── api.ts               # Shared JSON/CORS/cache response helpers for /api/v1/*
     │   │   ├── cache.ts             # Shared CDN Cache-Control header constants
     │   │   ├── content.ts           # Vite ?raw glob + gray-matter + zod + marked loader + buildSearchIndex()
-    │   │   └── markdown.ts          # Pure Markdown parser + heading slug extractor (unit-testable)
+    │   │   ├── markdown.ts          # Pure Markdown parser + heading slug extractor (unit-testable)
+    │   │   └── data/                # Server-only static datasets (academic-calendar.ts, campus-map.ts)
     │   └── components/
     │       ├── AcademicCalendar.svelte
     │       ├── AskPanel.svelte       # Cited Q&A panel for the floating widget (lazy /ask-index.json + /api/ask)
@@ -440,8 +441,15 @@ geary/
         ├── corpus.json/
         │   └── +server.ts           # Edge-cached article corpus payload for the MCP Worker (F-07)
         ├── api/
-        │   └── ask/
-        │       └── +server.ts       # Stateless POST /api/ask -> Workers AI cited answers
+        │   ├── ask/
+        │   │   └── +server.ts       # Stateless POST /api/ask -> Workers AI cited answers
+        │   └── v1/
+        │       ├── calendar/
+        │       │   └── +server.ts   # Public GET /api/v1/calendar (?category, ?month, ?q)
+        │       └── map/
+        │           ├── +server.ts   # Public GET /api/v1/map (?q, ?category, ?building)
+        │           └── buildings/[id]/
+        │               └── +server.ts # Public GET /api/v1/map/buildings/[id]
         └── sitemap.xml/
             └── +server.ts           # Edge-cached XML sitemap listing all canonical routes
 ```
