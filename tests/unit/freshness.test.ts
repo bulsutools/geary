@@ -5,9 +5,13 @@ import { resolve } from 'node:path';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { getArticleFreshness, hasTimeSensitiveClaims } from '../../src/lib/freshness';
 import { getDb } from '../../src/lib/server/db';
+import { editorUsers } from '../../src/lib/server/db/schema';
 import { loadArticleBySlug } from '../../src/lib/server/repositories/articles';
 import {
   deleteArticle,
+  getArticleVerifierName,
+  resolveArticleVerification,
+  updateAccountProfile,
   upsertArticle,
   verifyArticleToday,
 } from '../../src/lib/server/repositories/admin';
@@ -129,4 +133,31 @@ describe('Article freshness indicator and admin verification', () => {
 
     await deleteArticle('freshness-verify-test', 'admin-tester', TEST_ENV);
   });
+
+  test('article verification uses the actor’s public name, survives edits, and can be removed', async () => {
+    const actor = { githubLogin: 'verification-admin', role: 'admin' as const };
+    const editor = { githubLogin: 'private@example.com', role: 'editor' as const };
+    expect(await getArticleVerifierName(actor, TEST_ENV)).toBe('@verification-admin');
+    expect(await getArticleVerifierName(editor, TEST_ENV)).toBeNull();
+    await expect(resolveArticleVerification('verify', editor, TEST_ENV)).rejects.toThrow('Account settings');
+    const db = await getDb(TEST_ENV);
+    await db.insert(editorUsers).values({ id: 'verify-editor', email: editor.githubLogin, passwordHash: 'test', invitedBy: 'verification-admin', createdAt: new Date().toISOString() });
+    await updateAccountProfile(editor, { firstName: 'Alex', lastName: 'Reyes', position: '' }, TEST_ENV);
+    expect(await resolveArticleVerification('verify', editor, TEST_ENV)).toBe('Alex Reyes');
+    await expect(resolveArticleVerification('invalid', actor, TEST_ENV)).rejects.toThrow('Invalid verification action');
+    await updateAccountProfile(actor, { firstName: 'Darl', lastName: 'Floresca', position: '' }, TEST_ENV);
+    const verifiedBy = await resolveArticleVerification('verify', actor, TEST_ENV);
+    expect(verifiedBy).toBe('Darl Floresca');
+    const article = { slug: 'verification-test', title: 'Verification Test', category: 'enrollment', updatedDate: '2026-01-01', body: 'Original content.' };
+    await upsertArticle({ ...article, isNew: true, verifiedBy }, actor.githubLogin, TEST_ENV);
+    expect((await loadArticleBySlug(article.slug, TEST_ENV))?.verifiedBy).toBe('Darl Floresca');
+    await verifyArticleToday(article.slug, actor.githubLogin, TEST_ENV);
+    expect((await loadArticleBySlug(article.slug, TEST_ENV))?.verifiedBy).toBe('Darl Floresca');
+    await upsertArticle({ ...article, body: 'Revised content.' }, actor.githubLogin, TEST_ENV);
+    expect((await loadArticleBySlug(article.slug, TEST_ENV))?.verifiedBy).toBe('Darl Floresca');
+    await upsertArticle({ ...article, verifiedBy: await resolveArticleVerification('remove', actor, TEST_ENV) }, actor.githubLogin, TEST_ENV);
+    expect((await loadArticleBySlug(article.slug, TEST_ENV))?.verifiedBy).toBeUndefined();
+    await deleteArticle(article.slug, actor.githubLogin, TEST_ENV);
+  });
+
 });

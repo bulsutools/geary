@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { upsertArticle, verifyArticleToday } from '#lib/server/repositories/admin';
+import { getArticleVerifierName, resolveArticleVerification, upsertArticle, verifyArticleToday } from '#lib/server/repositories/admin';
 import { loadArticleBySlug, loadDynamicCategories } from '#lib/server/repositories/articles';
 
 function parseSourcesJson(raw: string): Array<{ label: string; url?: string }> {
@@ -12,16 +12,18 @@ function parseSourcesJson(raw: string): Array<{ label: string; url?: string }> {
   }
 }
 
-export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const [article, dynamicCategories] = await Promise.all([
+export const load: PageServerLoad = async ({ params, url, platform, locals }) => {
+  const [article, dynamicCategories, verifierName] = await Promise.all([
     loadArticleBySlug(params.slug, platform?.env),
     loadDynamicCategories(platform?.env),
+    getArticleVerifierName(locals.adminUser!, platform?.env),
   ]);
   if (!article) error(404, 'Article not found');
 
   return {
     saved: url.searchParams.get('saved') === '1',
     categories: dynamicCategories.map((c) => c.slug),
+    verifierName,
     article: {
       slug: article.slug,
       title: article.data.title,
@@ -31,6 +33,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
       sources: article.data.sources,
       updatedDate: article.data.updatedDate.toISOString().slice(0, 10),
       freshnessMode: article.freshnessMode ?? 'auto',
+      verifiedBy: article.verifiedBy ?? null,
       body: article.body,
     },
   };
@@ -48,6 +51,7 @@ export const actions: Actions = {
           updatedDate: new Date().toISOString().slice(0, 10),
           sources: parseSourcesJson(String(form.get('sourcesJson') ?? '[]')),
           freshnessMode: String(form.get('freshnessMode') ?? 'auto'),
+          verifiedBy: await resolveArticleVerification(String(form.get('verificationAction') ?? 'unchanged'), locals.adminUser!, platform?.env),
           body: String(form.get('body') ?? ''),
         },
         locals.adminUser!.githubLogin,

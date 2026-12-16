@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { normalizeCategory } from '../../../../data/categories';
-import { upsertArticle } from '#lib/server/repositories/admin';
+import { getArticleVerifierName, resolveArticleVerification, upsertArticle } from '#lib/server/repositories/admin';
 import { loadArticleBySlug, loadDynamicCategories } from '#lib/server/repositories/articles';
 
 function parseSourcesJson(raw: string): Array<{ label: string; url?: string }> {
@@ -13,10 +13,14 @@ function parseSourcesJson(raw: string): Array<{ label: string; url?: string }> {
   }
 }
 
-export const load: PageServerLoad = async ({ platform }) => {
-  const dynamicCategories = await loadDynamicCategories(platform?.env);
+export const load: PageServerLoad = async ({ platform, locals }) => {
+  const [dynamicCategories, verifierName] = await Promise.all([
+    loadDynamicCategories(platform?.env),
+    getArticleVerifierName(locals.adminUser!, platform?.env),
+  ]);
   return {
     categories: dynamicCategories.map((c) => c.slug),
+    verifierName,
   };
 };
 
@@ -40,6 +44,7 @@ export const actions: Actions = {
           updatedDate: new Date().toISOString().slice(0, 10),
           sources: parseSourcesJson(String(form.get('sourcesJson') ?? '[]')),
           freshnessMode: String(form.get('freshnessMode') ?? 'auto'),
+          verifiedBy: await resolveArticleVerification(String(form.get('verificationAction') ?? 'unchanged'), locals.adminUser!, platform?.env),
           body: String(form.get('body') ?? ''),
           isNew: true,
         },

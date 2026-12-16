@@ -18,6 +18,7 @@ export interface ParsedArticle extends ArticleLike {
   body: string;
   data: ArticleFrontmatter;
   freshnessMode?: FreshnessMode;
+  verifiedBy?: string;
   categoryDefaultFreshnessMode?: FreshnessMode;
   html: string;
   headings: MarkdownHeading[];

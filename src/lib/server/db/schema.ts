@@ -94,6 +94,7 @@ export const articles = sqliteTable('articles', {
   sourceUrl: text('source_url'),
   sourcesJson: text('sources_json'),
   freshnessMode: text('freshness_mode'),
+  verifiedBy: text('verified_by'),
   body: text('body').notNull(),
   html: text('html').notNull(),
   headingsJson: text('headings_json').notNull(),

@@ -20,14 +20,16 @@
       sources?: SourceEntry[];
       updatedDate?: string;
       freshnessMode?: FreshnessMode;
+      verifiedBy?: string | null;
       body: string;
     };
     categories?: string[];
+    verifierName?: string | null;
     errorMessage?: string | null;
     saved?: boolean;
   }
 
-  const { mode, initial, categories = [], errorMessage = null, saved = false }: Props = $props();
+  const { mode, initial, categories = [], verifierName = null, errorMessage = null, saved = false }: Props = $props();
 
   const KNOWN_CATEGORIES = [
     'enrollment',
@@ -46,6 +48,9 @@
   let highlightedIndex = $state(-1);
   let sources = $state<Array<{ label: string; url: string }>>([]);
   let freshnessMode = $state<FreshnessMode>('auto');
+  let verificationAction = $state<'unchanged' | 'verify' | 'remove'>('unchanged');
+  const yourVerificationShown = $derived(verificationAction === 'verify' || (verificationAction === 'unchanged' && Boolean(verifierName && initial?.verifiedBy === verifierName)));
+  const otherVerifier = $derived(verificationAction === 'unchanged' && initial?.verifiedBy && initial.verifiedBy !== verifierName ? initial.verifiedBy : null);
   let body = $state('');
 
   const availableCategories = $derived(
@@ -99,12 +104,14 @@
 
   let openDetails = $state(true);
   let openFreshness = $state(true);
+  let openVerification = $state(true);
   let openSources = $state(true);
 
   $effect(() => {
     title = initial?.title ?? '';
     category = initial?.category ?? '';
     freshnessMode = normalizeFreshnessMode(initial?.freshnessMode);
+    verificationAction = 'unchanged';
     const seededSources: Array<{ label: string; url: string }> = (initial?.sources ?? []).map((s) => ({
       label: s.label,
       url: s.url ?? '',
@@ -159,6 +166,7 @@
     title !== (initial?.title ?? '') ||
       category !== (initial?.category ?? '') ||
       freshnessMode !== normalizeFreshnessMode(initial?.freshnessMode) ||
+      verificationAction !== 'unchanged' ||
       serializedSources !== initialSerializedSources ||
       body.trimEnd() !== (initial?.body ?? '').trimEnd(),
   );
@@ -194,6 +202,7 @@
   }}
   class="flex min-h-0 flex-1 flex-col gap-4"
 >
+  <input type="hidden" name="verificationAction" value={verificationAction} />
   <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-card px-4 py-3">
     <div class="flex min-w-0 items-center gap-3">
       <a
@@ -485,10 +494,36 @@
             <button
               type="submit"
               formaction="?/verify"
-              class="w-full cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs font-medium text-emerald-700 hover:border-emerald-500/40 hover:bg-emerald-500/10 dark:text-emerald-300"
+              disabled={isDirty}
+              title={isDirty ? 'Save changes before confirming the article is current' : undefined}
+              class="w-full cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs font-medium text-emerald-700 hover:border-emerald-500/40 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-300"
             >
               Confirm updated
             </button>
+          {/if}
+        </Collapsible.Content>
+      </Collapsible.Root>
+
+      <Collapsible.Root bind:open={openVerification} class="rounded-xl border border-border-subtle bg-surface-card p-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Verification</span>
+          <Collapsible.Trigger aria-label={openVerification ? 'Collapse Verification' : 'Expand Verification'} class="cursor-pointer rounded p-1 text-ink-muted hover:bg-surface-subtle hover:text-ink-primary">
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class={`h-3.5 w-3.5 transition-transform ${openVerification ? 'rotate-180' : ''}`}><path d="m5 7.5 5 5 5-5" /></svg>
+          </Collapsible.Trigger>
+        </div>
+        <Collapsible.Content forceMount class={openVerification ? 'mt-3 space-y-3' : 'hidden'}>
+          <label class="flex items-center gap-2 text-sm font-medium text-ink-primary">
+            <input type="checkbox" checked={yourVerificationShown} disabled={!verifierName} onchange={(event) => {
+              verificationAction = event.currentTarget.checked ? (initial?.verifiedBy === verifierName ? 'unchanged' : 'verify') : (initial?.verifiedBy === verifierName ? 'remove' : 'unchanged');
+            }} class="h-4 w-4 accent-brand-crimson" />
+            Show your verification on the article
+          </label>
+          <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-crimson-wash px-2 py-0.5 text-[11px] font-medium text-brand-crimson [overflow-wrap:anywhere]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="m5 12 4 4L19 6" /></svg>Verified by {verifierName ?? 'Your name'}</span>
+          {#if otherVerifier}
+            <p class="text-xs text-ink-secondary">Currently verified by {otherVerifier}.</p>
+          {/if}
+          {#if !verifierName}
+            <p class="text-xs text-ink-secondary">Add your name in <a href="/admin/account" class="font-medium text-brand-crimson underline">Account settings</a> to verify an article.</p>
           {/if}
         </Collapsible.Content>
       </Collapsible.Root>

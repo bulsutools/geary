@@ -38,6 +38,7 @@ function hydrateArticle(
     },
     body: row.body,
     freshnessMode: normalizeFreshnessMode(row.freshnessMode),
+    ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
     categoryDefaultFreshnessMode: categoryDefaults?.get(row.category) ?? 'auto',
     html: row.html,
     headings: parseJsonArray<MarkdownHeading>(row.headingsJson),

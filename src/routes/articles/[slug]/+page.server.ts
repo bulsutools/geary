@@ -49,6 +49,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     preview: article.preview,
     modifiedTime: article.data.updatedDate.toISOString(),
     formattedDate: formatArticleDate(article.data.updatedDate),
+    verifiedBy: article.verifiedBy ?? null,
     freshness: getArticleFreshness({
       updatedDate: article.data.updatedDate,
       category: article.data.category,

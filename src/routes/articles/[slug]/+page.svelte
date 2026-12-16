@@ -26,6 +26,7 @@
   title={data.title}
   formattedDate={data.formattedDate}
   freshness={data.freshness}
+  verifiedBy={data.verifiedBy}
   articleUrl={data.articleUrl}
   categoryMeta={data.categoryMeta}
   headings={data.headings}

@@ -1,0 +1,1 @@
+ALTER TABLE `articles` ADD `verified_by` text;

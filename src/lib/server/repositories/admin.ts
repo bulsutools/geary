@@ -121,6 +121,7 @@ export async function upsertArticle(
     sourceUrl?: string;
     sources?: Array<{ label: string; url?: string }>;
     freshnessMode?: FreshnessMode | string;
+    verifiedBy?: string | null;
     body: string;
     isNew?: boolean;
   },
@@ -162,6 +163,7 @@ export async function upsertArticle(
     sourceUrl: parsed.data.sourceUrl ?? null,
     sourcesJson: parsed.data.sources ? JSON.stringify(parsed.data.sources) : null,
     freshnessMode: normalizeFreshnessMode(input.freshnessMode),
+    ...(input.verifiedBy !== undefined ? { verifiedBy: input.verifiedBy } : {}),
     body: parsed.body,
     html: parsed.html,
     headingsJson: JSON.stringify(parsed.headings),
@@ -178,7 +180,7 @@ export async function upsertArticle(
     action: existing ? 'update' : 'create',
     entityType: 'article',
     entityId: slug,
-    summary: `${existing ? 'Updated' : 'Created'} article "${parsed.data.title}"`,
+    summary: `${existing ? 'Updated' : 'Created'} article "${parsed.data.title}"${input.verifiedBy === null ? ' (verification removed)' : input.verifiedBy ? ` (verified by ${input.verifiedBy})` : ''}`,
   });
 
   await invalidatePublicCaches(runtimeEnv);
@@ -1183,6 +1185,28 @@ export async function getAccountProfile(
     lastName: row?.lastName ?? '',
     position: row?.position ?? '',
   };
+}
+
+export async function getArticleVerifierName(
+  actor: { githubLogin: string; role: 'admin' | 'editor' },
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<string | null> {
+  const profile = await getAccountProfile(actor, runtimeEnv);
+  const name = [profile.firstName.trim(), profile.lastName.trim()].filter(Boolean).join(' ');
+  return name || (actor.role === 'admin' ? `@${actor.githubLogin}` : null);
+}
+
+export async function resolveArticleVerification(
+  action: string,
+  actor: { githubLogin: string; role: 'admin' | 'editor' },
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<string | null | undefined> {
+  if (action === 'unchanged') return undefined;
+  if (action === 'remove') return null;
+  if (action !== 'verify') throw new Error('Invalid verification action.');
+  const name = await getArticleVerifierName(actor, runtimeEnv);
+  if (!name) throw new Error('Add your name in Account settings before verifying an article.');
+  return name;
 }
 
 export async function updateAccountProfile(

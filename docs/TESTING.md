@@ -37,6 +37,12 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 
 ## 3. Test suites and test case specifications (`TC-*`)
 
+#### Article verifier identity and visibility
+
+- Verify an authenticated account can enable or remove the public `Verified by` chip and preview it before saving.
+- Verify ordinary article edits preserve verification, the name comes from the authenticated profile (or an admin GitHub username), and editor email addresses are not used as fallback names.
+- Verify the database migration leaves existing articles unverified and verification changes are audited and invalidate public caches.
+
 ### 3.1 Layer 1: Typecheck, schema, and SSR build gate
 
 #### `TC-BLD-01`: TypeScript and Svelte component typecheck
