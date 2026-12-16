@@ -87,7 +87,7 @@ Original content assets in `static/` follow the content license only where their
 
 ## Sources and attribution
 
-Articles on Geary are sourced from:
+Articles on Geary are sourced from
 
 1. Recent official BulSU PDFs and Board of Regents (BOR) resolutions (such as the Citizen's Charter 2026, updated admission guidelines, and official policy memos).
 2. Verified official Facebook announcements from BulSU offices (UAO, Registrar, OSAS, ICTO, e-Library), colleges, BulSU SG, and Local Student Councils.
