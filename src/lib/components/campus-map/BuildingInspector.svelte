@@ -1,6 +1,7 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { slide, fade } from 'svelte/transition';
+  import { fade } from 'svelte/transition';
+  import { Collapsible } from 'bits-ui';
   import type { CampusBuilding } from '../../../data/campus-map';
   import {
     getCollegeShortLabel,
@@ -127,10 +128,6 @@
     });
     return () => cancelAnimationFrame(rafId);
   });
-
-  function toggleFloor(key: string) {
-    openFloors = { ...openFloors, [key]: !openFloors[key] };
-  }
 
   function getContainerHeight(): number {
     return containerEl?.clientHeight ?? 600;
@@ -332,11 +329,9 @@
           {#each groupedOthers.floorGroups as group (`${selectedBuilding.id}:${group.floor}`)}
             {@const key = `${selectedBuilding.id}:${group.floor}`}
             {@const isOpen = Boolean(openFloors[key])}
-            <li class="overflow-hidden rounded-lg border border-border-subtle bg-canvas-paper">
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onclick={() => toggleFloor(key)}
+            <li>
+              <Collapsible.Root open={isOpen} onOpenChange={(open) => openFloors = { ...openFloors, [key]: open }} class="overflow-hidden rounded-lg border border-border-subtle bg-canvas-paper">
+              <Collapsible.Trigger
                 class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson"
               >
                 <span>{group.floor}</span>
@@ -352,9 +347,9 @@
                 >
                   <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
                 </svg>
-              </button>
-              {#if isOpen}
-                <ul transition:slide={{ duration: reducedMotion ? 0 : 180 }} class="space-y-2 border-t border-border-subtle bg-surface-card p-2.5">
+              </Collapsible.Trigger>
+              <Collapsible.Content class="geary-disclosure">
+                <ul class="space-y-2 border-t border-border-subtle bg-surface-card p-2.5">
                   {#each group.locations as loc (loc.id)}
                     {@const isHighlightedLoc = highlightedLocationId === loc.id}
                     <li
@@ -372,7 +367,8 @@
                     </li>
                   {/each}
                 </ul>
-              {/if}
+              </Collapsible.Content>
+              </Collapsible.Root>
             </li>
           {/each}
         </ul>

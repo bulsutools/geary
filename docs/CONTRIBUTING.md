@@ -52,6 +52,12 @@ Our standard article workflow:
    - Update `updatedDate` (`YYYY-MM-DD`) whenever you edit any part of an article.
 4. **Humanize and tighten:** Strip out stiff transitions, filler, and AI-sounding phrasing before opening a PR.
 
+## Licensing and contributions
+
+Geary's intended licensing boundaries are described in the [root README](../README.md#licensing): Apache-2.0 for software and CC BY 4.0 for original content and data, subject to the relevant rights holders' authorization. Third-party materials retain their own terms.
+
+When submitting work, identify any material you did not create and its source and license. Submit material for these licenses only when you have the authority to do so, and preserve required notices. Contributors retain their copyrights; this project does not require copyright assignment. Maintainers should resolve uncertain permissions before representing contributor-owned material as covered by a new license.
+
 ## 4. Branching, Commits, and Pull Requests
 
 Never commit directly to `main`. Keep each change focused and easy to review or revert:

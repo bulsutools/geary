@@ -3,7 +3,8 @@
   import { page } from '$app/state';
   import { tick, untrack } from 'svelte';
   import { animate } from 'motion';
-  import { fade, scale } from 'svelte/transition';
+  import { fade } from 'svelte/transition';
+  import { Combobox, Popover, Toggle } from 'bits-ui';
   import { flip } from 'svelte/animate';
   import {
     ACADEMIC_CALENDAR_EVENTS,
@@ -76,10 +77,9 @@
   let mobileAgendaEl: HTMLElement | undefined = $state();
   let filtersOpen = $state(false);
   let searchResultsOpen = $state(false);
-  let highlightedResultIndex = $state(-1);
-  let searchInputEl: HTMLInputElement | undefined = $state();
-  let searchContainerEl: HTMLDivElement | undefined = $state();
-  let filterMenuEl: HTMLDivElement | undefined = $state();
+  let searchKeyboardMoved = $state(false);
+  let highlightedSearchEvent = $state('');
+  let searchInputEl = $state<HTMLInputElement | null>(null);
   let swipeStart: { x: number; y: number } | null = null;
   let swipeAxis: 'horizontal' | 'vertical' | null = null;
   let swipeOffset = $state(0);
@@ -158,24 +158,6 @@
     return () => grid.removeEventListener('touchmove', moveCalendarSwipe);
   });
 
-  $effect(() => {
-    if (!filtersOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (filterMenuEl && !filterMenuEl.contains(event.target as Node)) {
-        filtersOpen = false;
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') filtersOpen = false;
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  });
-
   // Sync active month to ?month=YYYY-MM without adding browser history entries.
   $effect(() => {
     if (typeof window === 'undefined') return;
@@ -184,20 +166,6 @@
       url.searchParams.set('month', activeMonth);
       replaceState(url, page.state);
     }
-  });
-
-  $effect(() => {
-    if (!searchResultsOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (searchContainerEl && !searchContainerEl.contains(event.target as Node)) {
-        searchResultsOpen = false;
-        highlightedResultIndex = -1;
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-    };
   });
 
   async function selectSearchResult(event: CalendarEvent) {
@@ -215,10 +183,11 @@
       selectedEventId = event.id;
     }
     searchResultsOpen = false;
-    highlightedResultIndex = -1;
     searchInputEl?.blur();
     mobileAgendaOpen = true;
     await tick();
+    // Selecting an event should not replace the user's active filter query.
+    if (searchInputEl) searchInputEl.value = query;
     if (window.matchMedia('(max-width: 767px)').matches) {
       mobileAgendaEl?.scrollIntoView({ block: 'nearest' });
     }
@@ -237,36 +206,6 @@
       void selectSearchResult(event);
     });
   });
-
-  function handleSearchKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      if (showSearchResults) {
-        event.preventDefault();
-        searchResultsOpen = false;
-        highlightedResultIndex = -1;
-      } else {
-        searchInputEl?.blur();
-      }
-      return;
-    }
-
-    if (!showSearchResults || filteredEvents.length === 0) return;
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      highlightedResultIndex = (highlightedResultIndex + 1) % filteredEvents.length;
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      highlightedResultIndex =
-        highlightedResultIndex <= 0 ? filteredEvents.length - 1 : highlightedResultIndex - 1;
-    } else if (event.key === 'Enter' && highlightedResultIndex >= 0) {
-      const target = filteredEvents[highlightedResultIndex];
-      if (target) {
-        event.preventDefault();
-        selectSearchResult(target);
-      }
-    }
-  }
 
   function selectMonth(monthKey: string) {
     if (!isValidCalendarMonth(monthKey)) return;
@@ -355,7 +294,8 @@
   <div class="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_360px] md:grid-rows-[auto_minmax(0,1fr)] md:gap-3 md:p-3 lg:grid-cols-[minmax(0,1fr)_400px]">
     <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-canvas-paper px-4 py-2.5 md:col-start-1 md:row-start-1 md:border-0 md:p-0">
       <div class="flex w-full items-center gap-2">
-        <div bind:this={searchContainerEl} class="relative flex min-w-0 flex-1 items-center">
+        <Combobox.Root type="single" bind:open={() => showSearchResults, (next) => searchResultsOpen = next} inputValue={query} bind:value={() => '', (value) => { const event = filteredEvents.find((item) => item.id === value); if (event) void selectSearchResult(event); }} loop>
+        <div class="relative flex min-w-0 flex-1 items-center">
           <svg
             class="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted"
             viewBox="0 0 24 24"
@@ -367,22 +307,23 @@
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
           </svg>
-          <input
-            bind:this={searchInputEl}
+          <Combobox.Input
+            bind:ref={searchInputEl}
             type="search"
-            bind:value={query}
             onfocus={() => {
               if (searchTerms.length > 0) searchResultsOpen = true;
             }}
-            oninput={() => {
+            oninput={(event) => {
+              query = event.currentTarget.value;
+              searchKeyboardMoved = false;
               searchResultsOpen = true;
-              highlightedResultIndex = -1;
             }}
-            onkeydown={handleSearchKeydown}
-            role="combobox"
-            aria-expanded={showSearchResults}
-            aria-controls="calendar-search-results"
-            aria-activedescendant={highlightedResultIndex >= 0 ? `calendar-search-option-${highlightedResultIndex}` : undefined}
+            onkeydown={(event) => {
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                if (!searchKeyboardMoved && event.key === 'ArrowDown' && highlightedSearchEvent === filteredEvents[0]?.id) event.preventDefault();
+                searchKeyboardMoved = true;
+              }
+            }}
             aria-label="Search academic calendar events"
             placeholder="Search Academic Calendar..."
             class="h-9 w-full rounded-lg border border-border-strong bg-surface-card pr-9 pl-9 text-sm text-ink-primary placeholder:text-ink-muted focus:border-brand-crimson focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 [&::-webkit-search-cancel-button]:hidden"
@@ -393,7 +334,6 @@
               onclick={() => {
                 query = '';
                 searchResultsOpen = false;
-                highlightedResultIndex = -1;
               }}
               aria-label="Clear calendar search"
               class="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
@@ -418,36 +358,21 @@
             </kbd>
           {/if}
 
-          {#if showSearchResults}
-            <div
-              in:fade={{ duration: reducedMotion ? 0 : 140 }}
-              class="absolute top-full left-0 right-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-xl"
+            <Combobox.ContentStatic
+              id="calendar-search-results" aria-label="Calendar search results"
+              class="geary-popover absolute top-full left-0 right-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-xl"
             >
               {#if filteredEvents.length === 0}
-                <p role="status" class="px-3 py-2.5 text-xs text-ink-secondary">
+                <Combobox.Item value="__empty__" disabled class="px-3 py-2.5 text-xs text-ink-secondary">
                   No matching events found.
-                </p>
+                </Combobox.Item>
               {:else}
-                <ul
-                  id="calendar-search-results"
-                  role="listbox"
-                  aria-label="Calendar search results"
-                  class="space-y-0.5"
-                >
-                  {#each filteredEvents as event, i (event.id)}
-                    {@const isHighlighted = i === highlightedResultIndex}
-                    <li role="presentation" animate:flip={{ duration: reducedMotion ? 0 : 180 }} in:fade={{ duration: reducedMotion ? 0 : 140 }}>
-                      <button
-                        type="button"
-                        role="option"
-                        id={`calendar-search-option-${i}`}
-                        aria-selected={isHighlighted}
-                        onclick={() => selectSearchResult(event)}
-                        class={`flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-                          isHighlighted
-                            ? 'bg-brand-crimson-wash text-ink-primary'
-                            : 'hover:bg-surface-subtle'
-                        }`}
+                <div class="space-y-0.5">
+                  {#each filteredEvents as event (event.id)}
+                      <Combobox.Item
+                        value={event.id} label={event.title}
+                        onHighlight={() => highlightedSearchEvent = event.id}
+                        class="flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson hover:bg-surface-subtle data-highlighted:bg-brand-crimson-wash"
                       >
                         <span class="min-w-0 flex-1 text-xs font-medium leading-snug text-ink-primary sm:text-sm">
                           {#each splitHighlightedParts(event.title, searchTerms) as part, idx (idx)}
@@ -461,23 +386,17 @@
                         <span class="shrink-0 text-right text-xs font-medium tabular-nums text-ink-secondary">
                           {formatSearchResultDate(event)}
                         </span>
-                      </button>
-                    </li>
+                      </Combobox.Item>
                   {/each}
-                </ul>
+                </div>
               {/if}
-            </div>
-          {/if}
+            </Combobox.ContentStatic>
         </div>
+        </Combobox.Root>
 
-        <div bind:this={filterMenuEl} class="relative shrink-0">
-          <button
-            type="button"
-            onclick={() => {
-              filtersOpen = !filtersOpen;
-            }}
-            aria-expanded={filtersOpen}
-            aria-haspopup="true"
+        <div class="relative shrink-0">
+          <Popover.Root bind:open={filtersOpen}>
+          <Popover.Trigger
             aria-label={selectedCategories.length > 0 ? `Filters ${selectedCategories.length} active` : 'Filters'}
             class={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
               filtersOpen || selectedCategories.length > 0
@@ -494,27 +413,24 @@
                 {selectedCategories.length}
               </span>
             {/if}
-          </button>
+          </Popover.Trigger>
 
-          {#if filtersOpen}
-            <div
-              transition:scale={{ duration: reducedMotion ? 0 : 160, start: 0.97 }}
-              role="dialog"
+            <Popover.Content
+              align="end" sideOffset={8}
               aria-label="Calendar filters"
-              class="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-border-subtle bg-surface-card p-2 shadow-xl"
+              class="geary-popover z-40 w-64 rounded-xl border border-border-subtle bg-surface-card p-2 shadow-xl"
             >
               <p class="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                 Categories
               </p>
 
               <div role="group" aria-label="Filter calendar events by category" class="space-y-0.5">
-                <button
-                  type="button"
-                  aria-pressed={selectedCategories.length === 0}
-                  onclick={() => {
+                <Toggle.Root
+                  pressed={selectedCategories.length === 0}
+                  onPressedChange={() => {
                     selectedCategories = [];
                   }}
-                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-[0.98]"
                 >
                   <span
                     aria-hidden="true"
@@ -531,17 +447,16 @@
                     {/if}
                   </span>
                   <span>All Events</span>
-                </button>
+                </Toggle.Root>
 
                 <div class="my-1 border-t border-border-subtle"></div>
 
                 {#each CALENDAR_CATEGORIES as cat (cat.id)}
                   {@const isSelected = selectedCategories.includes(cat.id)}
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onclick={() => toggleCategory(cat.id)}
-                    class={`cal-cat-${cat.id} flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson`}
+                  <Toggle.Root
+                    pressed={isSelected}
+                    onPressedChange={() => toggleCategory(cat.id)}
+                    class={`cal-cat-${cat.id} motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-[0.98] flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson`}
                   >
                     <span
                       aria-hidden="true"
@@ -557,11 +472,11 @@
                       {/if}
                     </span>
                     <span class="truncate">{cat.label}</span>
-                  </button>
+                  </Toggle.Root>
                 {/each}
               </div>
-            </div>
-          {/if}
+            </Popover.Content>
+          </Popover.Root>
         </div>
       </div>
 

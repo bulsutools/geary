@@ -2,6 +2,7 @@
   "name": "geary",
   "type": "module",
   "version": "0.0.1",
+  "license": "(Apache-2.0 AND CC-BY-4.0 AND MIT)",
   "imports": {
     "#lib/*": "./src/lib/*"
   },
@@ -26,6 +27,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "bits-ui": "^2.24.1",
     "gray-matter": "^4.0.3",
     "marked": "^15.0.0",
     "motion": "^14.14.0",

@@ -172,8 +172,17 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     });
     expect(isOptionOnTop).toBe(true);
 
+    // Search suggestions retain native link behavior for opening a new tab.
+    const [newTab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      firstOption.click({ modifiers: ['Control'] }),
+    ]);
+    await newTab.waitForLoadState('domcontentloaded');
+    await expect(newTab).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+    await newTab.close();
+
     await heroInput.press('ArrowDown');
-    await expect(firstOption).toHaveAttribute('aria-selected', 'true');
+    await expect(firstOption).toHaveAttribute('data-highlighted', '');
     await heroInput.press('Enter');
 
     await expect(page).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
@@ -212,6 +221,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
 
     // Simulate network failure for /search-index.json in a fresh context
     const offlinePage = await page.context().newPage();
+    await offlinePage.emulateMedia({ reducedMotion: 'reduce' });
     const offlineErrors: string[] = [];
     offlinePage.on('pageerror', (err) => offlineErrors.push(err.message));
     await offlinePage.route('**/search-index.json', (route) =>
@@ -232,9 +242,106 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
         offlinePage.locator(`main a[href="/categories/${slug}"]`).first(),
       ).toBeVisible();
     }
+    await offlinePage.getByRole('button', { name: 'Retry search' }).click();
+    await expect(offlinePage.getByText("Search index couldn't load right now.")).toBeVisible();
+    const offlineAxe = await new AxeBuilder({ page: offlinePage }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(offlineAxe.violations).toEqual([]);
     expect(offlineErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
     await offlinePage.close();
+  });
+
+  test('Bits UI navigation and article filters support keyboard and dismissal', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/articles');
+    const explore = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Explore' });
+    await explore.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: 'Academic Calendar', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(explore).toBeFocused();
+
+    await page.getByRole('button', { name: /^Categories/ }).click();
+    const filter = page.getByRole('dialog', { name: 'Filter articles by category' });
+    await expect(filter).toBeVisible();
+    await filter.getByRole('checkbox').first().check();
+    await expect(page.getByRole('button', { name: /Categories \(1\)/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(filter).toBeHidden();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator('#mobile-menu-toggle').click();
+    const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
+    await mobileNav.getByRole('button', { name: 'Explore' }).click();
+    await expect(mobileNav.getByRole('link', { name: 'Campus Map' })).toBeVisible();
+  });
+
+  test('calendar search and filters use keyboard controls and respect reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/calendar');
+    const search = page.getByRole('combobox', { name: 'Search academic calendar events' });
+    await search.fill('Start of Classes');
+    const results = page.getByRole('listbox', { name: 'Calendar search results' });
+    await expect(results.getByRole('option').first()).toBeVisible();
+    expect(await results.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    await expect(results).toBeHidden();
+    await expect(search).toHaveValue('Start of Classes');
+    await expect(page).toHaveURL(/month=2026-06/);
+
+    await page.getByRole('button', { name: /Filters/ }).click();
+    const filters = page.getByRole('dialog', { name: 'Calendar filters' });
+    await expect(filters).toBeVisible();
+    expect(await filters.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+    await filters.getByRole('button', { name: 'All Events' }).click();
+    await expect(filters.getByRole('button', { name: 'All Events' })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(filters).toBeHidden();
+  });
+
+  test('search empty states remain accessible in all three comboboxes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [route, label] of [
+      ['/', 'Search Geary'],
+      ['/calendar', 'Search academic calendar events'],
+      ['/map', 'Search offices, services, or buildings'],
+    ]) {
+      await page.goto(route);
+      const search = page.getByRole('combobox', { name: label }).first();
+      await search.fill('zzzznonexistent');
+      await expect(page.getByRole('listbox').first()).toBeVisible();
+      const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(accessibility.violations, route).toEqual([]);
+    }
+  });
+
+  test('shared menu animations respect reduced motion and mobile drawer focus', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/articles');
+    const trigger = page.getByRole('button', { name: 'Toggle site navigation' });
+    await trigger.click();
+    const drawer = page.getByRole('dialog', { name: 'Mobile navigation menu' });
+    await expect(drawer).toBeVisible();
+    expect(await drawer.evaluate((element) => getComputedStyle(element).animationName)).toContain('geary-popover-in');
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await trigger.click();
+    await expect(drawer).toBeVisible();
+    expect(await drawer.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+  });
+
+  test('terms link to the code and content licenses', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await page.locator('footer').getByRole('link', { name: 'Terms of Service' }).click();
+    const content = page.locator('main');
+    await expect(content.getByRole('link', { name: 'Apache License 2.0' })).toHaveAttribute('href', 'https://www.apache.org/licenses/LICENSE-2.0.txt');
+    await expect(content.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/legalcode.en');
+    await expect(content).toContainText('These website terms do not limit rights granted');
   });
 
   test('TC-E2E-03: handles responsive TOC, suppresses TOC when < 2 headings, and omits solo-article Related Guides', async ({
@@ -244,15 +351,15 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/articles/can-i-graduate-with-honors');
     const desktopToc = page.locator('aside[aria-label="On this page"]');
-    const mobileToc = page.locator('details:has-text("On this page")');
+    const mobileToc = page.locator('[data-collapsible-root]:has-text("On this page")');
     await expect(desktopToc).toBeVisible();
     await expect(mobileToc).toBeHidden();
 
-    // Mobile collapsible <details> TOC
+    // Mobile collapsible TOC
     await page.setViewportSize({ width: 375, height: 812 });
     await expect(desktopToc).toBeHidden();
     await expect(mobileToc).toBeVisible();
-    await mobileToc.locator('summary').click();
+    await mobileToc.getByRole('button', { name: /On this page/ }).click();
     await mobileToc.locator('a[href="#latin-honors-cutoffs-and-grade-floors"]').click();
     await expect(page).toHaveURL(/#latin-honors-cutoffs-and-grade-floors$/);
 
@@ -367,9 +474,9 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await page.goto(route);
 
       await expect(page.locator('header')).toHaveCount(1);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(6);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(3);
       await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveCount(0);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] summary')).toHaveText('Explore');
+      await expect(page.locator('header nav[aria-label="Primary navigation"] button').filter({ hasText: 'Explore' })).toHaveCount(1);
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('footer')).toHaveCount(
         route === '/map' || route === '/calendar' ? 0 : 1,
@@ -567,6 +674,12 @@ Test body.
       'true',
     );
     await expect(mapSvg).not.toHaveAttribute('viewBox', '-120 -520 1240 1380');
+
+    // A selected combobox result can be searched for and selected again.
+    await searchInput.fill('CICT');
+    await expect(listbox.locator('[role="option"]').first()).toBeVisible();
+    await listbox.locator('[role="option"]').first().click();
+    await expect(searchInput).toHaveValue('CICT AVR');
 
     await page.locator('button[aria-label="Reset map view"]').click();
     await expect(mapSvg).toHaveAttribute('viewBox', '-120 -520 1240 1380');

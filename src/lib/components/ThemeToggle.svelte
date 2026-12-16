@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { DropdownMenu } from 'bits-ui';
 
   type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -19,8 +19,6 @@
   let isOpen = $state(false);
   let preference = $state<ThemePreference>('system');
   let isDark = $state(false);
-  let triggerEl: HTMLButtonElement | undefined = $state();
-  let menuEl: HTMLDivElement | undefined = $state();
 
   function readPreference(): ThemePreference {
     try {
@@ -58,76 +56,7 @@
       window.localStorage.setItem(KEY, pref);
     } catch {}
     applyTheme(pref);
-    closeMenu(true);
-  }
 
-  function closeMenu(restoreFocus = false) {
-    if (!isOpen) return;
-    isOpen = false;
-    if (restoreFocus) {
-      triggerEl?.focus();
-    }
-  }
-
-  async function openMenu(focusTarget: 'selected' | 'first' | 'last' = 'selected') {
-    isOpen = true;
-    await tick();
-    const buttons = menuEl
-      ? Array.from(menuEl.querySelectorAll<HTMLButtonElement>('[data-theme-option]'))
-      : [];
-    let target = buttons[0];
-    if (focusTarget === 'last') {
-      target = buttons[buttons.length - 1];
-    } else if (focusTarget === 'selected') {
-      target =
-        buttons.find((btn) => btn.getAttribute('data-theme-option') === preference) ?? buttons[0];
-    }
-    target?.focus();
-  }
-
-  function handleTriggerClick() {
-    if (isOpen) {
-      closeMenu(false);
-    } else {
-      void openMenu('selected');
-    }
-  }
-
-  function handleTriggerKeyDown(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      void openMenu('selected');
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      void openMenu('last');
-    }
-  }
-
-  function handleMenuKeyDown(event: KeyboardEvent) {
-    const buttons = menuEl
-      ? Array.from(menuEl.querySelectorAll<HTMLButtonElement>('[data-theme-option]'))
-      : [];
-    const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeMenu(true);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      buttons[(idx + 1 + buttons.length) % buttons.length]?.focus();
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      const prevIdx = idx <= 0 ? buttons.length - 1 : idx - 1;
-      buttons[prevIdx]?.focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      buttons[0]?.focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      buttons[buttons.length - 1]?.focus();
-    } else if (event.key === 'Tab') {
-      closeMenu(false);
-    }
   }
 
   $effect(() => {
@@ -144,34 +73,20 @@
       }
     };
 
-    const onDocumentClick = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (isOpen && target && !menuEl?.contains(target) && !triggerEl?.contains(target)) {
-        closeMenu(false);
-      }
-    };
-
     mediaQuery?.addEventListener('change', onSystemChange);
-    document.addEventListener('click', onDocumentClick);
 
     return () => {
       mediaQuery?.removeEventListener('change', onSystemChange);
-      document.removeEventListener('click', onDocumentClick);
     };
   });
 </script>
 
 <div class={`relative shrink-0 ${className}`}>
-  <button
-    bind:this={triggerEl}
+  <DropdownMenu.Root bind:open={isOpen}>
+  <DropdownMenu.Trigger
     id="theme-toggle-button"
     type="button"
-    aria-haspopup="menu"
-    aria-expanded={isOpen}
-    aria-controls="theme-toggle-menu"
     aria-label="Choose color theme"
-    onclick={handleTriggerClick}
-    onkeydown={handleTriggerKeyDown}
     class="inline-flex min-h-[44px] min-w-[44px] md:min-h-[40px] md:min-w-[40px] md:h-10 md:w-10 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors duration-150"
   >
     <svg
@@ -201,28 +116,22 @@
     >
       <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
     </svg>
-  </button>
+  </DropdownMenu.Trigger>
 
-  <div
-    bind:this={menuEl}
+  <DropdownMenu.Content
     id="theme-toggle-menu"
-    role="menu"
     aria-label="Color theme"
-    tabindex="-1"
-    onkeydown={handleMenuKeyDown}
-    class={`absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg ${
-      isOpen ? '' : 'hidden'
-    }`}
+    align="end"
+    sideOffset={8}
+    class="geary-popover z-50 w-48 rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
   >
+    <DropdownMenu.RadioGroup value={preference}>
     {#each OPTIONS as opt (opt.value)}
       {@const isSelected = preference === opt.value}
-      <button
-        type="button"
-        role="menuitemradio"
+      <DropdownMenu.RadioItem
+        value={opt.value}
         data-theme-option={opt.value}
-        aria-checked={isSelected}
-        tabindex="-1"
-        onclick={() => selectPreference(opt.value)}
+        onSelect={() => selectPreference(opt.value)}
         class={`flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-subtle focus-visible:bg-surface-subtle transition-colors duration-150 ${
           isSelected
             ? 'bg-brand-crimson-wash font-semibold text-brand-crimson'
@@ -287,7 +196,9 @@
         >
           <path d="m4.5 10.5 3.5 3.5 7.5-8" />
         </svg>
-      </button>
+      </DropdownMenu.RadioItem>
     {/each}
-  </div>
+    </DropdownMenu.RadioGroup>
+  </DropdownMenu.Content>
+  </DropdownMenu.Root>
 </div>

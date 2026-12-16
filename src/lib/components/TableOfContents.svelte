@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Collapsible } from 'bits-ui';
   export interface HeadingItem {
     depth: number;
     slug: string;
@@ -41,13 +42,14 @@
 {/if}
 
 {#if shouldRender && mode === 'mobile'}
-  <details class="lg:hidden mb-6 rounded-xl border border-border-subtle bg-surface-card">
-    <summary class="flex min-h-[44px] cursor-pointer items-center justify-between px-4 py-2.5 text-sm font-semibold text-ink-primary list-none">
+  <Collapsible.Root class="lg:hidden mb-6 rounded-xl border border-border-subtle bg-surface-card">
+    <Collapsible.Trigger class="flex w-full min-h-[44px] cursor-pointer items-center justify-between px-4 py-2.5 text-sm font-semibold text-ink-primary">
       <span>On this page</span>
       <span aria-hidden="true" class="text-xs text-ink-secondary">
         {tocItems.length} sections
       </span>
-    </summary>
+    </Collapsible.Trigger>
+    <Collapsible.Content class="geary-disclosure">
     <nav aria-label="Mobile article table of contents" class="border-t border-border-subtle px-4 py-3">
       <ul class="space-y-1">
         {#each tocItems as heading (heading.slug)}
@@ -64,5 +66,6 @@
         {/each}
       </ul>
     </nav>
-  </details>
+    </Collapsible.Content>
+  </Collapsible.Root>
 {/if}
