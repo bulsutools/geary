@@ -99,12 +99,14 @@ export async function loadMapDataset(runtimeEnv?: DbEnv): Promise<MapApiResponse
   }
 
   const parks: CampusPark[] = parkRows.map((row) => ({
+    id: row.id,
     name: row.name,
     svgPath: row.svgPath,
     center: { x: row.centerX, y: row.centerY },
   }));
 
   const gates: CampusGate[] = gateRows.map((row) => ({
+    id: row.id,
     name: row.name,
     x: row.x,
     y: row.y,

@@ -16,6 +16,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://geary.bulsu.tools' }}
   TURSO_DATABASE_URL: file:local.db
@@ -44,9 +47,6 @@ jobs:
 
       - name: Unit tests
         run: bun test tests/unit
-
-      - name: Push schema and seed local SQLite
-        run: bun run db:push && bun run db:seed
 
       - name: Production SSR build
         run: bun run build
@@ -84,5 +84,56 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ github.run_id }}
+          path: playwright-report/
+          retention-days: 7
+
+  security:
+    name: Security (Secrets, Auth, RBAC, DB Hardening)
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      SESSION_SECRET: ci-security-test-secret-0123456789abcdef
+      ADMIN_GITHUB_USERNAMES: ci-admin
+      GITHUB_CLIENT_ID: ci-test-client-id
+      GITHUB_CLIENT_SECRET: ci-test-client-secret
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (Gitleaks)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz | tar -xz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --verbose --redact
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: mkdir -p node_modules && bun install --frozen-lockfile
+
+      - name: Push schema and seed local SQLite
+        run: bun run db:push && bun run db:seed
+
+      - name: Security unit tests
+        run: bun test tests/unit/security.test.ts
+
+      - name: Production SSR build
+        run: bun run build
+
+      - name: Install Playwright browsers & dependencies
+        run: bunx playwright install --with-deps chrome chromium
+
+      - name: Security E2E tests (Auth, RBAC, CSRF, Headers)
+        run: bunx playwright test tests/e2e/security.spec.ts
+
+      - name: Upload Security Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-playwright-report-${{ github.run_id }}
           path: playwright-report/
           retention-days: 7

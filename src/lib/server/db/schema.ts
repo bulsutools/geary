@@ -98,3 +98,19 @@ export const articles = sqliteTable('articles', {
   headingsJson: text('headings_json').notNull(),
   preview: text('preview').notNull(),
 });
+
+export const adminUsers = sqliteTable('admin_users', {
+  githubLogin: text('github_login').primaryKey(),
+  role: text('role').notNull(), // 'admin' | 'editor'
+  createdAt: text('created_at').notNull(),
+});
+
+export const adminAuditLogs = sqliteTable('admin_audit_logs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  actorLogin: text('actor_login').notNull(),
+  action: text('action').notNull(), // 'create' | 'update' | 'delete'
+  entityType: text('entity_type').notNull(), // 'article' | 'calendar_event' | 'calendar_meta' | 'map_building' | 'map_location' | 'map_college' | 'admin_user'
+  entityId: text('entity_id').notNull(),
+  summary: text('summary').notNull(),
+  createdAt: text('created_at').notNull(),
+});

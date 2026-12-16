@@ -379,11 +379,13 @@ geary/
     │   ├── seo.ts                   # Pure JSON-LD builders & canonical origin resolution
     │   ├── server/
     │   │   ├── api.ts               # Shared JSON/CORS/cache response helpers for /api/v1/*
+    │   │   ├── auth.ts              # GitHub OAuth, Web Crypto HMAC sessions & role resolution
     │   │   ├── cache.ts             # Shared CDN Cache-Control header constants
+    │   │   ├── cache-purge.ts       # In-memory ask-index reset + optional Cloudflare zone purge
     │   │   ├── content.ts           # Vite ?raw glob + gray-matter + zod + marked loader + buildSearchIndex()
     │   │   ├── markdown.ts          # Pure Markdown parser + heading slug extractor (unit-testable)
     │   │   ├── db/                  # Drizzle ORM schema + Turso/libSQL client (schema.ts, index.ts)
-    │   │   ├── repositories/        # DB-backed query loaders (articles.ts, calendar.ts, map.ts)
+    │   │   ├── repositories/        # DB-backed query & admin CRUD loaders (articles.ts, calendar.ts, map.ts, admin.ts)
     │   │   └── data/                # Seed source datasets (academic-calendar.ts, campus-map.ts)
     │   └── components/
     │       ├── AcademicCalendar.svelte
@@ -442,6 +444,7 @@ geary/
         │   └── +server.ts           # Edge-cached ask corpus payload (SW-INT-07) for Ask Geary
         ├── corpus.json/
         │   └── +server.ts           # Edge-cached article corpus payload for the MCP Worker (F-07)
+        ├── admin/                   # Protected /admin dashboard (GitHub OAuth, CRUD, audit logs, users)
         ├── api/
         │   ├── ask/
         │   │   └── +server.ts       # Stateless POST /api/ask -> Workers AI cited answers

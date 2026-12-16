@@ -3,7 +3,13 @@
 declare global {
   namespace App {
     // interface Error {}
-    // interface Locals {}
+    interface Locals {
+      adminUser?: {
+        githubLogin: string;
+        role: 'admin' | 'editor';
+        avatarUrl?: string;
+      };
+    }
     // interface PageData {}
     // interface PageState {}
     interface Platform {
@@ -14,6 +20,12 @@ declare global {
         };
         TURSO_DATABASE_URL?: string;
         TURSO_AUTH_TOKEN?: string;
+        GITHUB_CLIENT_ID?: string;
+        GITHUB_CLIENT_SECRET?: string;
+        SESSION_SECRET?: string;
+        ADMIN_GITHUB_USERNAMES?: string;
+        CLOUDFLARE_ZONE_ID?: string;
+        CLOUDFLARE_API_TOKEN?: string;
       };
     }
   }

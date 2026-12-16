@@ -15,6 +15,13 @@
       "when": 1797415230949,
       "tag": "0001_long_blacklash",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797416684439,
+      "tag": "0002_overconfident_excalibur",
+      "breakpoints": true
     }
   ]
 }

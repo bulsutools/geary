@@ -45,12 +45,14 @@ export interface CampusBuilding {
 }
 
 export interface CampusPark {
+  id?: number;
   name: string;
   svgPath: string;
   center: { x: number; y: number };
 }
 
 export interface CampusGate {
+  id?: number;
   name: string;
   x: number;
   y: number;
