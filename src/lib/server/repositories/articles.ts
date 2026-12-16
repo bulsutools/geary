@@ -1,8 +1,9 @@
 import { asc, eq } from 'drizzle-orm';
 import { buildDynamicCategories, type CategoryIcon, type CategoryMeta } from '../../../data/categories';
 import type { SearchIndexItem } from '#lib/search';
+import { normalizeFreshnessMode } from '#lib/freshness';
 import { getDb, type DbEnv } from '#lib/server/db';
-import { articles } from '#lib/server/db/schema';
+import { articles, categorySettings } from '#lib/server/db/schema';
 import { buildSearchIndex, type MarkdownHeading, type ParsedArticle } from '#lib/server/markdown';
 
 function parseJsonArray<T>(raw: string | null): T[] {
@@ -15,7 +16,10 @@ function parseJsonArray<T>(raw: string | null): T[] {
   }
 }
 
-function hydrateArticle(row: typeof articles.$inferSelect): ParsedArticle {
+function hydrateArticle(
+  row: typeof articles.$inferSelect,
+  categoryDefaults?: Map<string, ReturnType<typeof normalizeFreshnessMode>>,
+): ParsedArticle {
   const sources = row.sourcesJson
     ? parseJsonArray<{ label: string; url?: string }>(row.sourcesJson)
     : undefined;
@@ -33,16 +37,30 @@ function hydrateArticle(row: typeof articles.$inferSelect): ParsedArticle {
       ...(sources && sources.length > 0 ? { sources } : {}),
     },
     body: row.body,
+    freshnessMode: normalizeFreshnessMode(row.freshnessMode),
+    ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
+    categoryDefaultFreshnessMode: categoryDefaults?.get(row.category) ?? 'auto',
     html: row.html,
     headings: parseJsonArray<MarkdownHeading>(row.headingsJson),
     preview: row.preview,
   };
 }
 
+export async function loadCategoryFreshnessDefaults(
+  runtimeEnv?: DbEnv,
+): Promise<Map<string, ReturnType<typeof normalizeFreshnessMode>>> {
+  const db = await getDb(runtimeEnv);
+  const rows = await db.select().from(categorySettings);
+  return new Map(rows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]));
+}
+
 export async function loadAllArticles(runtimeEnv?: DbEnv): Promise<ParsedArticle[]> {
   const db = await getDb(runtimeEnv);
-  const rows = await db.select().from(articles).orderBy(asc(articles.title));
-  return rows.map(hydrateArticle);
+  const [rows, categoryDefaults] = await Promise.all([
+    db.select().from(articles).orderBy(asc(articles.title)),
+    loadCategoryFreshnessDefaults(runtimeEnv),
+  ]);
+  return rows.map((row) => hydrateArticle(row, categoryDefaults));
 }
 
 export async function loadArticleBySlug(
@@ -51,7 +69,9 @@ export async function loadArticleBySlug(
 ): Promise<ParsedArticle | undefined> {
   const db = await getDb(runtimeEnv);
   const [row] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
-  return row ? hydrateArticle(row) : undefined;
+  if (!row) return undefined;
+  const categoryDefaults = await loadCategoryFreshnessDefaults(runtimeEnv);
+  return hydrateArticle(row, categoryDefaults);
 }
 
 export async function loadSearchIndex(runtimeEnv?: DbEnv): Promise<SearchIndexItem[]> {

@@ -93,15 +93,26 @@ export const articles = sqliteTable('articles', {
   source: text('source'),
   sourceUrl: text('source_url'),
   sourcesJson: text('sources_json'),
+  freshnessMode: text('freshness_mode'),
+  verifiedBy: text('verified_by'),
   body: text('body').notNull(),
   html: text('html').notNull(),
   headingsJson: text('headings_json').notNull(),
   preview: text('preview').notNull(),
 });
 
+export const categorySettings = sqliteTable('category_settings', {
+  slug: text('slug').primaryKey(),
+  defaultFreshnessMode: text('default_freshness_mode').notNull().default('auto'),
+  updatedAt: text('updated_at').notNull(),
+});
+
 export const adminUsers = sqliteTable('admin_users', {
   githubLogin: text('github_login').primaryKey(),
   role: text('role').notNull(), // 'admin'
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  position: text('position'),
   createdAt: text('created_at').notNull(),
 });
 
@@ -109,6 +120,9 @@ export const editorUsers = sqliteTable('editor_users', {
   id: text('id').primaryKey(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  position: text('position'),
   invitedBy: text('invited_by').notNull(),
   createdAt: text('created_at').notNull(),
 });

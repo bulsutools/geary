@@ -8,13 +8,20 @@
 
   export type NavSection = 'home' | 'articles' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths';
 
+  export interface HeaderAdminUser {
+    githubLogin: string;
+    role: 'admin' | 'editor';
+    avatarUrl?: string;
+  }
+
   interface Props {
     activeCategory?: CategorySlug;
     activeNav?: NavSection;
     headerSearchShortcut?: boolean;
+    adminUser?: HeaderAdminUser | null;
   }
 
-  const { activeCategory, activeNav, headerSearchShortcut = true }: Props = $props();
+  const { activeCategory, activeNav, headerSearchShortcut = true, adminUser = null }: Props = $props();
 
   const EXPLORE_LINKS = [
     { label: 'Articles', href: '/articles', key: 'articles' as const },
@@ -96,6 +103,61 @@
     <div class="flex flex-1 md:flex-initial items-center justify-end gap-2 min-w-0">
       <ThemeToggle class="order-2 md:order-1" />
 
+      {#if adminUser}
+        <Popover.Root>
+          <Popover.Trigger
+            aria-label="Account menu"
+            class="order-3 md:order-3 group flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-2.5 text-xs font-medium text-ink-primary hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          >
+            {#if adminUser.avatarUrl}
+              <img src={adminUser.avatarUrl} alt="" class="h-5 w-5 rounded-full object-cover" />
+            {/if}
+            <span class="hidden max-w-28 truncate sm:inline">
+              {adminUser.role === 'admin' ? `@${adminUser.githubLogin}` : adminUser.githubLogin}
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5 text-ink-muted motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
+              <path d="m5 7.5 5 5 5-5" />
+            </svg>
+          </Popover.Trigger>
+          <Popover.Content
+            align="end"
+            sideOffset={8}
+            class="geary-popover z-50 w-52 origin-top-right rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg"
+          >
+            <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-2.5 py-2">
+              <p class="min-w-0 truncate text-sm font-semibold text-ink-primary">
+                {adminUser.role === 'admin' ? `@${adminUser.githubLogin}` : adminUser.githubLogin}
+              </p>
+              <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                {adminUser.role}
+              </span>
+            </div>
+            <div class="mt-1.5 space-y-1">
+              <a
+                href="/admin"
+                class="flex w-full items-center rounded-lg px-2.5 py-2 text-sm font-medium text-ink-primary hover:bg-surface-subtle hover:text-brand-crimson"
+              >
+                Admin Dashboard
+              </a>
+              <a
+                href="/admin/account"
+                class="flex w-full items-center rounded-lg px-2.5 py-2 text-sm font-medium text-ink-primary hover:bg-surface-subtle hover:text-brand-crimson"
+              >
+                Account Settings
+              </a>
+              <form method="POST" action="/admin/logout">
+                <button
+                  type="submit"
+                  class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
+                >
+                  Sign out
+                </button>
+              </form>
+            </div>
+          </Popover.Content>
+        </Popover.Root>
+      {/if}
+
       <div
         class={isHome
           ? 'hidden md:block md:order-2 md:w-48 lg:w-60'
@@ -107,7 +169,7 @@
       <Popover.Trigger
         id="mobile-menu-toggle"
         aria-label="Toggle site navigation"
-        class="order-3 inline-flex md:hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors duration-150"
+        class="order-4 inline-flex md:hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors duration-150"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />

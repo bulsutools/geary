@@ -34,6 +34,43 @@ async function signSessionCookie(
 }
 
 test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
+  test('an admin can preview, publish, and remove article verification', async ({ page, request, baseURL }) => {
+    const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+    await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+    const title = `Verification Test ${Date.now()}`;
+    const created = await request.post('/admin/articles/new', {
+      headers: { Accept: 'text/html', Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` },
+      form: { title, category: 'academics', body: 'A verification test.' },
+      maxRedirects: 0,
+    });
+    expect(created.status(), `URL: ${created.url()} body: ${(await created.text()).slice(0, 1200)}`).toBe(303);
+    const location = created.headers().location;
+    expect(location).toBeTruthy();
+    const slug = location.split('/').pop()!.split('?')[0];
+    try {
+      await page.goto(`/admin/articles/${slug}`);
+      const toggle = page.getByRole('checkbox', { name: 'Show your verification on the article' });
+      await expect(toggle).not.toBeChecked();
+      const preview = page.getByText(/^Verified by /);
+      await expect(preview).toBeVisible();
+      const verifierText = await preview.innerText();
+      await toggle.check();
+      await expect(page.getByRole('button', { name: 'Confirm updated' })).toBeDisabled();
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+      await page.goto(`/articles/${slug}`);
+      await expect(page.getByText(verifierText, { exact: true })).toBeVisible();
+      await page.goto(`/admin/articles/${slug}`);
+      await toggle.uncheck();
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+      await page.goto(`/articles/${slug}`);
+      await expect(page.getByText(verifierText, { exact: true })).toHaveCount(0);
+    } finally {
+      await request.post('/admin/articles?/delete', { headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` }, form: { slug } });
+    }
+  });
+
   test('redirects all unauthenticated GET and POST requests on /admin/* to /admin/login', async ({
     request,
     baseURL,
@@ -186,7 +223,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       exp: Date.now() + 60_000,
     });
     const editorEmail = `pw-editor-${Date.now()}@bulsu.edu.ph`;
-    const editorPassword = 'secure-editor-password-123';
+    const editorPassword = 'Secure-Editor-Password-123!';
 
     // Admin generates a one-time invite link
     const inviteRes = await request.post('/admin/users?/inviteEditor', {
@@ -318,5 +355,29 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     expect(adminRes.headers()['x-frame-options']).toBe('DENY');
     expect(adminRes.headers()['content-security-policy']).toContain("form-action 'self' https://github.com");
     expect(adminRes.headers()['cache-control']).toBe('no-store');
+  });
+
+  test('shows account menu on public pages only when authenticated and prevents CDN caching', async ({
+    request,
+  }) => {
+    const anonRes = await request.get('/');
+    expect(anonRes.status()).toBe(200);
+    expect(anonRes.headers()['cache-control']).toContain('s-maxage=');
+    const anonHtml = await anonRes.text();
+    expect(anonHtml).not.toContain('aria-label="Account menu"');
+
+    const adminCookie = await signSessionCookie({
+      githubLogin: ADMIN_LOGIN,
+      role: 'admin',
+      exp: Date.now() + 60_000,
+    });
+    const authRes = await request.get('/', {
+      headers: { Cookie: `${SESSION_COOKIE}=${adminCookie}` },
+    });
+    expect(authRes.status()).toBe(200);
+    expect(authRes.headers()['cache-control']).toBe('private, no-store');
+    const authHtml = await authRes.text();
+    expect(authHtml).toContain('aria-label="Account menu"');
+    expect(authHtml).toContain(`@${ADMIN_LOGIN}`);
   });
 });

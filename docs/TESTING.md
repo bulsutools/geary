@@ -37,6 +37,12 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 
 ## 3. Test suites and test case specifications (`TC-*`)
 
+#### Article verifier identity and visibility
+
+- Verify an authenticated account can enable or remove the public `Verified by` chip and preview it before saving.
+- Verify ordinary article edits preserve verification, the name comes from the authenticated profile (or an admin GitHub username), and editor email addresses are not used as fallback names.
+- Verify the database migration leaves existing articles unverified and verification changes are audited and invalidate public caches.
+
 ### 3.1 Layer 1: Typecheck, schema, and SSR build gate
 
 #### `TC-BLD-01`: TypeScript and Svelte component typecheck
@@ -285,7 +291,6 @@ Tests run in five stages:
 | `bun run build` | `vite build` | `TC-BLD-03` (SvelteKit + `@sveltejs/adapter-vercel` SSR build) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build:cloudflare` | `vite build` | SvelteKit + `@sveltejs/adapter-cloudflare` SSR build (`DEPLOY_TARGET=cloudflare`) | CI (`.github/workflows/ci.yml`) |
 | `bun run test:e2e` | `playwright test` | `TC-BLD-03`, `TC-BLD-04`, `TC-E2E-01` to `TC-E2E-10`, `TC-A11Y-01` to `TC-A11Y-03`, `TC-SEC-01`, and `tests/e2e/security.spec.ts` | CI (`.github/workflows/ci.yml`) and local before merging UI/route/auth PRs |
-| `bun run freshness` | `scripts/content-freshness.ts` | Report-only content audit: source URL status, `updatedDate` age, expiry-prone claim flags (#3) | Local and weekly via `content-freshness.yml` |
 | `bun audit` | `bun audit` | `TC-SEC-02` (dependency vulnerability check) | Local before merging dependency changes or releases |
 
 `.github/workflows/ci.yml` runs `verify`, `e2e`, and `security` automatically on every pull request. Contributors changing layouts, styles, interactive components, routes, or content schemas should also run `bun run test:e2e` locally before requesting review.
@@ -299,5 +304,4 @@ Following organization standards from `bulsutools/room-tba`, automated checks ru
 | `.github/workflows/ci.yml` | `pull_request`, `push: [main]` | Runs `verify` (`bun run lint`, `bun run check`, `bunx drizzle-kit check`, `db:push && db:seed`, `bun test tests/unit`, `bun run build`, `bun run build:cloudflare`), `e2e` (`tests/e2e/smoke.spec.ts`), and `security` (`gitleaks`, `tests/unit/security.test.ts`, `tests/e2e/security.spec.ts`). |
 | `.github/workflows/dependency-review.yml` | `pull_request` | Audits `bun.lock` via `bun audit --audit-level=high` (blocks high/critical CVEs). |
 | `.github/workflows/codeql.yml` | `pull_request`, `push: [main]`, weekly cron | Static application security testing (SAST) for `javascript-typescript`. |
-| `.github/workflows/content-freshness.yml` | weekly cron, `workflow_dispatch` | Runs `bun run freshness` and upserts a single rolling "Content freshness report" issue; report-only, no article edits. |
 

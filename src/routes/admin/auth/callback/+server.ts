@@ -65,7 +65,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform, request, get
   );
 
   cookies.set(ADMIN_SESSION_COOKIE, sessionToken, {
-    path: '/admin',
+    path: '/',
     httpOnly: true,
     sameSite: 'lax',
     secure: url.protocol === 'https:',

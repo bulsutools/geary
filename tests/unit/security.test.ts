@@ -117,22 +117,25 @@ describe('Security: auth, session integrity, RBAC, and DB input hardening', () =
   });
 
   test('hashes editor passwords with PBKDF2 and enforces single-use invite provisioning', async () => {
-    const hash = await hashPassword('correct-horse-battery-staple');
+    const strongPass = 'Correct-Horse-Battery-1!';
+    const hash = await hashPassword(strongPass);
     expect(hash.startsWith('pbkdf2_sha256$100000$')).toBe(true);
-    expect(await verifyPassword('correct-horse-battery-staple', hash)).toBe(true);
-    expect(await verifyPassword('wrong-password-1234', hash)).toBe(false);
+    expect(await verifyPassword(strongPass, hash)).toBe(true);
+    expect(await verifyPassword('Wrong-Password-1!', hash)).toBe(false);
 
     const invite = await createEditorInvite('Editor.Test@bulsu.edu.ph', 'backup-admin', TEST_ENV);
     expect(invite.email).toBe('editor.test@bulsu.edu.ph');
     expect(await getValidEditorInvite(invite.rawToken, TEST_ENV)).not.toBeNull();
 
-    // Short password rejected
+    // Weak passwords (short or missing uppercase/digit/special) rejected
     await expect(acceptEditorInvite(invite.rawToken, 'short', TEST_ENV)).rejects.toThrow();
+    await expect(acceptEditorInvite(invite.rawToken, 'alllowercase123!', TEST_ENV)).rejects.toThrow();
+    await expect(acceptEditorInvite(invite.rawToken, 'NoSpecialChar123', TEST_ENV)).rejects.toThrow();
 
-    // Accept invite once
+    // Accept invite once with compliant password
     const accepted = await acceptEditorInvite(
       invite.rawToken,
-      'strong-editor-password-123',
+      'Strong-Editor-Pass-123!',
       TEST_ENV,
     );
     expect(accepted.email).toBe('editor.test@bulsu.edu.ph');
@@ -140,13 +143,13 @@ describe('Security: auth, session integrity, RBAC, and DB input hardening', () =
     // Token cannot be reused
     expect(await getValidEditorInvite(invite.rawToken, TEST_ENV)).toBeNull();
     await expect(
-      acceptEditorInvite(invite.rawToken, 'another-strong-password', TEST_ENV),
+      acceptEditorInvite(invite.rawToken, 'Another-Strong-Pass-1!', TEST_ENV),
     ).rejects.toThrow();
 
     // Editor authenticates with email + password and fails with wrong password
-    expect(await authenticateEditor('editor.test@bulsu.edu.ph', 'wrong-pass-123', TEST_ENV)).toBeNull();
+    expect(await authenticateEditor('editor.test@bulsu.edu.ph', 'Wrong-Pass-123!', TEST_ENV)).toBeNull();
     expect(
-      await authenticateEditor('EDITOR.TEST@bulsu.edu.ph', 'strong-editor-password-123', TEST_ENV),
+      await authenticateEditor('EDITOR.TEST@bulsu.edu.ph', 'Strong-Editor-Pass-123!', TEST_ENV),
     ).toEqual({ email: 'editor.test@bulsu.edu.ph' });
     expect(await resolveEditorUser('editor.test@bulsu.edu.ph', TEST_ENV)).toBe('editor');
 
@@ -155,6 +158,17 @@ describe('Security: auth, session integrity, RBAC, and DB input hardening', () =
     expect(editors.length).toBe(1);
     await deleteEditorUser(editors[0].id, 'backup-admin', TEST_ENV);
     expect(await resolveEditorUser('editor.test@bulsu.edu.ph', TEST_ENV)).toBeNull();
+
+    // Content-only overview for editors excludes user/invite audit logs
+    const editorOverview = await getAdminOverview(TEST_ENV, { contentOnly: true });
+    expect(
+      editorOverview.logs.some(
+        (l) =>
+          l.entityType === 'admin_user' ||
+          l.entityType === 'editor_user' ||
+          l.entityType === 'editor_invite',
+      ),
+    ).toBe(false);
   });
 
   test('rejects path traversal slugs and non-HTTP URL schemes in articles and calendar metadata', async () => {

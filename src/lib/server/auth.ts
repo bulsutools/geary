@@ -89,15 +89,28 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Validate editor password length per OWASP ASVS 5.0 L1. */
+/** Return a validation error if password fails length or character-class rules, else null. */
+export function getPasswordStrengthError(password: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+    return `Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`;
+  }
+  if (!/[A-Z]/.test(password)) return 'Password must include an uppercase letter.';
+  if (!/[a-z]/.test(password)) return 'Password must include a lowercase letter.';
+  if (!/\d/.test(password)) return 'Password must include a number.';
+  if (!/[^A-Za-z0-9]/.test(password)) return 'Password must include a special character.';
+  return null;
+}
+
+/** Validate editor password strength per Geary policy. */
 export function isValidEditorPassword(password: string): boolean {
-  return password.length >= MIN_PASSWORD_LENGTH && password.length <= MAX_PASSWORD_LENGTH;
+  return getPasswordStrengthError(password) === null;
 }
 
 /** Hash an editor password with PBKDF2-SHA256 (Web Crypto, Workers-compatible). */
 export async function hashPassword(password: string): Promise<string> {
-  if (!isValidEditorPassword(password)) {
-    throw new Error(`Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`);
+  const strengthError = getPasswordStrengthError(password);
+  if (strengthError) {
+    throw new Error(strengthError);
   }
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const keyMaterial = await crypto.subtle.importKey(

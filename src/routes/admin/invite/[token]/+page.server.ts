@@ -3,8 +3,8 @@ import type { Actions, PageServerLoad } from './$types';
 import {
   ADMIN_SESSION_COOKIE,
   createSessionToken,
+  getPasswordStrengthError,
   isValidSessionSecret,
-  MIN_PASSWORD_LENGTH,
   resolveAuthEnv,
 } from '#lib/server/auth';
 import { checkRateLimit, resolveClientIp } from '#lib/server/rate-limit';
@@ -38,8 +38,9 @@ export const actions: Actions = {
     const password = String(form.get('password') ?? '');
     const confirmPassword = String(form.get('confirmPassword') ?? '');
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      return fail(400, { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
+    const strengthError = getPasswordStrengthError(password);
+    if (strengthError) {
+      return fail(400, { error: strengthError });
     }
     if (password !== confirmPassword) {
       return fail(400, { error: 'Passwords do not match.' });
@@ -61,7 +62,7 @@ export const actions: Actions = {
     );
 
     cookies.set(ADMIN_SESSION_COOKIE, sessionToken, {
-      path: '/admin',
+      path: '/',
       httpOnly: true,
       sameSite: 'lax',
       secure: url.protocol === 'https:',

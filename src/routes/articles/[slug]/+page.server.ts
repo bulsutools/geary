@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate, resolveArticleSources } from '#lib/articles';
+import { getArticleFreshness } from '#lib/freshness';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { loadArticleBySlug, loadDynamicCategoryBySlug } from '#lib/server/repositories/articles';
@@ -48,6 +49,14 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     preview: article.preview,
     modifiedTime: article.data.updatedDate.toISOString(),
     formattedDate: formatArticleDate(article.data.updatedDate),
+    verifiedBy: article.verifiedBy ?? null,
+    freshness: getArticleFreshness({
+      updatedDate: article.data.updatedDate,
+      category: article.data.category,
+      body: article.body,
+      freshnessMode: article.freshnessMode,
+      categoryDefaultFreshnessMode: article.categoryDefaultFreshnessMode,
+    }),
     articleUrl,
     categoryMeta,
     headings: article.headings,

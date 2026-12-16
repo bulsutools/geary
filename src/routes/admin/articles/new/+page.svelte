@@ -8,5 +8,6 @@
 <AdminArticleEditor
   mode="create"
   categories={data.categories}
+  verifierName={data.verifierName}
   errorMessage={form?.error ?? null}
 />

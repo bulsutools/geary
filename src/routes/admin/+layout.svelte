@@ -39,7 +39,11 @@
 </script>
 
 <SeoHead
-  title={pathname === '/admin/login' ? 'Geary Login' : 'Admin - Geary'}
+  title={pathname === '/admin/login'
+    ? 'Geary Login'
+    : pathname.startsWith('/admin/invite/')
+      ? 'Geary Invite'
+      : 'Admin - Geary'}
   description="Geary content management dashboard."
   canonicalUrl={new URL(pathname, data.siteOrigin).href}
   ogImageUrl={new URL('/og-image.png', data.siteOrigin).href}
@@ -112,14 +116,22 @@
                 {data.adminUser.role}
               </span>
             </div>
-            <form method="POST" action="/admin/logout" class="mt-1.5">
-              <button
-                type="submit"
-                class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
+            <div class="mt-1.5 space-y-1">
+              <a
+                href="/admin/account"
+                class="flex w-full items-center rounded-lg px-2.5 py-2 text-sm font-medium text-ink-primary hover:bg-surface-subtle hover:text-brand-crimson"
               >
-                Sign out
-              </button>
-            </form>
+                Account Settings
+              </a>
+              <form method="POST" action="/admin/logout">
+                <button
+                  type="submit"
+                  class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
+                >
+                  Sign out
+                </button>
+              </form>
+            </div>
           </Popover.Content>
         </Popover.Root>
       </div>

@@ -14,8 +14,10 @@ import {
   deleteAdminUser,
   deleteArticle,
   deleteCalendarEvent,
+  getAccountProfile,
   getAdminOverview,
   listAdminUsers,
+  updateAccountProfile,
   upsertAdminUser,
   upsertArticle,
   upsertCalendarEvent,
@@ -116,5 +118,23 @@ describe('Admin auth, roles, and CRUD repositories', () => {
     const afterDelete = await getAdminOverview(TEST_ENV);
     expect(afterDelete.counts.articles).toBe(0);
     expect(afterDelete.counts.events).toBe(0);
+  });
+
+  test('reads and updates account profile fields for admin users', async () => {
+    const initial = await getAccountProfile({ githubLogin: 'alice', role: 'admin' }, TEST_ENV);
+    expect(initial).toEqual({ firstName: '', lastName: '', position: '' });
+
+    await updateAccountProfile(
+      { githubLogin: 'alice', role: 'admin' },
+      { firstName: 'Darl', lastName: 'Floresca', position: 'Lead Developer' },
+      TEST_ENV,
+    );
+
+    const updated = await getAccountProfile({ githubLogin: 'alice', role: 'admin' }, TEST_ENV);
+    expect(updated).toEqual({
+      firstName: 'Darl',
+      lastName: 'Floresca',
+      position: 'Lead Developer',
+    });
   });
 });

@@ -4,15 +4,15 @@ Planned and shipped work for Geary. Unshipped items are ideas whose scope, order
 
 ## Remaining
 
-### Content freshness report
-
-Integrate a content freshness report directly into Geary. Make it visible to readers so they can see how current the information is and understand where it may need attention. Decide what the report measures and how it communicates freshness during planning.
-
 ### Official verification
 
 Explore a way for people from BulSU, reputable figures, or student councils to verify information in articles, academic calendar events, and campus map locations. Show verification in a way that helps readers understand who verified information and what was reviewed. Decide the verification process and how it stays current during planning.
 
 ## Shipped
+
+### Content freshness indicator (shipped)
+
+Dynamic freshness indicator on `/articles/[slug]` (`Current`, `Check soon`, `Needs update` based on `updatedDate`, category, and fee/deadline claims) plus `/admin/articles` freshness filtering and one-click `Verify` action (`src/lib/freshness.ts`).
 
 ### Geary API (shipped)
 

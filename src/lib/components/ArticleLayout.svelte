@@ -3,10 +3,13 @@
   import TableOfContents, { type HeadingItem } from './TableOfContents.svelte';
   import type { CategoryMeta } from '../../data/categories';
   import type { ArticleSource } from '#lib/articles';
+  import type { ArticleFreshness } from '#lib/freshness';
 
   interface Props {
     title: string;
     formattedDate: string;
+    freshness?: ArticleFreshness;
+    verifiedBy?: string | null;
     articleUrl: string;
     categoryMeta: CategoryMeta;
     headings: HeadingItem[];
@@ -17,6 +20,8 @@
   const {
     title,
     formattedDate,
+    freshness,
+    verifiedBy,
     articleUrl,
     categoryMeta,
     headings,
@@ -208,9 +213,32 @@
     </h1>
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-      <p class="text-xs font-medium text-ink-secondary">
-        Last Updated: {formattedDate}
-      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="text-xs font-medium text-ink-secondary">
+          Last Updated: {formattedDate}
+        </p>
+        {#if freshness}
+          {#if freshness.status === 'current'}
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-800 [.dark_&]:text-emerald-300">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="M11 20A7 7 0 0 1 4 13C4 5 14 3 21 3c0 7-2 17-10 17Z" /><path d="M4 21c3-5 7-8 12-11" /></svg>
+              {freshness.score}% fresh
+            </span>
+          {:else if freshness.status === 'aging'}
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 [.dark_&]:text-amber-300">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="M11 20A7 7 0 0 1 4 13C4 5 14 3 21 3c0 7-2 17-10 17Z" /><path d="M4 21c3-5 7-8 12-11" /></svg>
+              {freshness.score}% fresh · Details may have changed
+            </span>
+          {:else}
+            <span class="inline-flex items-center gap-1 rounded-full bg-brand-crimson-wash px-2 py-0.5 text-[11px] font-medium text-brand-crimson">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="M11 20A7 7 0 0 1 4 13C4 5 14 3 21 3c0 7-2 17-10 17Z" /><path d="M4 21c3-5 7-8 12-11" /></svg>
+              {freshness.score}% fresh
+            </span>
+          {/if}
+        {/if}
+        {#if verifiedBy}
+          <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-crimson-wash px-2 py-0.5 text-[11px] font-medium text-brand-crimson [overflow-wrap:anywhere]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="m5 12 4 4L19 6" /></svg>Verified by {verifiedBy}</span>
+        {/if}
+      </div>
 
       <div
         role="group"
@@ -262,6 +290,13 @@
         </button>
       </div>
     </div>
+
+    {#if freshness?.status === 'stale'}
+      <p role="note" class="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-ink-primary">
+        Last updated {formattedDate}. Fees, deadlines, or requirements may have changed—confirm directly with the concerned BulSU office or
+        <a href="/contribute" class="font-medium text-brand-crimson hover:underline">suggest an update</a>.
+      </p>
+    {/if}
   </div>
 
   <div

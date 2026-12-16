@@ -27,10 +27,12 @@
   </div>
 
   <section class="mt-8 flex min-h-0 flex-1 flex-col">
-    <h2 class="shrink-0 font-heading text-lg font-semibold text-ink-primary">Recent Audit Log</h2>
+    <h2 class="shrink-0 font-heading text-lg font-semibold text-ink-primary">
+      {data.isAdmin ? 'Recent Audit Log' : 'Recent Content Changes'}
+    </h2>
     {#if data.logs.length === 0}
       <p class="mt-3 rounded-xl border border-border-subtle bg-surface-card p-5 text-sm text-ink-secondary">
-        No admin edits recorded yet.
+        {data.isAdmin ? 'No admin edits recorded yet.' : 'No content modifications recorded yet.'}
       </p>
     {:else}
       <div class="mt-3 min-h-0 flex-1 overflow-auto rounded-xl border border-border-subtle bg-surface-card [scrollbar-width:thin]">
@@ -50,7 +52,7 @@
                 {log.createdAt.slice(0, 16).replace('T', ' ')}
               </td>
               <td class="whitespace-nowrap px-4 py-2.5 font-medium text-ink-primary">
-                @{log.actorLogin}
+                {log.actorLogin.includes('@') ? log.actorLogin : `@${log.actorLogin}`}
               </td>
               <td class="whitespace-nowrap px-4 py-2.5 text-xs uppercase text-brand-crimson">
                 {log.action}
