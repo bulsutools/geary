@@ -199,6 +199,35 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await expect(page.locator('header [role="listbox"]')).toHaveCount(0);
   });
 
+  test('search result selection opens the selected article', async ({ page, browser, baseURL }) => {
+    await page.goto('/');
+    const input = page.locator('main input[role="combobox"]');
+    await input.fill('Latin Honors');
+    const result = page.locator('main [role="option"]').first();
+    await expect(result).toContainText('Can I Graduate With Honors?');
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+
+    await page.goto('/');
+    await input.fill('Latin Honors');
+    await expect(result).toBeVisible();
+    await result.click();
+    await expect(page).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+
+    const mobile = await browser.newContext({ baseURL, viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    try {
+      const mobilePage = await mobile.newPage();
+      await mobilePage.goto('/');
+      await mobilePage.locator('main input[role="combobox"]').fill('Latin Honors');
+      const mobileResult = mobilePage.locator('main [role="option"]').first();
+      await expect(mobileResult).toContainText('Can I Graduate With Honors?');
+      await mobileResult.tap();
+      await expect(mobilePage).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+    } finally {
+      await mobile.close();
+    }
+  });
+
   test('TC-E2E-02: displays 5-category pills on zero matches and safe fallback on search-index fetch failure', async ({
     page,
   }) => {
