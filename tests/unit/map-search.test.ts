@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CAMPUS_BUILDINGS } from '../../src/data/campus-map';
+import { CAMPUS_BUILDINGS } from '../../src/lib/server/data/campus-map';
 import {
   clampViewBox,
   computePanViewBox,

@@ -1,0 +1,90 @@
+/// <reference types="bun" />
+import { describe, expect, test } from 'bun:test';
+import { GET as getCalendar, OPTIONS as optionsCalendar } from '../../src/routes/api/v1/calendar/+server';
+import { GET as getMap, OPTIONS as optionsMap } from '../../src/routes/api/v1/map/+server';
+import { GET as getBuilding, OPTIONS as optionsBuilding } from '../../src/routes/api/v1/map/buildings/[id]/+server';
+import type { CalendarApiResponse } from '../../src/lib/calendar-types';
+import type { CampusBuilding, MapApiResponse } from '../../src/lib/map-types';
+
+function makeEvent<T extends { url: URL }>(url: string): T {
+  return { url: new URL(url, 'https://geary.bulsu.tools'), params: {} } as unknown as T;
+}
+
+function makeBuildingEvent(id: string) {
+  return {
+    url: new URL(`https://geary.bulsu.tools/api/v1/map/buildings/${id}`),
+    params: { id },
+  } as unknown as Parameters<typeof getBuilding>[0];
+}
+
+describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
+  test('GET /api/v1/calendar returns full dataset with CORS and cache headers', async () => {
+    const res = await getCalendar(makeEvent('/api/v1/calendar'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(res.headers.get('cache-control')).toContain('s-maxage=3600');
+
+    const body = (await res.json()) as CalendarApiResponse;
+    expect(body.meta.academicYear).toBe('AY 2026–2027');
+    expect(body.categories.length).toBeGreaterThan(0);
+    expect(body.events.length).toBeGreaterThan(150);
+  });
+
+  test('GET /api/v1/calendar filters by category, month, and q, and rejects invalid params', async () => {
+    const filtered = await getCalendar(makeEvent('/api/v1/calendar?category=holiday&month=2026-12'));
+    expect(filtered.status).toBe(200);
+    const filteredBody = (await filtered.json()) as CalendarApiResponse;
+    expect(filteredBody.events.length).toBeGreaterThan(0);
+    expect(filteredBody.events.every((e) => e.category === 'holiday' && e.month === '2026-12')).toBe(true);
+
+    const badCat = await getCalendar(makeEvent('/api/v1/calendar?category=bogus'));
+    expect(badCat.status).toBe(400);
+    expect(badCat.headers.get('cache-control')).toBe('no-store');
+
+    const badMonth = await getCalendar(makeEvent('/api/v1/calendar?month=2026-99'));
+    expect(badMonth.status).toBe(400);
+  });
+
+  test('GET /api/v1/map returns full map dataset and supports q, category, and building filters', async () => {
+    const res = await getMap(makeEvent('/api/v1/map'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(res.headers.get('cache-control')).toContain('s-maxage=3600');
+
+    const body = (await res.json()) as MapApiResponse;
+    expect(body.buildings.length).toBeGreaterThan(10);
+    expect(body.parks.length).toBeGreaterThan(0);
+    expect(body.gates.length).toBeGreaterThan(0);
+
+    const searchRes = await getMap(makeEvent('/api/v1/map?q=CICT'));
+    expect(searchRes.status).toBe(200);
+    const searchBody = (await searchRes.json()) as MapApiResponse;
+    expect(searchBody.buildings.some((b) => b.id === 'pimentel-hall')).toBe(true);
+
+    const badCat = await getMap(makeEvent('/api/v1/map?category=invalid'));
+    expect(badCat.status).toBe(400);
+  });
+
+  test('GET /api/v1/map/buildings/[id] returns building or 404', async () => {
+    const found = await getBuilding(makeBuildingEvent('pimentel-hall'));
+    expect(found.status).toBe(200);
+    const foundBody = (await found.json()) as { building: CampusBuilding };
+    expect(foundBody.building.id).toBe('pimentel-hall');
+
+    const missing = await getBuilding(makeBuildingEvent('does-not-exist'));
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('cache-control')).toBe('no-store');
+  });
+
+  test('OPTIONS preflight returns 204 with CORS headers', async () => {
+    const responses = await Promise.all([
+      optionsCalendar({} as Parameters<typeof optionsCalendar>[0]),
+      optionsMap({} as Parameters<typeof optionsMap>[0]),
+      optionsBuilding({} as Parameters<typeof optionsBuilding>[0]),
+    ]);
+    for (const res of responses) {
+      expect(res.status).toBe(204);
+      expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    }
+  });
+});

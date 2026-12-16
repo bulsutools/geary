@@ -17,4 +17,4 @@
 />
 
 <h1 class="sr-only">Main Campus</h1>
-<CampusMap />
+<CampusMap map={data.map} />

@@ -491,7 +491,10 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
         const input = page.locator('main input[role="combobox"]');
         await expect(input).toHaveAttribute('data-search-ready', 'true');
         await input.fill('Honors');
-        await expect(page.locator('main [role="listbox"]')).toBeVisible();
+        const listbox = page.locator('main [role="listbox"]');
+        await expect(listbox).toBeVisible();
+        // Wait for the SearchBar fade-in transition to settle before Axe samples contrast.
+        await expect(listbox.locator('..')).toHaveCSS('opacity', '1');
       }
 
       const results = await new AxeBuilder({ page })

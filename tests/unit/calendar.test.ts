@@ -4,7 +4,7 @@ import {
   ACADEMIC_CALENDAR_EVENTS,
   CALENDAR_CATEGORIES,
   CALENDAR_CATEGORY_MAP,
-} from '../../src/data/academic-calendar';
+} from '../../src/lib/server/data/academic-calendar';
 import {
   buildMonthGrid,
   countMatchingEventsByMonth,

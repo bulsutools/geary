@@ -2,7 +2,7 @@ import {
   CALENDAR_CATEGORY_MAP,
   type CalendarCategory,
   type CalendarEvent,
-} from '../data/academic-calendar';
+} from '#lib/calendar-types';
 
 export interface CalendarMonthGroup {
   month: string;

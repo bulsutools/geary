@@ -7,12 +7,11 @@
   import { Combobox, Popover, Toggle } from 'bits-ui';
   import { flip } from 'svelte/animate';
   import {
-    ACADEMIC_CALENDAR_EVENTS,
     CALENDAR_CATEGORIES,
     CALENDAR_CATEGORY_MAP,
     type CalendarCategory,
     type CalendarEvent,
-  } from '../../data/academic-calendar';
+  } from '#lib/calendar-types';
   import {
     buildMonthGrid,
     CALENDAR_MONTHS,
@@ -61,6 +60,12 @@
     const formattedDates = event.dateText.trim().replace(/\s+to\s+/gi, '-');
     return `${monthName} ${formattedDates}, ${year}`.trim();
   }
+
+  interface Props {
+    events: readonly CalendarEvent[];
+  }
+
+  const { events }: Props = $props();
 
   const todayIso = getTodayIso();
   const initialParamMonth = page.url.searchParams.get('month');
@@ -112,7 +117,7 @@
   });
 
   const filteredEvents = $derived(
-    filterCalendarEvents(ACADEMIC_CALENDAR_EVENTS, query, selectedCategories),
+    filterCalendarEvents(events, query, selectedCategories),
   );
   const monthMatchCounts = $derived(countMatchingEventsByMonth(filteredEvents));
   const gridModel = $derived(buildMonthGrid(activeMonth, filteredEvents));
@@ -196,7 +201,7 @@
   $effect(() => {
     const eventId = page.url.searchParams.get('event');
     if (!eventId) return;
-    const event = ACADEMIC_CALENDAR_EVENTS.find((item) => item.id === eventId);
+    const event = events.find((item) => item.id === eventId);
     if (!event) return;
     untrack(() => {
       query = '';

@@ -60,6 +60,7 @@ bunx wrangler deploy
 - [CONTRIBUTING.md](./docs/CONTRIBUTING.md) - Contributor workflow, branching, testing gate, and article process
 - [AGENTS.md](./AGENTS.md) - Documentation-first workflow rules and dev server notes
 - [ARCHITECTURE.md](./docs/ARCHITECTURE.md) - Tech stack, schemas, and directory map
+- [API.md](./docs/API.md) - Public `/api/v1/*` endpoints, parameters, and response shapes
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) - Tokens, typography, and contrast rules
 - [TESTING.md](./docs/TESTING.md) - Verification layers and test cases
 - [ROADMAP.md](./ROADMAP.md) - Ideas for future work

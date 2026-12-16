@@ -6,7 +6,7 @@ import {
   focusBuildingViewBox,
   type ViewBoxRect,
 } from '#lib/map-search';
-import type { CampusBuilding } from '../../../data/campus-map';
+import type { CampusBuilding } from '#lib/map-types';
 import { animate } from 'motion';
 
 type GestureState =
