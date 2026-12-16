@@ -1,7 +1,9 @@
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { CALENDAR_CATEGORY_MAP, type CalendarCategory } from '#lib/calendar-types';
 import { LOCATION_CATEGORY_LABELS, type LocationCategory } from '#lib/map-types';
+import { normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
+import { CATEGORY_ICONS, normalizeCategory, type CategoryIcon } from '../../../data/categories';
 import {
   hashInviteToken,
   hashPassword,
@@ -15,6 +17,7 @@ import {
   articles,
   calendarEvents,
   calendarMeta,
+  categorySettings,
   editorInvites,
   editorUsers,
   mapBuildings,
@@ -58,16 +61,41 @@ async function recordAudit(
   });
 }
 
-export async function getAdminOverview(runtimeEnv?: AdminRuntimeEnv) {
+const CONTENT_ENTITY_TYPES = [
+  'article',
+  'calendar_event',
+  'calendar_meta',
+  'map_building',
+  'map_location',
+  'map_college',
+  'map_park',
+  'map_gate',
+  'map_config',
+] as const;
+
+export async function getAdminOverview(
+  runtimeEnv?: AdminRuntimeEnv,
+  options?: { contentOnly?: boolean },
+) {
   const db = await getDb(runtimeEnv);
+  const contentOnly = Boolean(options?.contentOnly);
+  const logsQuery = contentOnly
+    ? db
+        .select()
+        .from(adminAuditLogs)
+        .where(inArray(adminAuditLogs.entityType, [...CONTENT_ENTITY_TYPES]))
+        .orderBy(desc(adminAuditLogs.id))
+        .limit(25)
+    : db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.id)).limit(25);
+
   const [[articleCount], [eventCount], [buildingCount], [locationCount], [userCount], logs] =
     await Promise.all([
       db.select({ value: count() }).from(articles),
       db.select({ value: count() }).from(calendarEvents),
       db.select({ value: count() }).from(mapBuildings),
       db.select({ value: count() }).from(mapLocations),
-      db.select({ value: count() }).from(adminUsers),
-      db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.id)).limit(25),
+      contentOnly ? Promise.resolve([{ value: 0 }]) : db.select({ value: count() }).from(adminUsers),
+      logsQuery,
     ]);
 
   return {
@@ -92,6 +120,7 @@ export async function upsertArticle(
     source?: string;
     sourceUrl?: string;
     sources?: Array<{ label: string; url?: string }>;
+    freshnessMode?: FreshnessMode | string;
     body: string;
     isNew?: boolean;
   },
@@ -132,6 +161,7 @@ export async function upsertArticle(
     source: parsed.data.source ?? null,
     sourceUrl: parsed.data.sourceUrl ?? null,
     sourcesJson: parsed.data.sources ? JSON.stringify(parsed.data.sources) : null,
+    freshnessMode: normalizeFreshnessMode(input.freshnessMode),
     body: parsed.body,
     html: parsed.html,
     headingsJson: JSON.stringify(parsed.headings),
@@ -155,6 +185,28 @@ export async function upsertArticle(
   return parsed;
 }
 
+export async function verifyArticleToday(
+  slug: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<string> {
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
+  if (!existing) throw new Error('Article not found.');
+
+  const verifiedDate = new Date().toISOString();
+  await db.update(articles).set({ updatedDate: verifiedDate }).where(eq(articles.slug, slug));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'article',
+    entityId: slug,
+    summary: `Verified article "${existing.title}" as current`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+  return verifiedDate;
+}
+
 export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {
   const db = await getDb(runtimeEnv);
   const [existing] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
@@ -167,6 +219,70 @@ export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv
     entityType: 'article',
     entityId: slug,
     summary: `Deleted article "${existing.title}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+export async function updateArticleCategory(
+  input: { currentSlug: string; nextSlug: string; icon?: string; defaultFreshnessMode?: string },
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const currentSlug = normalizeCategory(input.currentSlug);
+  const nextSlug = normalizeCategory(input.nextSlug);
+  if (!currentSlug || !nextSlug) {
+    throw new Error('Category slug cannot be empty.');
+  }
+  const icon = input.icon?.trim();
+  if (icon && !(CATEGORY_ICONS as readonly string[]).includes(icon)) {
+    throw new Error('Invalid category icon.');
+  }
+  const defaultFreshnessMode = normalizeFreshnessMode(input.defaultFreshnessMode);
+
+  const db = await getDb(runtimeEnv);
+  const matching = await db
+    .select({ slug: articles.slug })
+    .from(articles)
+    .where(eq(articles.category, currentSlug));
+  if (matching.length === 0) {
+    throw new Error('Category not found.');
+  }
+
+  await db
+    .update(articles)
+    .set({
+      category: nextSlug,
+      ...(icon ? { categoryIcon: icon as CategoryIcon } : {}),
+    })
+    .where(eq(articles.category, currentSlug));
+
+  if (currentSlug !== nextSlug) {
+    await db.delete(categorySettings).where(eq(categorySettings.slug, currentSlug));
+  }
+  await db
+    .insert(categorySettings)
+    .values({
+      slug: nextSlug,
+      defaultFreshnessMode,
+      updatedAt: new Date().toISOString(),
+    })
+    .onConflictDoUpdate({
+      target: categorySettings.slug,
+      set: {
+        defaultFreshnessMode,
+        updatedAt: new Date().toISOString(),
+      },
+    });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'article',
+    entityId: nextSlug,
+    summary:
+      currentSlug === nextSlug
+        ? `Updated category "${nextSlug}"`
+        : `Renamed category "${currentSlug}" to "${nextSlug}" (${matching.length} articles)`,
   });
   await invalidatePublicCaches(runtimeEnv);
 }
@@ -1015,4 +1131,110 @@ export async function authenticateEditor(
 
   const ok = await verifyPassword(password, editor.passwordHash);
   return ok ? { email: editor.email } : null;
+}
+
+const accountProfileSchema = z.object({
+  firstName: z.string().trim().max(100),
+  lastName: z.string().trim().max(100),
+  position: z.string().trim().max(120),
+});
+
+export interface AccountProfile {
+  firstName: string;
+  lastName: string;
+  position: string;
+}
+
+export async function getAccountProfile(
+  actor: { githubLogin: string; role: 'admin' | 'editor' },
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<AccountProfile> {
+  const db = await getDb(runtimeEnv);
+  const identifier = actor.githubLogin.trim().toLowerCase();
+
+  if (actor.role === 'editor') {
+    const [row] = await db
+      .select({
+        firstName: editorUsers.firstName,
+        lastName: editorUsers.lastName,
+        position: editorUsers.position,
+      })
+      .from(editorUsers)
+      .where(eq(editorUsers.email, identifier))
+      .limit(1);
+    return {
+      firstName: row?.firstName ?? '',
+      lastName: row?.lastName ?? '',
+      position: row?.position ?? '',
+    };
+  }
+
+  const [row] = await db
+    .select({
+      firstName: adminUsers.firstName,
+      lastName: adminUsers.lastName,
+      position: adminUsers.position,
+    })
+    .from(adminUsers)
+    .where(eq(adminUsers.githubLogin, identifier))
+    .limit(1);
+  return {
+    firstName: row?.firstName ?? '',
+    lastName: row?.lastName ?? '',
+    position: row?.position ?? '',
+  };
+}
+
+export async function updateAccountProfile(
+  actor: { githubLogin: string; role: 'admin' | 'editor' },
+  input: z.input<typeof accountProfileSchema>,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<AccountProfile> {
+  const data = accountProfileSchema.parse(input);
+  const db = await getDb(runtimeEnv);
+  const identifier = actor.githubLogin.trim().toLowerCase();
+
+  if (actor.role === 'editor') {
+    const updated = await db
+      .update(editorUsers)
+      .set({
+        firstName: data.firstName || null,
+        lastName: data.lastName || null,
+        position: data.position || null,
+      })
+      .where(eq(editorUsers.email, identifier))
+      .returning({ id: editorUsers.id });
+    if (updated.length === 0) {
+      throw new Error('Editor account not found.');
+    }
+  } else {
+    await db
+      .insert(adminUsers)
+      .values({
+        githubLogin: identifier,
+        role: 'admin',
+        firstName: data.firstName || null,
+        lastName: data.lastName || null,
+        position: data.position || null,
+        createdAt: new Date().toISOString(),
+      })
+      .onConflictDoUpdate({
+        target: adminUsers.githubLogin,
+        set: {
+          firstName: data.firstName || null,
+          lastName: data.lastName || null,
+          position: data.position || null,
+        },
+      });
+  }
+
+  await recordAudit(db, {
+    actorLogin: identifier,
+    action: 'update',
+    entityType: actor.role === 'editor' ? 'editor_user' : 'admin_user',
+    entityId: identifier,
+    summary: `Updated account profile for ${identifier}`,
+  });
+
+  return data;
 }

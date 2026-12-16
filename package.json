@@ -24,7 +24,6 @@
     "test": "bun test tests/unit",
     "test:unit": "bun test tests/unit",
     "test:e2e": "playwright test",
-    "freshness": "bun scripts/content-freshness.ts",
     "db:push": "bun scripts/migrate-db.ts",
     "db:seed": "bun scripts/seed-db.ts"
   },

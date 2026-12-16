@@ -39,6 +39,7 @@ export const actions: Actions = {
           category: String(form.get('category') ?? ''),
           updatedDate: new Date().toISOString().slice(0, 10),
           sources: parseSourcesJson(String(form.get('sourcesJson') ?? '[]')),
+          freshnessMode: String(form.get('freshnessMode') ?? 'auto'),
           body: String(form.get('body') ?? ''),
           isNew: true,
         },

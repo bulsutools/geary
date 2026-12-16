@@ -1,0 +1,1 @@
+ALTER TABLE `articles` ADD `freshness_mode` text;

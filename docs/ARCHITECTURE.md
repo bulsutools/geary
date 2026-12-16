@@ -344,9 +344,8 @@ geary/
 │   ├── googled56ea9e672e7afb1.html
 │   ├── og-image.png
 │   └── santa-hat.png
-├── scripts/                          # Report-only maintenance scripts
-│   └── content-freshness.ts          # Article source/staleness audit (#3); emits Markdown report
-├── drizzle/                         # Drizzle ORM SQL migrations (0000–0002)
+├── scripts/                         # Local DB & MCP maintenance scripts (`migrate-db.ts`, `seed-db.ts`, `mcp-admin.ts`)
+├── drizzle/                         # Drizzle ORM SQL migrations (0000–0003)
 ├── tests/                           # Unit & Playwright E2E/Axe/security verification suites
 │   ├── unit/
 │   │   ├── admin.test.ts            # Admin validation, RBAC helpers & slug/audit logic

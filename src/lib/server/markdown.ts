@@ -3,6 +3,7 @@ import { Marked, type Token, type Tokens } from 'marked';
 import { getCategoryBySlug } from '../../data/categories.ts';
 import { getArticlePreview, type ArticleLike } from '../articles.ts';
 import { articleSchema, type ArticleFrontmatter } from '../content-schema.ts';
+import type { FreshnessMode } from '../freshness.ts';
 import type { SearchIndexItem } from '../search.ts';
 
 export interface MarkdownHeading {
@@ -16,6 +17,8 @@ export interface ParsedArticle extends ArticleLike {
   slug: string;
   body: string;
   data: ArticleFrontmatter;
+  freshnessMode?: FreshnessMode;
+  categoryDefaultFreshnessMode?: FreshnessMode;
   html: string;
   headings: MarkdownHeading[];
   preview: string;

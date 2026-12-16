@@ -186,7 +186,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       exp: Date.now() + 60_000,
     });
     const editorEmail = `pw-editor-${Date.now()}@bulsu.edu.ph`;
-    const editorPassword = 'secure-editor-password-123';
+    const editorPassword = 'Secure-Editor-Password-123!';
 
     // Admin generates a one-time invite link
     const inviteRes = await request.post('/admin/users?/inviteEditor', {
@@ -318,5 +318,29 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     expect(adminRes.headers()['x-frame-options']).toBe('DENY');
     expect(adminRes.headers()['content-security-policy']).toContain("form-action 'self' https://github.com");
     expect(adminRes.headers()['cache-control']).toBe('no-store');
+  });
+
+  test('shows account menu on public pages only when authenticated and prevents CDN caching', async ({
+    request,
+  }) => {
+    const anonRes = await request.get('/');
+    expect(anonRes.status()).toBe(200);
+    expect(anonRes.headers()['cache-control']).toContain('s-maxage=');
+    const anonHtml = await anonRes.text();
+    expect(anonHtml).not.toContain('aria-label="Account menu"');
+
+    const adminCookie = await signSessionCookie({
+      githubLogin: ADMIN_LOGIN,
+      role: 'admin',
+      exp: Date.now() + 60_000,
+    });
+    const authRes = await request.get('/', {
+      headers: { Cookie: `${SESSION_COOKIE}=${adminCookie}` },
+    });
+    expect(authRes.status()).toBe(200);
+    expect(authRes.headers()['cache-control']).toBe('private, no-store');
+    const authHtml = await authRes.text();
+    expect(authHtml).toContain('aria-label="Account menu"');
+    expect(authHtml).toContain(`@${ADMIN_LOGIN}`);
   });
 });

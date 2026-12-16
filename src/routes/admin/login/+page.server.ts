@@ -81,7 +81,7 @@ export const actions: Actions = {
     );
 
     cookies.set(ADMIN_SESSION_COOKIE, sessionToken, {
-      path: '/admin',
+      path: '/',
       httpOnly: true,
       sameSite: 'lax',
       secure: url.protocol === 'https:',

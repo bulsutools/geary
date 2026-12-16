@@ -25,6 +25,7 @@
 <ArticleLayout
   title={data.title}
   formattedDate={data.formattedDate}
+  freshness={data.freshness}
   articleUrl={data.articleUrl}
   categoryMeta={data.categoryMeta}
   headings={data.headings}

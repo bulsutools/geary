@@ -24,36 +24,42 @@ function applySecurityHeaders(response: Response): Response {
 
 export const handle: Handle = async ({ event, resolve }) => {
   const pathname = event.url.pathname.replace(/\/+$/, '') || '/';
+  const isAdminRoute = pathname.startsWith('/admin');
 
-  if (!pathname.startsWith('/admin')) {
-    return applySecurityHeaders(await resolve(event));
-  }
-
-  const env = await resolveAuthEnv(event.platform?.env);
   const token = event.cookies.get(ADMIN_SESSION_COOKIE);
-  const session = await verifySessionToken(token, env.SESSION_SECRET);
-
-  if (session) {
-    const currentRole =
-      session.role === 'editor'
-        ? await resolveEditorUser(session.githubLogin, env)
-        : await resolveAdminRole(session.githubLogin, env);
-    if (currentRole) {
-      event.locals.adminUser = {
-        githubLogin: session.githubLogin,
-        role: currentRole,
-        avatarUrl: session.avatarUrl,
-      };
+  if (token) {
+    const env = await resolveAuthEnv(event.platform?.env);
+    const session = await verifySessionToken(token, env.SESSION_SECRET);
+    if (session) {
+      const currentRole =
+        session.role === 'editor'
+          ? await resolveEditorUser(session.githubLogin, env)
+          : await resolveAdminRole(session.githubLogin, env);
+      if (currentRole) {
+        event.locals.adminUser = {
+          githubLogin: session.githubLogin,
+          role: currentRole,
+          avatarUrl: session.avatarUrl,
+        };
+      } else {
+        event.cookies.delete(ADMIN_SESSION_COOKIE, { path: '/' });
+        event.cookies.delete(ADMIN_SESSION_COOKIE, { path: '/admin' });
+      }
     } else {
+      event.cookies.delete(ADMIN_SESSION_COOKIE, { path: '/' });
       event.cookies.delete(ADMIN_SESSION_COOKIE, { path: '/admin' });
     }
   }
 
-  if (!isPublicAdminPath(pathname) && !event.locals.adminUser) {
+  if (isAdminRoute && !isPublicAdminPath(pathname) && !event.locals.adminUser) {
     redirect(303, '/admin/login');
   }
 
   const response = applySecurityHeaders(await resolve(event));
-  response.headers.set('cache-control', 'no-store');
+  if (isAdminRoute) {
+    response.headers.set('cache-control', 'no-store');
+  } else if (event.locals.adminUser) {
+    response.headers.set('cache-control', 'private, no-store');
+  }
   return response;
 };

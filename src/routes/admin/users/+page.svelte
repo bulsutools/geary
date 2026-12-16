@@ -8,6 +8,7 @@
   let inviteModalUrl = $state('');
   let inviteModalEmail = $state('');
   let copied = $state(false);
+  let generatingInvite = $state(false);
 
   const editorRows = $derived([
     ...data.invites.map((invite) => ({
@@ -95,13 +96,18 @@
     method="POST"
     action="?/inviteEditor"
     use:enhance={() => {
+      generatingInvite = true;
       return async ({ result, update }) => {
-        await update();
-        if (result.type === 'success' && result.data && 'inviteUrl' in result.data) {
-          inviteModalUrl = String(result.data.inviteUrl);
-          inviteModalEmail = String(result.data.inviteEmail ?? '');
-          copied = false;
-          inviteModalOpen = true;
+        try {
+          await update();
+          if (result.type === 'success' && result.data && 'inviteUrl' in result.data) {
+            inviteModalUrl = String(result.data.inviteUrl);
+            inviteModalEmail = String(result.data.inviteEmail ?? '');
+            copied = false;
+            inviteModalOpen = true;
+          }
+        } finally {
+          generatingInvite = false;
         }
       };
     }}
@@ -111,8 +117,20 @@
       <span class="font-medium text-ink-primary">Editor Email</span>
       <input type="email" name="email" required placeholder="editor@bulsu.edu.ph" class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
     </label>
-    <button type="submit" class="h-10 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:opacity-95">
-      Generate Invite Link
+    <button
+      type="submit"
+      disabled={generatingInvite}
+      aria-label={generatingInvite ? 'Generating invite link' : 'Generate Invite Link'}
+      class="inline-flex h-10 min-w-[152px] cursor-pointer items-center justify-center rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-75"
+    >
+      {#if generatingInvite}
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4 animate-spin">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" />
+          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      {:else}
+        Generate Invite Link
+      {/if}
     </button>
   </form>
 

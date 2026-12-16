@@ -103,7 +103,7 @@
   </a>
 
   {#if !hideChrome}
-    <Header {activeCategory} {activeNav} {headerSearchShortcut} />
+    <Header {activeCategory} {activeNav} {headerSearchShortcut} adminUser={page.data.adminUser ?? null} />
   {/if}
 
   <main

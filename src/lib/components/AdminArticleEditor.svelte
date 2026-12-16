@@ -1,6 +1,7 @@
 <script lang="ts">
   import { beforeNavigate, goto } from '$app/navigation';
   import { Collapsible, Dialog } from 'bits-ui';
+  import { getArticleFreshness, normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
   import MilkdownEditor from '#lib/components/MilkdownEditor.svelte';
 
   interface SourceEntry {
@@ -17,6 +18,8 @@
       source?: string;
       sourceUrl?: string;
       sources?: SourceEntry[];
+      updatedDate?: string;
+      freshnessMode?: FreshnessMode;
       body: string;
     };
     categories?: string[];
@@ -42,6 +45,7 @@
   let filterCategories = $state(false);
   let highlightedIndex = $state(-1);
   let sources = $state<Array<{ label: string; url: string }>>([]);
+  let freshnessMode = $state<FreshnessMode>('auto');
   let body = $state('');
 
   const availableCategories = $derived(
@@ -94,11 +98,13 @@
   }
 
   let openDetails = $state(true);
+  let openFreshness = $state(true);
   let openSources = $state(true);
 
   $effect(() => {
     title = initial?.title ?? '';
     category = initial?.category ?? '';
+    freshnessMode = normalizeFreshnessMode(initial?.freshnessMode);
     const seededSources: Array<{ label: string; url: string }> = (initial?.sources ?? []).map((s) => ({
       label: s.label,
       url: s.url ?? '',
@@ -140,9 +146,19 @@
   const initialSerializedSources = $derived(normalizeSources(initialSourcesList));
   const serializedSources = $derived(normalizeSources(sources));
 
+  const liveFreshness = $derived(
+    getArticleFreshness({
+      updatedDate: initial?.updatedDate ?? new Date().toISOString().slice(0, 10),
+      category,
+      body,
+      freshnessMode,
+    }),
+  );
+
   const isDirty = $derived(
     title !== (initial?.title ?? '') ||
       category !== (initial?.category ?? '') ||
+      freshnessMode !== normalizeFreshnessMode(initial?.freshnessMode) ||
       serializedSources !== initialSerializedSources ||
       body.trimEnd() !== (initial?.body ?? '').trimEnd(),
   );
@@ -172,6 +188,7 @@
 
 <form
   method="POST"
+  action={mode === 'create' ? undefined : '?/save'}
   onsubmit={() => {
     isSubmitting = true;
   }}
@@ -417,6 +434,62 @@
           >
             + Add source
           </button>
+        </Collapsible.Content>
+      </Collapsible.Root>
+
+      <Collapsible.Root
+        bind:open={openFreshness}
+        class="rounded-xl border border-border-subtle bg-surface-card p-4"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Freshness</span>
+          <Collapsible.Trigger
+            aria-label={openFreshness ? 'Collapse Freshness' : 'Expand Freshness'}
+            class="cursor-pointer rounded p-1 text-ink-muted hover:bg-surface-subtle hover:text-ink-primary"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class={`h-3.5 w-3.5 transition-transform ${openFreshness ? 'rotate-180' : ''}`}>
+              <path d="m5 7.5 5 5 5-5" />
+            </svg>
+          </Collapsible.Trigger>
+        </div>
+        <Collapsible.Content forceMount class={openFreshness ? 'mt-3 space-y-3' : 'hidden'}>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs">
+            <span class="font-medium text-ink-secondary">Status</span>
+            {#if liveFreshness.status === 'current'}
+              <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+                {liveFreshness.score}%
+              </span>
+            {:else if liveFreshness.status === 'aging'}
+              <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                {liveFreshness.score}%
+              </span>
+            {:else}
+              <span class="inline-flex rounded bg-brand-crimson-wash px-2 py-0.5 font-medium text-brand-crimson">
+                {liveFreshness.score}%
+              </span>
+            {/if}
+          </div>
+          <label class="block text-sm">
+            <span class="font-medium text-ink-primary">Article Type</span>
+            <select
+              name="freshnessMode"
+              bind:value={freshnessMode}
+              class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary"
+            >
+              <option value="auto">Auto (category &amp; claims)</option>
+              <option value="time-sensitive">Time-sensitive (90d / 180d)</option>
+              <option value="evergreen">Evergreen (180d / 365d)</option>
+            </select>
+          </label>
+          {#if mode === 'edit'}
+            <button
+              type="submit"
+              formaction="?/verify"
+              class="w-full cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs font-medium text-emerald-700 hover:border-emerald-500/40 hover:bg-emerald-500/10 dark:text-emerald-300"
+            >
+              Confirm updated
+            </button>
+          {/if}
         </Collapsible.Content>
       </Collapsible.Root>
     </div>

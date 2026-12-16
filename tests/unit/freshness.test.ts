@@ -1,53 +1,132 @@
 /// <reference types="bun" />
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { unlinkSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { migrate } from 'drizzle-orm/libsql/migrator';
+import { getArticleFreshness, hasTimeSensitiveClaims } from '../../src/lib/freshness';
+import { getDb } from '../../src/lib/server/db';
+import { loadArticleBySlug } from '../../src/lib/server/repositories/articles';
 import {
-  collectSources,
-  extractClaims,
-  splitFrontmatter,
-} from '../../scripts/content-freshness';
+  deleteArticle,
+  upsertArticle,
+  verifyArticleToday,
+} from '../../src/lib/server/repositories/admin';
 
-describe('Content freshness audit helpers (issue #3)', () => {
-  test('splits YAML frontmatter from markdown body', () => {
-    const raw = '---\ntitle: "T"\n---\n\nBody text.\n';
-    const parts = splitFrontmatter(raw);
-    expect(parts?.fm).toContain('title: "T"');
-    expect(parts?.body).toContain('Body text.');
-    expect(splitFrontmatter('no frontmatter')).toBeNull();
+const TEST_DB_PATH = resolve(import.meta.dir, '.tmp-freshness.db');
+const TEST_ENV = { TURSO_DATABASE_URL: `file:${TEST_DB_PATH}` };
+
+describe('Article freshness indicator and admin verification', () => {
+  const now = new Date('2026-12-16T00:00:00.000Z');
+
+  beforeAll(async () => {
+    const db = await getDb(TEST_ENV);
+    await migrate(db, { migrationsFolder: resolve(import.meta.dir, '../../drizzle') });
   });
 
-  test('collects scalar and list sources, deduped by URL', () => {
-    const sources = collectSources({
-      source: 'Manual',
-      sourceUrl: 'https://example.com/a.pdf',
-      sources: [
-        { label: 'Manual', url: 'https://example.com/a.pdf' },
-        { label: 'Portal', url: 'https://example.com/portal' },
-        { label: 'No URL' },
-        { label: 'Bad', url: 'notaurl' },
-      ],
-    });
-    expect(sources.map((s) => s.url)).toEqual([
-      'https://example.com/a.pdf',
-      'https://example.com/portal',
-    ]);
+  afterAll(() => {
+    for (const suffix of ['', '-wal', '-shm']) {
+      try {
+        unlinkSync(`${TEST_DB_PATH}${suffix}`);
+      } catch {
+        // Ignore missing temp files
+      }
+    }
   });
 
-  test('flags expiry-prone claims and ignores link URLs', () => {
-    const body = [
-      'The application fee is PHP 500 per copy.',
-      'Submit requirements before the deadline on March 1.',
-      '- [Org page](https://www.facebook.com/profile.php?id=123)',
-      'Plain prose with no time-sensitive content at all here.',
-      '```',
-      'fee PHP 999 inside a code fence',
-      '```',
-    ].join('\n');
-    const claims = extractClaims(body);
-    const kinds = claims.map((c) => c.kind);
-    expect(kinds).toContain('fee');
-    expect(kinds).toContain('deadline');
-    expect(claims.some((c) => c.excerpt.includes('profile.php'))).toBe(false);
-    expect(claims.some((c) => c.excerpt.includes('999'))).toBe(false);
-    expect(claims.every((c) => c.excerpt.length <= 160)).toBe(true);
+  test('detects time-sensitive fee, deadline, and AY claims', () => {
+    expect(hasTimeSensitiveClaims('Tuition is ₱1,500 per unit.')).toBe(true);
+    expect(hasTimeSensitiveClaims('Application deadline is October 15.')).toBe(true);
+    expect(hasTimeSensitiveClaims('Effective as of AY 2026-2027.')).toBe(true);
+    expect(hasTimeSensitiveClaims('The main gate is along MacArthur Highway.')).toBe(false);
+  });
+
+  test('evaluates current, aging, stale thresholds and 0-100% freshness score', () => {
+    // Same day -> 100%
+    const sameDay = getArticleFreshness(
+      { updatedDate: '2026-12-16', category: 'enrollment', body: 'Steps' },
+      now,
+    );
+    expect(sameDay.status).toBe('current');
+    expect(sameDay.score).toBe(100);
+
+    // Time-sensitive category: 90d current (50%), 180d aging, >180d stale (0%)
+    const currentRes = getArticleFreshness(
+      { updatedDate: '2026-10-15', category: 'enrollment', body: 'Steps' },
+      now,
+    );
+    expect(currentRes.status).toBe('current');
+    expect(currentRes.score).toBeGreaterThan(50);
+
+    const agingRes = getArticleFreshness(
+      { updatedDate: '2026-08-01', category: 'enrollment', body: 'Steps' },
+      now,
+    );
+    expect(agingRes.status).toBe('aging');
+    expect(agingRes.score).toBeGreaterThan(0);
+    expect(agingRes.score).toBeLessThan(50);
+
+    const staleRes = getArticleFreshness(
+      { updatedDate: '2026-01-01', category: 'scholarships', body: 'Steps' },
+      now,
+    );
+    expect(staleRes.status).toBe('stale');
+    expect(staleRes.score).toBe(0);
+
+    // Evergreen category without fee/deadline claims uses 180d / 365d
+    expect(
+      getArticleFreshness(
+        { updatedDate: '2026-08-01', category: 'campus', body: 'Building info' },
+        now,
+      ).status,
+    ).toBe('current');
+
+    // Evergreen category WITH fee claim tightens to 90d / 180d
+    expect(
+      getArticleFreshness(
+        { updatedDate: '2026-08-01', category: 'campus', body: 'ID replacement fee is ₱150.' },
+        now,
+      ).status,
+    ).toBe('aging');
+
+    // Explicit freshnessMode overrides auto detection
+    expect(
+      getArticleFreshness(
+        { updatedDate: '2026-08-01', category: 'campus', body: 'ID fee ₱150.', freshnessMode: 'evergreen' },
+        now,
+      ).status,
+    ).toBe('current');
+    expect(
+      getArticleFreshness(
+        { updatedDate: '2026-08-01', category: 'campus', body: 'Building info', freshnessMode: 'time-sensitive' },
+        now,
+      ).status,
+    ).toBe('aging');
+  });
+
+  test('verifyArticleToday bumps updatedDate in Turso without modifying prose', async () => {
+    await upsertArticle(
+      {
+        slug: 'freshness-verify-test',
+        title: 'Freshness Verify Test',
+        category: 'enrollment',
+        updatedDate: '2025-01-01',
+        body: 'Original content.',
+        isNew: true,
+      },
+      'admin-tester',
+      TEST_ENV,
+    );
+
+    const before = await loadArticleBySlug('freshness-verify-test', TEST_ENV);
+    expect(before?.data.updatedDate.toISOString().slice(0, 10)).toBe('2025-01-01');
+
+    await verifyArticleToday('freshness-verify-test', 'admin-tester', TEST_ENV);
+    const after = await loadArticleBySlug('freshness-verify-test', TEST_ENV);
+    expect(after?.body).toBe('Original content.');
+    expect(after?.data.updatedDate.toISOString().slice(0, 10)).toBe(
+      new Date().toISOString().slice(0, 10),
+    );
+
+    await deleteArticle('freshness-verify-test', 'admin-tester', TEST_ENV);
   });
 });
