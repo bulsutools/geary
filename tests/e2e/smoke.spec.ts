@@ -261,13 +261,14 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await page.keyboard.press('Escape');
     await expect(explore).toBeFocused();
 
-    await page.getByRole('button', { name: /^Categories/ }).click();
-    const filter = page.getByRole('dialog', { name: 'Filter articles by category' });
-    await expect(filter).toBeVisible();
-    await filter.getByRole('checkbox').first().check();
-    await expect(page.getByRole('button', { name: /Categories \(1\)/ })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(filter).toBeHidden();
+    const tablist = page.getByRole('tablist', { name: 'Filter articles by category' });
+    const viewAllTab = tablist.getByRole('tab', { name: 'View all' });
+    await expect(viewAllTab).toHaveAttribute('aria-selected', 'true');
+    const secondTab = tablist.getByRole('tab').nth(1);
+    await secondTab.click();
+    await expect(secondTab).toHaveAttribute('aria-selected', 'true');
+    await viewAllTab.click();
+    await expect(viewAllTab).toHaveAttribute('aria-selected', 'true');
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.locator('#mobile-menu-toggle').click();

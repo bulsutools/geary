@@ -1,6 +1,5 @@
 <script lang="ts">
   import { beforeNavigate } from '$app/navigation';
-  import { animate } from 'motion';
   import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
   import { Popover, Collapsible } from 'bits-ui';
   import type { CategorySlug } from '../../data/categories';
@@ -30,12 +29,6 @@
   let exploreOpen = $state(false);
   let mobileExploreOpen = $state(false);
 
-  function turnLogo(event: MouseEvent) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const gear = (event.currentTarget as HTMLElement).querySelector('svg');
-    if (gear) animate(gear, { rotate: [0, 45] }, { duration: 0.3, ease: 'easeOut' });
-  }
-
   // Reset menus before the destination is rendered.
   beforeNavigate(() => {
     mobileOpen = false;
@@ -52,7 +45,6 @@
       <a
         href="/"
         aria-label="Geary"
-        onclick={turnLogo}
         class={isHome
           ? 'group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:static md:translate-x-0 md:translate-y-0 inline-flex shrink-0 items-center gap-2.5 rounded-lg py-1 md:pr-1 text-ink-primary hover:text-brand-crimson transition-colors duration-150'
           : 'group inline-flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-1 text-ink-primary hover:text-brand-crimson transition-colors duration-150'}

@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { formatArticleDate } from '#lib/articles';
+
   interface ArticleCardItem {
     slug: string;
     title: string;
     preview: string;
+    updatedDate?: string;
   }
 
   interface Props {
@@ -39,4 +42,9 @@
       </svg>
     </span>
   </div>
+  {#if article.updatedDate}
+    <p class="mt-auto pt-3 text-xs text-ink-muted">
+      Last updated <time datetime={article.updatedDate}>{formatArticleDate(new Date(article.updatedDate))}</time>
+    </p>
+  {/if}
 </a>
