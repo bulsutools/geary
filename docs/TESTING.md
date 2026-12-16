@@ -20,9 +20,9 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 | Layer | Tooling | Scope and purpose |
 | :--- | :--- | :--- |
 | Layer 1: Typecheck, schema, and SSR build integrity | `svelte-check`, `vite build`, Zod | Enforces TypeScript and Svelte 5 safety, Markdown frontmatter schema rules (`src/lib/content-schema.ts`), SSR route compilation, and Vercel adapter output. |
-| Layer 2: Unit tests | `Bun Test` (`bun test`) | Tests pure TypeScript logic: Markdown parsing and Zod validation, search query normalization, weighted scoring, literal special-character handling, pure `buildSearchIndex()` payload contract (`< 100 KB`), campus-map search/viewport math, academic calendar filtering, and JSON-LD builders. |
+| Layer 2: Unit tests | `Bun Test` (`bun test`) | Tests pure TypeScript logic and server guards: Markdown parsing and Zod validation, search query normalization, weighted scoring, literal special-character handling, pure `buildSearchIndex()` payload contract (`< 100 KB`), campus-map search/viewport math, SVG map editor geometry/transforms (`map-editor.test.ts`), academic calendar filtering, JSON-LD builders, admin dashboard helpers (`admin.test.ts`), and auth/RBAC/CSRF security invariants (`security.test.ts`). |
 | Layer 3: Browser E2E smoke and responsive layout | `Playwright` | Checks real-browser behavior against `vite preview`: `<SearchBar />` hydration and shortcuts, zero-match and offline fallbacks, desktop vs. mobile TOC, `375px` overflow, HTTP `404` recovery (`+error.svelte`), SEO metadata, `/calendar` and `/map` interaction, and dark mode persistence. |
-| Layer 4: Accessibility and security | `@axe-core/playwright`, `bun audit` | Checks WCAG 2.1 Level AA contrast and landmarks in light and dark themes, XSS escaping in search inputs, and dependency hygiene. |
+| Layer 4: Accessibility and security | `@axe-core/playwright`, `Playwright` (`security.spec.ts`), `gitleaks`, `bun audit` | Checks WCAG 2.1 Level AA contrast and landmarks in light and dark themes, XSS escaping in search inputs, `/admin` auth/RBAC/CSRF/open-redirect protections, secret scanning, and dependency hygiene. |
 
 ## 2. ISO/IEC 25010 quality model mapping
 
@@ -267,23 +267,26 @@ Automated verification gates for `BL-22` (`RTM-22`), executed in `tests/e2e/smok
 
 ## 4. Test execution pipeline and PR verification gates
 
-Tests run in four stages:
+Tests run in five stages:
 
 ```text
-[1. Type and Svelte check] -> [2. Unit & schema tests] -> [3. SSR build] -> [4. E2E and Axe smoke]
-       bun run check                  bun test             bun run build       bun run test:e2e
+[1. Lint & Typecheck] -> [2. Schema & Unit tests] -> [3. Dual SSR builds] -> [4. E2E & Axe] -> [5. Security suite]
+  lint / check            drizzle-kit / bun test      build / build:cloudflare   smoke.spec.ts    gitleaks / security.spec.ts
 ```
 
 | Script command | Tool | Target verification | Where it runs |
 | :--- | :--- | :--- | :--- |
+| `bun run lint` | `oxlint` | Static lint across `src`, `tests`, and `scripts` | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run check` | `svelte-check` | `TC-BLD-01` (TypeScript and Svelte diagnostics) | CI (`.github/workflows/ci.yml`) and local PR prep |
-| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09` (frontmatter Zod schema, Markdown parsing, search scorer, pure `buildSearchIndex()` contract, grouping, map search, academic calendar, MCP tools, ask retrieval/citations) | CI (`.github/workflows/ci.yml`) and local PR prep |
+| `bunx drizzle-kit check` | `drizzle-kit` | Drizzle schema/migration snapshot consistency | CI (`.github/workflows/ci.yml`) |
+| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09`, plus `admin.test.ts`, `map-editor.test.ts`, `security.test.ts` | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build` | `vite build` | `TC-BLD-03` (SvelteKit + `@sveltejs/adapter-vercel` SSR build) | CI (`.github/workflows/ci.yml`) and local PR prep |
-| `bun run test:e2e` | `playwright test` | `TC-BLD-03`, `TC-BLD-04`, `TC-E2E-01` to `TC-E2E-10`, `TC-A11Y-01` to `TC-A11Y-03`, `TC-SEC-01` | Local before opening or merging UI, route, or theme PRs |
+| `bun run build:cloudflare` | `vite build` | SvelteKit + `@sveltejs/adapter-cloudflare` SSR build (`DEPLOY_TARGET=cloudflare`) | CI (`.github/workflows/ci.yml`) |
+| `bun run test:e2e` | `playwright test` | `TC-BLD-03`, `TC-BLD-04`, `TC-E2E-01` to `TC-E2E-10`, `TC-A11Y-01` to `TC-A11Y-03`, `TC-SEC-01`, and `tests/e2e/security.spec.ts` | CI (`.github/workflows/ci.yml`) and local before merging UI/route/auth PRs |
 | `bun run freshness` | `scripts/content-freshness.ts` | Report-only content audit: source URL status, `updatedDate` age, expiry-prone claim flags (#3) | Local and weekly via `content-freshness.yml` |
 | `bun audit` | `bun audit` | `TC-SEC-02` (dependency vulnerability check) | Local before merging dependency changes or releases |
 
-`.github/workflows/ci.yml` runs `bun run check`, `bun test`, `bun run build`, and Playwright `e2e` automatically on every pull request. Contributors changing layouts, styles, interactive components, routes, or content schemas should also run `bun run test:e2e` locally before requesting review.
+`.github/workflows/ci.yml` runs `verify`, `e2e`, and `security` automatically on every pull request. Contributors changing layouts, styles, interactive components, routes, or content schemas should also run `bun run test:e2e` locally before requesting review.
 
 ### 4.1 GitHub Actions continuous integration (CI) automation
 
@@ -291,7 +294,7 @@ Following organization standards from `bulsutools/room-tba`, automated checks ru
 
 | Workflow file | Trigger events | Checks and responsibilities |
 | :--- | :--- | :--- |
-| `.github/workflows/ci.yml` | `pull_request`, `push: [main]` | Runs `verify` (`bun run check`, `bun test tests/unit`, `bun run build`) and `e2e` (`playwright test`). |
+| `.github/workflows/ci.yml` | `pull_request`, `push: [main]` | Runs `verify` (`bun run lint`, `bun run check`, `bunx drizzle-kit check`, `db:push && db:seed`, `bun test tests/unit`, `bun run build`, `bun run build:cloudflare`), `e2e` (`tests/e2e/smoke.spec.ts`), and `security` (`gitleaks`, `tests/unit/security.test.ts`, `tests/e2e/security.spec.ts`). |
 | `.github/workflows/dependency-review.yml` | `pull_request` | Audits `bun.lock` via `bun audit --audit-level=high` (blocks high/critical CVEs). |
 | `.github/workflows/codeql.yml` | `pull_request`, `push: [main]`, weekly cron | Static application security testing (SAST) for `javascript-typescript`. |
 | `.github/workflows/content-freshness.yml` | weekly cron, `workflow_dispatch` | Runs `bun run freshness` and upserts a single rolling "Content freshness report" issue; report-only, no article edits. |
