@@ -37,7 +37,7 @@
   <article class="geary-prose">
     <h2>1. Acceptance of Terms</h2>
     <p>
-      By accessing or using Geary, you agree to these Terms of Service. If you do not agree with any part of these terms, please discontinue using this website.
+      By accessing or using Geary, you agree to these Terms of Service. If you do not agree with any part of these terms, please discontinue using this website. These website terms do not limit rights granted by the applicable Apache-2.0 or CC BY 4.0 licenses.
     </p>
 
     <h2>2. Unofficial Status &amp; Non-Affiliation</h2>
@@ -60,15 +60,14 @@
     <ul>
       <li>Misrepresent Geary content as official BulSU policy or administration advice.</li>
       <li>Attempt to disrupt hosting infrastructure, overload endpoints, or scrape content in a way that degrades availability for other students.</li>
-      <li>Republish Geary’s article text commercially without attribution.</li>
     </ul>
 
     <h2>5. Content Accuracy, Submissions &amp; Takedowns</h2>
     <p>
-      Original article summaries, formatting, and site code belong to Geary’s contributors. Official university names, building names, and policy references remain the property of Bulacan State University or their respective owners. If you spot outdated information or have a correction/removal request, please submit it through the Contribute page or the project’s repository.
+      Geary’s original software is offered under the <a href="https://www.apache.org/licenses/LICENSE-2.0.txt">Apache License 2.0</a>, and its original content and data under <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0</a>, where the relevant rights holders authorize those licenses. See the project repository for licensing details and attribution guidance. Official documents, third-party materials, and trademarks remain subject to their respective rights and terms; Geary does not claim ownership of independent facts. If you spot outdated information or have a correction/removal request, please submit it through the Contribute page or the project’s repository.
     </p>
     <p>
-      By submitting an article draft, update, or topic suggestion via the Contribute page, you confirm that any original text you wrote may be reviewed, edited for clarity and accuracy, published, and updated by Geary maintainers on a non-exclusive, royalty-free basis (with optional credit if provided), and that your submission relies on public official sources rather than unauthorized third-party content.
+      By submitting an article draft, update, or topic suggestion via the Contribute page, you confirm that any original text you wrote may be reviewed, edited for clarity and accuracy, published, and updated by Geary maintainers on a non-exclusive, royalty-free basis (with optional credit if provided), and that your submission relies on public official sources rather than unauthorized third-party content. This submission permission alone does not authorize distribution under CC BY 4.0; maintainers will confirm that permission when needed.
     </p>
 
     <h2>6. Disclaimer of Warranties &amp; Limitation of Liability</h2>

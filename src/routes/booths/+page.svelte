@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import { flip } from 'svelte/animate';
   import { fade } from 'svelte/transition';
+  import { Dialog, Select, Toggle } from 'bits-ui';
   const { data }: PageProps = $props();
   let query = $state('');
   let searchInput: HTMLInputElement | undefined = $state();
@@ -49,12 +50,12 @@
   let reducedMotion = $state(true);
   const featuredBooth = $derived(booths[data.featuredBoothIndex]);
   let selectedBooth = $state<(typeof booths)[number] | null>(null);
-  let confirmDialog = $state<HTMLDialogElement>(undefined!);
-  let creditsDialog = $state<HTMLDialogElement>(undefined!);
+  let confirmOpen = $state(false);
+  let creditsOpen = $state(false);
   function confirmBooth(event: MouseEvent, booth: (typeof booths)[number]) {
     event.preventDefault();
     selectedBooth = booth;
-    confirmDialog.showModal();
+    confirmOpen = true;
   }
   let categoryScroll: HTMLDivElement | undefined = $state();
   let canScrollLeft = $state(false);
@@ -91,7 +92,7 @@
 <SeoHead title="ALABFest: BulSUan’s Grand Bazaar" description={BOOTH_DIRECTORY_ENABLED ? 'Find booths and designated areas at ALABFest.' : 'Foundation Week 2026 has ended.'} noindex={!BOOTH_DIRECTORY_ENABLED} canonicalUrl={new URL('/booths', data.siteOrigin).href} ogImageUrl={new URL('/og-image.png', data.siteOrigin).href} />
 {#if BOOTH_DIRECTORY_ENABLED}
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-  <h1 class="font-heading text-3xl font-bold text-ink-primary">ALABFest: BulSUan’s Grand Bazaar <button type="button" onclick={() => creditsDialog.showModal()} aria-label="View credits" class="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-strong bg-surface-card align-middle hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
+  <h1 class="font-heading text-3xl font-bold text-ink-primary">ALABFest: BulSUan’s Grand Bazaar <button type="button" onclick={() => creditsOpen = true} aria-label="View credits" class="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-strong bg-surface-card align-middle hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
     <svg aria-hidden="true" viewBox="0 0 8 8" class="h-6 w-6" fill="#ec4899" shape-rendering="crispEdges"><path d="M1 1h2v1h2V1h2v1h1v3H7v1H6v1H5v1H3V7H2V6H1V5H0V2h1z" /></svg>
   </button></h1>
   <p class="mt-2 text-sm text-ink-secondary">December 1–4, 2026</p>
@@ -111,7 +112,18 @@
   <h2 class="mt-8 font-heading text-xl font-bold text-ink-primary">Explore Booths</h2>
   <div class="mt-4 flex flex-col gap-3 sm:flex-row">
     <label class="flex-1"><span class="sr-only">Search booths</span><input type="search" bind:this={searchInput} bind:value={query} onfocus={() => { searchFocused = true; }} onblur={() => { searchFocused = false; }} placeholder="Search booths..." class="h-11 w-full rounded-lg border border-border-strong bg-surface-card px-4 text-sm text-ink-primary" /></label>
-    <label><span class="sr-only">Filter by area</span><select bind:value={area} class="h-11 w-full rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary sm:w-auto"><option value="All">All areas</option>{#each boothAreas as item}<option value={item}>{item}</option>{/each}</select></label>
+    <Select.Root type="single" bind:value={area}>
+      <Select.Trigger aria-label="Filter by area" class="flex h-11 w-full items-center justify-between gap-3 rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary sm:w-auto">
+        {area === 'All' ? 'All areas' : area}<span aria-hidden="true">⌄</span>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content sideOffset={6} class="booth-menu z-50 max-h-72 min-w-[var(--bits-select-anchor-width)] overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
+          {#each ['All', ...boothAreas] as item (item)}
+            <Select.Item value={item} label={item === 'All' ? 'All areas' : item} class="cursor-pointer rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:font-semibold data-selected:text-brand-crimson">{item === 'All' ? 'All areas' : item}</Select.Item>
+          {/each}
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
   </div>
   {#if areaMapLinks[area]}
     <a href={areaMapLinks[area]} class="mt-3 inline-block text-sm font-semibold text-brand-crimson hover:underline">Show {area} on the map ↗</a>
@@ -121,9 +133,9 @@
     <div bind:this={categoryScroll} onscroll={updateCategoryScroll} class="category-scroll min-w-0 flex-1 overflow-x-auto">
       <div class="flex w-max min-w-full items-stretch gap-6 sm:gap-8">
         {#each ['All', ...boothCategories] as item}
-          <button type="button" aria-pressed={category === item} onclick={() => category = item} class={`shrink-0 border-b-2 px-0.5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-crimson ${category === item ? 'border-brand-crimson text-brand-crimson' : 'border-transparent text-ink-secondary hover:text-ink-primary'}`}>
+          <Toggle.Root pressed={category === item} onPressedChange={() => category = item} class={`motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-[0.98] shrink-0 border-b-2 px-0.5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-crimson ${category === item ? 'border-brand-crimson text-brand-crimson' : 'border-transparent text-ink-secondary hover:text-ink-primary'}`}>
             {item}
-          </button>
+          </Toggle.Root>
         {/each}
       </div>
     </div>
@@ -152,22 +164,30 @@
 
 </div>
 
-<dialog bind:this={creditsDialog} aria-labelledby="credits-title" aria-describedby="credits-description" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl backdrop:bg-black/50">
-  <h2 id="credits-title" class="font-heading text-lg font-bold">Credits</h2>
-  <p id="credits-description" class="mt-2 text-sm text-ink-secondary">With thanks to BM Kent de Jesus of CICT LSC for helping gather and organize booth information, and to the BulSU Student Government for providing it 🩷🩷🩷</p>
-  <div class="mt-6 flex justify-end">
-    <button type="button" onclick={() => creditsDialog.close()} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Much love</button>
-  </div>
-</dialog>
+<Dialog.Root bind:open={creditsOpen}>
+  <Dialog.Portal>
+    <Dialog.Overlay class="booth-overlay fixed inset-0 z-50 bg-black/50" />
+    <Dialog.Content class="booth-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
+      <Dialog.Title class="font-heading text-lg font-bold">Credits</Dialog.Title>
+      <Dialog.Description class="mt-2 text-sm text-ink-secondary">With thanks to BM Kent de Jesus of CICT LSC for helping gather and organize booth information, and to the BulSU Student Government for providing it 🩷🩷🩷</Dialog.Description>
+      <div class="mt-6 flex justify-end"><Dialog.Close class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Much love</Dialog.Close></div>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
 
-<dialog bind:this={confirmDialog} onclose={() => { selectedBooth = null; }} aria-labelledby="booth-dialog-title" aria-describedby="booth-dialog-description" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl backdrop:bg-black/50">
-  <h2 id="booth-dialog-title" class="font-heading text-lg font-bold">Visit booth page?</h2>
-  <p id="booth-dialog-description" class="mt-2 text-sm text-ink-secondary">You’re about to open {selectedBooth?.name}’s page in a new tab.</p>
-  <div class="mt-6 flex justify-end gap-2">
-    <button type="button" onclick={() => confirmDialog.close()} class="rounded-lg border border-border-strong px-4 py-2 text-sm font-semibold text-ink-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">Cancel</button>
-    <a href={selectedBooth?.url} target="_blank" rel="noopener noreferrer" onclick={() => confirmDialog.close()} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Confirm</a>
-  </div>
-</dialog>
+<Dialog.Root bind:open={confirmOpen}>
+  <Dialog.Portal>
+    <Dialog.Overlay class="booth-overlay fixed inset-0 z-50 bg-black/50" />
+    <Dialog.Content class="booth-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
+      <Dialog.Title class="font-heading text-lg font-bold">Visit booth page?</Dialog.Title>
+      <Dialog.Description class="mt-2 text-sm text-ink-secondary">You’re about to open {selectedBooth?.name}’s page in a new tab.</Dialog.Description>
+      <div class="mt-6 flex justify-end gap-2">
+        <Dialog.Close class="rounded-lg border border-border-strong px-4 py-2 text-sm font-semibold text-ink-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">Cancel</Dialog.Close>
+        <a href={selectedBooth?.url} target="_blank" rel="noopener noreferrer" onclick={() => confirmOpen = false} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson">Confirm</a>
+      </div>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
 
 {:else}
   <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
@@ -178,6 +198,17 @@
 {/if}
 
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.booth-menu[data-state="open"]), :global(.booth-dialog[data-state="open"]) { animation: booth-enter 160ms ease-out; }
+    :global(.booth-menu[data-state="closed"]), :global(.booth-dialog[data-state="closed"]) { animation: booth-exit 120ms ease-in; }
+    :global(.booth-overlay[data-state="open"]) { animation: booth-fade-in 160ms ease-out; }
+    :global(.booth-overlay[data-state="closed"]) { animation: booth-fade-out 120ms ease-in; }
+  }
+  @keyframes booth-enter { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+  @keyframes booth-exit { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .97; } }
+  @keyframes booth-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes booth-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
   .category-scroll { scrollbar-width: none; }
   .category-scroll::-webkit-scrollbar { display: none; }
 </style>

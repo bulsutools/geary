@@ -2,7 +2,7 @@
   import { beforeNavigate } from '$app/navigation';
   import { animate } from 'motion';
   import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
-  import { animatedDetails } from '#lib/animated-details';
+  import { Popover, Collapsible } from 'bits-ui';
   import type { CategorySlug } from '../../data/categories';
   import SearchBar from './SearchBar.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
@@ -27,10 +27,8 @@
   const isHome = $derived(activeNav === 'home');
 
   let mobileOpen = $state(false);
-  let exploreEl: HTMLDetailsElement | undefined = $state();
-  let mobileExploreEl: HTMLDetailsElement | undefined = $state();
-  let toggleEl: HTMLButtonElement | undefined = $state();
-  let drawerEl: HTMLElement | undefined = $state();
+  let exploreOpen = $state(false);
+  let mobileExploreOpen = $state(false);
 
   function turnLogo(event: MouseEvent) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -41,42 +39,14 @@
   // Reset menus before the destination is rendered.
   beforeNavigate(() => {
     mobileOpen = false;
-    exploreEl?.dispatchEvent(new Event('animated-menu-reset'));
-    mobileExploreEl?.dispatchEvent(new Event('animated-menu-reset'));
+    exploreOpen = false;
+    mobileExploreOpen = false;
   });
 
-  // Outside click and Escape dismissal
-  $effect(() => {
-    const onDocumentClick = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (exploreEl?.open && target && !exploreEl.contains(target)) exploreEl.dispatchEvent(new Event('animated-menu-close'));
-      if (mobileOpen && target && !drawerEl?.contains(target) && !toggleEl?.contains(target)) {
-        mobileOpen = false;
-      }
-    };
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && exploreEl?.open) {
-        exploreEl?.dispatchEvent(new Event('animated-menu-close'));
-        exploreEl?.querySelector('summary')?.focus();
-      }
-      if (event.key === 'Escape' && mobileOpen) {
-        mobileOpen = false;
-        toggleEl?.focus();
-      }
-    };
-
-    document.addEventListener('click', onDocumentClick);
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.removeEventListener('click', onDocumentClick);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  });
 </script>
 
 <header class="sticky top-0 z-40 border-b border-border-subtle bg-canvas-paper/95 backdrop-blur-sm">
+  <Popover.Root bind:open={mobileOpen}>
   <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
     <div class="flex items-center gap-6 lg:gap-8">
       <a
@@ -117,14 +87,14 @@
 
       <nav aria-label="Primary navigation" class="hidden items-center gap-1 md:flex lg:gap-2">
         <a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Home</a>
-        <details bind:this={exploreEl} use:animatedDetails class="relative group">
-          <summary class={`flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></summary>
-          <div data-animated-menu class="absolute left-0 top-full z-50 mt-2 w-52 origin-top-left rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
+        <Popover.Root bind:open={exploreOpen}>
+          <Popover.Trigger class={`flex cursor-pointer items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></Popover.Trigger>
+          <Popover.Content align="start" sideOffset={8} class="geary-popover z-50 w-52 origin-top-left rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
             {#each EXPLORE_LINKS as item (item.key)}
               <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`block rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>{item.label}</a>
             {/each}
-          </div>
-        </details>
+          </Popover.Content>
+        </Popover.Root>
         {#if BOOTH_DIRECTORY_ENABLED}<a href="/booths" aria-current={currentSection === 'booths' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'booths' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>ALABFest</a>{/if}
         <a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>About Geary</a>
         <a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Contribute</a>
@@ -142,48 +112,39 @@
         <SearchBar variant="header" enableGlobalShortcut={headerSearchShortcut} />
       </div>
 
-      <button
-        bind:this={toggleEl}
+      <Popover.Trigger
         id="mobile-menu-toggle"
-        type="button"
-        aria-expanded={mobileOpen}
-        aria-controls="mobile-nav-drawer"
         aria-label="Toggle site navigation"
-        onclick={() => {
-          mobileOpen = !mobileOpen;
-        }}
         class="order-3 inline-flex md:hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors duration-150"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
-      </button>
+      </Popover.Trigger>
     </div>
   </div>
 
-  <nav
-    bind:this={drawerEl}
-    id="mobile-nav-drawer"
-    aria-label="Mobile navigation"
-    class={`${
-      mobileOpen ? '' : 'hidden'
-    } md:hidden absolute inset-x-0 top-full z-40 border-t border-b border-border-subtle bg-surface-card px-4 py-3 shadow-md`}
-  >
+  <Popover.ContentStatic id="mobile-nav-drawer" aria-label="Mobile navigation menu" onOpenAutoFocus={(event) => event.preventDefault()} class="geary-popover md:hidden absolute inset-x-0 top-full z-40 border-t border-b border-border-subtle bg-surface-card px-4 py-3 shadow-md">
+  <nav aria-label="Mobile navigation">
     <ul class="space-y-1">
       <li><a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Home</a></li>
       <li>
-        <details bind:this={mobileExploreEl} use:animatedDetails class="group">
-          <summary class={`flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-lg px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></summary>
-          <ul data-animated-menu class="ml-3 origin-top border-l border-border-subtle pl-2">
+        <Collapsible.Root bind:open={mobileExploreOpen} class="group">
+          <Collapsible.Trigger class={`flex w-full min-h-[44px] cursor-pointer items-center justify-between rounded-lg px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Explore <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></Collapsible.Trigger>
+          <Collapsible.Content class="geary-disclosure">
+          <ul class="ml-3 origin-top border-l border-border-subtle pl-2">
             {#each EXPLORE_LINKS as item (item.key)}
               <li><a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>{item.label}</a></li>
             {/each}
           </ul>
-        </details>
+          </Collapsible.Content>
+        </Collapsible.Root>
       </li>
       {#if BOOTH_DIRECTORY_ENABLED}<li><a href="/booths" aria-current={currentSection === 'booths' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'booths' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>ALABFest</a></li>{/if}
       <li><a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>About Geary</a></li>
       <li><a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Contribute</a></li>
     </ul>
   </nav>
+  </Popover.ContentStatic>
+  </Popover.Root>
 </header>

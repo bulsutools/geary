@@ -28,6 +28,9 @@
 
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { tick } from 'svelte';
+  import { Combobox } from 'bits-ui';
+  import { fade } from 'svelte/transition';
   import { page } from '$app/state';
   import { CATEGORIES, type CategoryMeta } from '../../data/categories';
   import { filterAndRankArticles } from '#lib/search';
@@ -65,13 +68,23 @@
   let fetchError = $state(false);
   let isOpen = $state(false);
   let activeIndex = $state(-1);
+  let keyboardMoved = $state(false);
   let isHydrated = $state(false);
   let isFocused = $state(false);
   let placeholderIndex = $state(0);
   let placeholderVisible = $state(true);
 
-  let containerEl: HTMLDivElement | undefined = $state();
-  let inputEl: HTMLInputElement | undefined = $state();
+  let inputEl = $state<HTMLInputElement | null>(null);
+  let panelEl: HTMLDivElement | undefined = $state();
+  let reducedMotion = $state(true);
+
+  $effect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => { reducedMotion = media.matches; };
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  });
 
   const isHero = $derived(variant === 'hero');
   const trimmedQuery = $derived(query.trim());
@@ -95,10 +108,6 @@
     return [...pages, ...articles].slice(0, 8);
   });
   const showPanel = $derived(isOpen && (trimmedQuery.length > 0 || fetchError));
-  const activeOptionId = $derived(
-    activeIndex >= 0 && results[activeIndex] ? `${panelId}-opt-${activeIndex}` : undefined,
-  );
-
   // Close dropdown on SPA route change
   $effect(() => {
     const _path = page.url.pathname;
@@ -165,19 +174,6 @@
     };
   });
 
-  // Outside click dismissal
-  $effect(() => {
-    const handleOutsidePointer = (event: MouseEvent) => {
-      if (containerEl && !containerEl.contains(event.target as Node)) {
-        isOpen = false;
-        activeIndex = -1;
-      }
-    };
-
-    document.addEventListener('mousedown', handleOutsidePointer);
-    return () => document.removeEventListener('mousedown', handleOutsidePointer);
-  });
-
   // Global `/` and `Ctrl/Cmd+K` shortcut
   $effect(() => {
     if (!enableGlobalShortcut) return;
@@ -187,12 +183,6 @@
       isOpen = true;
       void ensureIndexLoaded();
     });
-  });
-
-  // Keep active option visible
-  $effect(() => {
-    if (!activeOptionId) return;
-    document.getElementById(activeOptionId)?.scrollIntoView({ block: 'nearest' });
   });
 
   async function ensureIndexLoaded(forceRetry = false) {
@@ -221,39 +211,13 @@
   function handleInputKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       isOpen = false;
-      activeIndex = -1;
       inputEl?.blur();
-      return;
-    }
-
-    if (event.key === 'ArrowDown') {
-      if (results.length > 0) {
-        event.preventDefault();
-        isOpen = true;
-        activeIndex = (activeIndex + 1) % results.length;
-      }
-      return;
-    }
-
-    if (event.key === 'ArrowUp') {
-      if (results.length > 0) {
-        event.preventDefault();
-        isOpen = true;
-        activeIndex = activeIndex <= 0 ? results.length - 1 : activeIndex - 1;
-      }
-      return;
-    }
-
-    if (event.key === 'Enter' && activeIndex >= 0 && results[activeIndex]) {
-      event.preventDefault();
-      const targetHref = results[activeIndex].href;
-      isOpen = false;
-      activeIndex = -1;
-      void goto(targetHref);
-      return;
-    }
-
-    if (event.key === 'Enter' && isHero && trimmedQuery && !event.isComposing) {
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      // Bits highlights the first match as the query changes. Keep the first
+      // Down press on that match, as in the original search interaction.
+      if (!keyboardMoved && event.key === 'ArrowDown' && activeIndex === 0) event.preventDefault();
+      keyboardMoved = true;
+    } else if (event.key === 'Enter' && isHero && trimmedQuery && !keyboardMoved && !event.isComposing) {
       event.preventDefault();
       isOpen = false;
       if (trimmedQuery.toLowerCase() === 'do a barrel roll') sessionStorage.setItem('geary-barrel-roll', '1');
@@ -261,10 +225,19 @@
       void goto(`/articles?${new URLSearchParams({ q: trimmedQuery })}`);
     }
   }
+
+  async function selectResult(value: string) {
+    const result = results.find((item) => item.key === value);
+    if (!result) return;
+    isOpen = false;
+    void goto(result.href);
+    await tick();
+    if (inputEl) inputEl.value = query;
+  }
 </script>
 
+<Combobox.Root type="single" bind:open={() => showPanel, (next) => isOpen = next} inputValue={query} bind:value={() => '', selectResult} loop>
 <div
-  bind:this={containerEl}
   class={isHero ? 'relative w-full max-w-2xl mx-auto' : 'relative w-full'}
 >
   <label for={inputId} class="sr-only">Search Geary</label>
@@ -285,18 +258,12 @@
         />
       </svg>
 
-      <input
-        bind:this={inputEl}
+      <Combobox.Input
+        bind:ref={inputEl}
         id={inputId}
         type="text"
         inputmode="search"
         enterkeyhint="search"
-        role="combobox"
-        value={query}
-        aria-expanded={showPanel}
-        aria-controls={showPanel ? panelId : undefined}
-        aria-autocomplete="list"
-        aria-activedescendant={activeOptionId}
         data-search-ready={isHydrated ? 'true' : 'false'}
         placeholder={isHero ? '' : 'Search Geary...'}
         onfocus={() => {
@@ -311,6 +278,7 @@
           const nextValue = (event.currentTarget as HTMLInputElement).value;
           query = nextValue;
           activeIndex = -1;
+          keyboardMoved = false;
           isOpen = nextValue.trim().length > 0 || fetchError;
           void ensureIndexLoaded();
         }}
@@ -365,85 +333,53 @@
   </div>
 
   {#if showPanel}
-    <div
-      id={panelId}
+    <div bind:this={panelEl} transition:fade={{ duration: reducedMotion ? 0 : 140 }}
       class={`z-50 mt-2 rounded-xl border border-border-subtle bg-surface-card shadow-lg max-h-[400px] overflow-y-auto ${
-        isHero
-          ? 'absolute inset-x-0 top-full'
-          : 'fixed inset-x-4 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-[24rem]'
+        isHero ? 'absolute inset-x-0 top-full' : 'fixed inset-x-4 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-[24rem]'
       }`}
     >
-      {#if isLoading && items.length === 0}
-        <div class="px-4 py-5 text-sm text-ink-secondary">
-          Loading article index...
-        </div>
-      {:else if fetchError && results.length === 0}
-        <div class="p-4 text-left space-y-3">
-          <p class="text-sm font-medium text-ink-primary">
-            Search index couldn't load right now.
-          </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onclick={() => void ensureIndexLoaded(true)}
-              class="inline-flex min-h-[36px] items-center rounded-lg border border-brand-crimson bg-brand-crimson-wash px-3 py-1.5 text-xs font-semibold text-brand-crimson hover:bg-brand-crimson-solid hover:text-white transition-colors"
-            >
-              Retry search
-            </button>
+      <Combobox.ContentStatic id={panelId} aria-label="Search results" class="geary-popover"
+        onInteractOutside={(event) => { if (event.target instanceof Node && panelEl?.contains(event.target)) event.preventDefault(); }}
+      >
+        {#if isLoading && items.length === 0}
+          <Combobox.Item value="__loading__" disabled class="px-4 py-5 text-sm text-ink-secondary">Loading article index...</Combobox.Item>
+        {:else if fetchError && results.length === 0}
+          <Combobox.Item value="__error__" disabled class="px-4 pt-4 text-sm font-medium text-ink-primary">Search index couldn't load right now.</Combobox.Item>
+        {:else if results.length > 0}
+          <div class="divide-y divide-border-subtle">
+            {#each results as item, index (item.key)}
+              <Combobox.Item value={item.key} label={item.title} onHighlight={() => activeIndex = index} class="block cursor-pointer px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-crimson-wash data-highlighted:bg-brand-crimson-wash">
+                {#snippet child({ props })}
+                  <a {...props} href={item.href}
+                    onpointerdown={(event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) typeof props.onpointerdown === 'function' && props.onpointerdown(event); }}
+                    onpointerup={(event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) typeof props.onpointerup === 'function' && props.onpointerup(event); }}
+                    onclick={(event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) event.preventDefault(); }}
+                  >
+                    <p class="text-sm font-semibold text-ink-primary">{item.title}</p>
+                    <p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">{item.preview}</p>
+                  </a>
+                {/snippet}
+              </Combobox.Item>
+            {/each}
           </div>
+        {:else}
+          <Combobox.Item value="__empty__" disabled class="px-4 py-4 text-sm text-ink-primary">No results matched <span class="font-semibold">“{trimmedQuery}”</span>.</Combobox.Item>
+        {/if}
+      </Combobox.ContentStatic>
+      {#if fetchError && results.length === 0 && !(isLoading && items.length === 0)}
+        <div class="space-y-3 p-4 text-left">
+          <button type="button" onclick={() => void ensureIndexLoaded(true)} class="inline-flex min-h-[36px] items-center rounded-lg border border-brand-crimson bg-brand-crimson-wash px-3 py-1.5 text-xs font-semibold text-brand-crimson hover:bg-brand-crimson-solid hover:text-white transition-colors">Retry search</button>
           <div class="border-t border-border-subtle pt-3">
-            <p class="mb-2 text-xs font-medium text-ink-secondary">
-              Browse by category instead:
-            </p>
+            <p class="mb-2 text-xs font-medium text-ink-secondary">Browse by category instead:</p>
             <div class="flex flex-wrap gap-1.5">
               {#each dynamicCategories as category (category.slug)}
-                <a
-                  href={`/categories/${category.slug}`}
-                  class="inline-flex items-center rounded-full border border-border-subtle bg-canvas-paper px-3 py-1 text-xs font-medium text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors"
-                >
-                  {category.title}
-                </a>
+                <a href={`/categories/${category.slug}`} class="inline-flex items-center rounded-full border border-border-subtle bg-canvas-paper px-3 py-1 text-xs font-medium text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors">{category.title}</a>
               {/each}
             </div>
           </div>
-        </div>
-      {:else if results.length > 0}
-        <ul role="listbox" aria-label="Search results" class="divide-y divide-border-subtle">
-          {#each results as item, index (item.key)}
-            {@const isActive = index === activeIndex}
-            <li role="none">
-              <a
-                id={`${panelId}-opt-${index}`}
-                role="option"
-                aria-selected={isActive}
-                href={item.href}
-                onmouseenter={() => {
-                  activeIndex = index;
-                }}
-                onclick={() => {
-                  isOpen = false;
-                }}
-                class={`block px-4 py-3 text-left transition-colors duration-150 ${
-                  isActive ? 'bg-brand-crimson-wash' : 'hover:bg-brand-crimson-wash'
-                }`}
-              >
-                <p class="text-sm font-semibold text-ink-primary">
-                  {item.title}
-                </p>
-                <p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">
-                  {item.preview}
-                </p>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <div class="p-4 text-left">
-          <p class="text-sm text-ink-primary">
-            No results matched <span class="font-semibold">“{trimmedQuery}”</span>.
-          </p>
         </div>
       {/if}
     </div>
   {/if}
 </div>
+</Combobox.Root>

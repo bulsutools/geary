@@ -513,3 +513,29 @@
   background-color: var(--cal-bg);
   border-color: var(--cal-border);
 }
+
+
+/* Shared enter and exit motion for Bits UI overlays and disclosures. */
+.geary-disclosure { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .geary-popover[data-state="open"] { animation: geary-popover-in 160ms ease-out; }
+  .geary-popover[data-state="closed"] { animation: geary-popover-out 120ms ease-in; }
+  .geary-disclosure[data-state="open"] { animation: geary-disclosure-open 180ms ease-out; }
+  .geary-disclosure[data-state="closed"] { animation: geary-disclosure-close 150ms ease-in; }
+}
+@keyframes geary-popover-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes geary-popover-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(.97); }
+}
+@keyframes geary-disclosure-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--bits-collapsible-content-height); opacity: 1; }
+}
+@keyframes geary-disclosure-close {
+  from { height: var(--bits-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Combobox } from 'bits-ui';
   import type { MapSearchMatch } from '#lib/map-search';
   import { bindSearchShortcut } from '#lib/search-shortcut';
 
@@ -13,71 +14,25 @@
   const { query, matches, onQueryChange, onSelectMatch, onClear }: Props = $props();
 
   const uid = $props.id();
-  const listboxId = `${uid}-listbox`;
   const searchInputId = `${uid}-input`;
 
   let dropdownOpen = $state(false);
-  let activeMatchIndex = $state(-1);
-  let wrapperEl: HTMLDivElement | undefined = $state();
-  let inputEl: HTMLInputElement | undefined = $state();
+  let keyboardMoved = $state(false);
+  let highlightedKey = $state('');
+  let inputEl = $state<HTMLInputElement | null>(null);
 
   const showDropdown = $derived(dropdownOpen && query.trim().length > 0);
-  const activeMatch = $derived(activeMatchIndex >= 0 ? matches[activeMatchIndex] : undefined);
-  const activeOptionId = $derived(
-    activeMatch ? `map-match-${activeMatch.kind}-${activeMatch.id}` : undefined,
-  );
-
   $effect(() => bindSearchShortcut(() => inputEl?.focus()));
 
-  $effect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (wrapperEl && event.target instanceof Node && !wrapperEl.contains(event.target)) {
-        dropdownOpen = false;
-      }
-    }
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  });
-
-  $effect(() => {
-    if (!activeOptionId) return;
-    document.getElementById(activeOptionId)?.scrollIntoView({ block: 'nearest' });
-  });
-
-  function handleSelect(match: MapSearchMatch) {
-    onSelectMatch(match);
+  function handleSelect(value: string) {
+    const match = matches.find((item) => `${item.kind}:${item.id}` === value);
+    if (match) onSelectMatch(match);
     dropdownOpen = false;
-    activeMatchIndex = -1;
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (!dropdownOpen || matches.length === 0) {
-      if (event.key === 'ArrowDown' && matches.length > 0) {
-        event.preventDefault();
-        dropdownOpen = true;
-        activeMatchIndex = 0;
-      }
-      return;
-    }
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      activeMatchIndex = (activeMatchIndex + 1) % matches.length;
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      activeMatchIndex = activeMatchIndex <= 0 ? matches.length - 1 : activeMatchIndex - 1;
-    } else if (event.key === 'Enter' && activeMatch) {
-      event.preventDefault();
-      handleSelect(activeMatch);
-    } else if (event.key === 'Escape') {
-      dropdownOpen = false;
-      activeMatchIndex = -1;
-    }
   }
 </script>
 
+<Combobox.Root type="single" bind:open={() => showDropdown, (next) => dropdownOpen = next} bind:value={() => '', handleSelect} inputValue={query} loop>
 <div
-  bind:this={wrapperEl}
   class="relative overflow-visible lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-surface-card lg:shadow-md"
 >
   <div class="relative flex items-center">
@@ -92,26 +47,26 @@
       <circle cx="11" cy="11" r="8" />
       <path d="m21 21-4.3-4.3" />
     </svg>
-    <input
-      bind:this={inputEl}
+    <Combobox.Input
+      bind:ref={inputEl}
       id={searchInputId}
       type="search"
-      value={query}
-      role="combobox"
       aria-label="Search offices, services, or buildings"
-      aria-expanded={showDropdown}
-      aria-controls={showDropdown && matches.length > 0 ? listboxId : undefined}
-      aria-autocomplete="list"
-      aria-activedescendant={activeOptionId}
       oninput={(event) => {
         onQueryChange((event.currentTarget as HTMLInputElement).value);
+        keyboardMoved = false;
         dropdownOpen = true;
-        activeMatchIndex = -1;
       }}
       onfocus={() => {
         if (query.trim()) dropdownOpen = true;
       }}
-      onkeydown={handleKeyDown}
+      onkeydown={(event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          const first = matches[0];
+          if (!keyboardMoved && event.key === 'ArrowDown' && first && highlightedKey === `${first.kind}:${first.id}`) event.preventDefault();
+          keyboardMoved = true;
+        }
+      }}
       placeholder="Search Map..."
       class="w-full rounded-full border border-border-subtle bg-surface-card py-3 pr-11 pl-11 text-sm text-ink-primary shadow-md placeholder:text-ink-muted focus:border-brand-crimson focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 lg:rounded-none lg:border-0 lg:bg-transparent lg:py-3.5 lg:shadow-none lg:focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
     />
@@ -122,7 +77,6 @@
         onclick={() => {
           onClear();
           dropdownOpen = false;
-          activeMatchIndex = -1;
         }}
         class="absolute right-2 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
       >
@@ -147,32 +101,20 @@
     {/if}
   </div>
 
-  {#if showDropdown}
-    <div class="absolute right-0 left-0 z-30 mt-2 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border-subtle bg-surface-card shadow-lg lg:static lg:mt-0 lg:max-h-64 lg:rounded-none lg:border-0 lg:border-t lg:shadow-none">
+    <Combobox.ContentStatic aria-label="Campus location search results" class="geary-popover absolute right-0 left-0 z-30 mt-2 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border-subtle bg-surface-card shadow-lg lg:static lg:mt-0 lg:max-h-64 lg:rounded-none lg:border-0 lg:border-t lg:shadow-none">
       {#if matches.length === 0}
-        <div class="px-4 py-3 text-sm text-ink-secondary">
+        <Combobox.Item value="__empty__" disabled class="px-4 py-3 text-sm text-ink-secondary">
           No campus locations matched
           <span class="font-semibold text-ink-primary">"{query}"</span>.
-        </div>
+        </Combobox.Item>
       {:else}
-        <ul
-          id={listboxId}
-          role="listbox"
-          aria-label="Campus location search results"
-          class="divide-y divide-border-subtle"
-        >
-          {#each matches as match, idx (`${match.kind}-${match.id}`)}
-            {@const isActive = idx === activeMatchIndex}
-            <li role="none">
-              <button
-                id={`map-match-${match.kind}-${match.id}`}
-                type="button"
-                role="option"
-                aria-selected={isActive}
-                onclick={() => handleSelect(match)}
-                class={`flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors ${
-                  isActive ? 'bg-brand-crimson-wash' : 'hover:bg-surface-subtle'
-                }`}
+        <div class="divide-y divide-border-subtle">
+          {#each matches as match (`${match.kind}-${match.id}`)}
+              <Combobox.Item
+                value={`${match.kind}:${match.id}`}
+                label={match.name}
+                onHighlight={() => highlightedKey = `${match.kind}:${match.id}`}
+                class="flex w-full cursor-pointer items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-subtle data-highlighted:bg-brand-crimson-wash"
               >
                 <span
                   aria-hidden="true"
@@ -208,11 +150,10 @@
                     {/if}
                   </p>
                 </div>
-              </button>
-            </li>
+              </Combobox.Item>
           {/each}
-        </ul>
+        </div>
       {/if}
-    </div>
-  {/if}
+    </Combobox.ContentStatic>
 </div>
+</Combobox.Root>

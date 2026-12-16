@@ -29,7 +29,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { animate } from 'motion';
-  import { fade } from 'svelte/transition';
+  import { Popover } from 'bits-ui';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { formatArticleDate } from '#lib/articles';
@@ -73,21 +73,17 @@
   let lastQuestion = $state('');
   let history = $state<{ question: string; phase: Phase; sources: AskSource[]; segments: AnswerSegment[] }[]>([]);
 
-  let launcherEl: HTMLButtonElement | undefined = $state();
+  let launcherEl = $state<HTMLButtonElement | null>(null);
   let inputEl: HTMLInputElement | undefined = $state();
   let scrollEl: HTMLDivElement | undefined = $state();
   let keyboardInset = $state(0);
   let visualHeight = $state<number | null>(null);
 
-  function animateEntry(node: HTMLElement, kind: 'panel' | 'message' | 'sources' = 'message') {
+  function animateEntry(node: HTMLElement, kind: 'message' | 'sources' = 'message') {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const distance = kind === 'panel' ? 6 : kind === 'message' ? 5 : 3;
+    const distance = kind === 'message' ? 5 : 3;
     const controls = animate(node, { opacity: [0, 1], y: [distance, 0] }, { duration: 0.2, ease: 'easeOut' });
     return () => controls.stop();
-  }
-
-  function panelExit(node: Element) {
-    return fade(node, { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 120 });
   }
 
   const busy = $derived(phase === 'loading' || phase === 'asking');
@@ -133,14 +129,6 @@
 
   }
 
-  function toggleWidget() {
-    if (open) {
-      closeWidget();
-    } else {
-      void openWidget();
-    }
-  }
-
   $effect(() => {
     void page.url.pathname;
     footerVisible = false;
@@ -160,17 +148,10 @@
     const onOpenEvent = () => {
       void openWidget();
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && open) {
-        closeWidget();
-      }
-    };
     window.addEventListener('geary:open-ask', onOpenEvent);
-    document.addEventListener('keydown', onKeyDown);
     document.addEventListener('click', handleAnswerClick, true);
     return () => {
       window.removeEventListener('geary:open-ask', onOpenEvent);
-      document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('click', handleAnswerClick, true);
     };
   });
@@ -324,15 +305,14 @@
   }
 </script>
 
-{#if open}
-  <div
+<Popover.Root open={open} onOpenChange={(next) => next ? void openWidget() : closeWidget()}>
+  <Popover.ContentStatic
     id={panelId}
-    {@attach (node) => animateEntry(node, 'panel')}
-    out:panelExit
-    role="dialog"
+    onOpenAutoFocus={(event) => event.preventDefault()}
+    onInteractOutside={(event) => event.preventDefault()}
     aria-label="Ask Geary"
     style={panelStyle}
-    class={`fixed right-4 ${footerVisible ? 'bottom-40 max-h-[calc(100dvh-15rem)]' : 'bottom-24 max-h-[calc(100dvh-11rem)]'} z-50 flex h-[min(80dvh,720px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:h-auto sm:max-h-[min(76dvh,560px,calc(100dvh-11rem))]`}
+    class={`geary-popover fixed right-4 ${footerVisible ? 'bottom-40 max-h-[calc(100dvh-15rem)]' : 'bottom-24 max-h-[calc(100dvh-11rem)]'} z-50 flex h-[min(80dvh,720px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:h-auto sm:max-h-[min(76dvh,560px,calc(100dvh-11rem))]`}
   >
     <header class="flex items-center justify-between gap-3 border-b border-border-subtle bg-surface-card px-4 py-3">
       <div class="flex items-center gap-2.5">
@@ -526,17 +506,12 @@
         {/if}
       </button>
     </form>
-  </div>
-{/if}
+  </Popover.ContentStatic>
 
 <div class={`fixed right-4 ${footerVisible ? 'bottom-24' : 'bottom-6'} z-40 sm:right-6 sm:bottom-6`}>
-  <button
-    bind:this={launcherEl}
-    type="button"
-    onclick={toggleWidget}
+  <Popover.Trigger
+    bind:ref={launcherEl}
     aria-label={hasUnread ? 'Ask Geary, 1 unread message' : 'Ask Geary'}
-    aria-expanded={open}
-    aria-controls={panelId}
     title="Ask Geary"
     class="inline-flex h-14 w-14 items-center justify-center rounded-full border border-border-strong bg-surface-card shadow-lg transition-all duration-150 hover:scale-105 hover:border-brand-crimson hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson focus-visible:ring-offset-2"
   >
@@ -551,7 +526,7 @@
       <circle cx="16" cy="16" r="6.5" fill="var(--color-brand-gold)" />
       <circle cx="16" cy="16" r="3.4" fill="var(--color-surface-card)" />
     </svg>
-  </button>
+  </Popover.Trigger>
 
   {#if hasUnread}
     <span
@@ -563,3 +538,5 @@
     </span>
   {/if}
 </div>
+
+</Popover.Root>
