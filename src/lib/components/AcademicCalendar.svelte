@@ -296,7 +296,7 @@
   aria-label="BulSU Academic Calendar events"
   class="flex flex-col md:h-full md:min-h-0 md:overflow-hidden"
 >
-  <div class="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_360px] md:grid-rows-[auto_minmax(0,1fr)] md:gap-3 md:p-3 lg:grid-cols-[minmax(0,1fr)_400px]">
+  <div class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[auto_minmax(0,1fr)] md:gap-4 md:px-6 md:py-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
     <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-canvas-paper px-4 py-2.5 md:col-start-1 md:row-start-1 md:border-0 md:p-0">
       <div class="flex w-full items-center gap-2">
         <Combobox.Root type="single" bind:open={() => showSearchResults, (next) => searchResultsOpen = next} inputValue={query} bind:value={() => '', (value) => { const event = filteredEvents.find((item) => item.id === value); if (event) void selectSearchResult(event); }} loop>
