@@ -1,12 +1,35 @@
 <script lang="ts">
+  import { enhance } from '$app/forms';
+  import { Dialog } from 'bits-ui';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
+  let inviteModalOpen = $state(false);
+  let inviteModalUrl = $state('');
+  let inviteModalEmail = $state('');
   let copied = $state(false);
 
-  async function copyInviteUrl(url: string) {
+  const editorRows = $derived([
+    ...data.invites.map((invite) => ({
+      key: `invite:${invite.id}`,
+      id: invite.id,
+      email: invite.email,
+      status: 'pending' as const,
+      expiresAt: invite.expiresAt,
+    })),
+    ...data.editors.map((editor) => ({
+      key: `editor:${editor.id}`,
+      id: editor.id,
+      email: editor.email,
+      status: 'active' as const,
+      expiresAt: '',
+    })),
+  ]);
+
+  async function copyInviteUrl() {
+    if (!inviteModalUrl) return;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(inviteModalUrl);
       copied = true;
       setTimeout(() => {
         copied = false;
@@ -25,33 +48,9 @@
   </p>
 {/if}
 
-{#if form?.inviteUrl}
-  <div class="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-    <p class="text-sm font-medium text-ink-primary">
-      One-time invite link for <span class="font-semibold">{form.inviteEmail}</span> (expires in 48 hours):
-    </p>
-    <div class="mt-2 flex flex-wrap items-center gap-2">
-      <input
-        type="text"
-        readonly
-        value={form.inviteUrl}
-        aria-label="Editor invite link"
-        class="h-9 flex-1 min-w-[240px] rounded-lg border border-border-strong bg-canvas-paper px-3 font-mono text-xs text-ink-primary"
-      />
-      <button
-        type="button"
-        onclick={() => copyInviteUrl(form.inviteUrl!)}
-        class="h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-95"
-      >
-        {copied ? 'Copied' : 'Copy link'}
-      </button>
-    </div>
-  </div>
-{/if}
-
 <section class="mt-6">
-  <h2 class="font-heading text-lg font-semibold text-ink-primary">Admins (GitHub)</h2>
-  <form method="POST" action="?/addAdmin" class="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-card p-5">
+  <h2 class="font-heading text-lg font-semibold text-ink-primary">Admins</h2>
+  <form method="POST" action="?/addAdmin" use:enhance class="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-card p-5">
     <label class="flex-1 min-w-[220px] text-sm">
       <span class="font-medium text-ink-primary">GitHub Username</span>
       <input name="githubLogin" required placeholder="e.g. octocat" class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
@@ -76,7 +75,7 @@
             <td class="px-4 py-2.5 font-medium text-ink-primary">@{admin.githubLogin}</td>
             <td class="px-4 py-2.5 text-xs uppercase text-ink-secondary">admin</td>
             <td class="px-4 py-2.5 text-right">
-              <form method="POST" action="?/deleteAdmin">
+              <form method="POST" action="?/deleteAdmin" use:enhance>
                 <input type="hidden" name="githubLogin" value={admin.githubLogin} />
                 <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
                   Remove
@@ -91,8 +90,23 @@
 </section>
 
 <section class="mt-8">
-  <h2 class="font-heading text-lg font-semibold text-ink-primary">Editors (Invite Link)</h2>
-  <form method="POST" action="?/inviteEditor" class="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-card p-5">
+  <h2 class="font-heading text-lg font-semibold text-ink-primary">Editors</h2>
+  <form
+    method="POST"
+    action="?/inviteEditor"
+    use:enhance={() => {
+      return async ({ result, update }) => {
+        await update();
+        if (result.type === 'success' && result.data && 'inviteUrl' in result.data) {
+          inviteModalUrl = String(result.data.inviteUrl);
+          inviteModalEmail = String(result.data.inviteEmail ?? '');
+          copied = false;
+          inviteModalOpen = true;
+        }
+      };
+    }}
+    class="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-card p-5"
+  >
     <label class="flex-1 min-w-[220px] text-sm">
       <span class="font-medium text-ink-primary">Editor Email</span>
       <input type="email" name="email" required placeholder="editor@bulsu.edu.ph" class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
@@ -102,62 +116,52 @@
     </button>
   </form>
 
-  {#if data.invites.length > 0}
-    <div class="mt-3 overflow-x-auto rounded-xl border border-border-subtle bg-surface-card">
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-border-subtle bg-surface-subtle text-xs uppercase text-ink-muted">
-          <tr>
-            <th class="px-4 py-2.5">Pending Invite</th>
-            <th class="px-4 py-2.5">Expires</th>
-            <th class="px-4 py-2.5 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-border-subtle">
-          {#each data.invites as invite (invite.id)}
-            <tr>
-              <td class="px-4 py-2.5 font-medium text-ink-primary">{invite.email}</td>
-              <td class="px-4 py-2.5 text-xs text-ink-secondary">{invite.expiresAt.slice(0, 10)}</td>
-              <td class="px-4 py-2.5 text-right">
-                <form method="POST" action="?/revokeInvite">
-                  <input type="hidden" name="id" value={invite.id} />
-                  <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
-                    Revoke
-                  </button>
-                </form>
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
-
   <div class="mt-3 overflow-x-auto rounded-xl border border-border-subtle bg-surface-card">
     <table class="w-full text-left text-sm">
       <thead class="border-b border-border-subtle bg-surface-subtle text-xs uppercase text-ink-muted">
         <tr>
           <th class="px-4 py-2.5">Editor Email</th>
-          <th class="px-4 py-2.5">Role</th>
+          <th class="px-4 py-2.5">Status</th>
           <th class="px-4 py-2.5 text-right">Actions</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border-subtle">
-        {#if data.editors.length === 0}
+        {#if editorRows.length === 0}
           <tr>
-            <td colspan="3" class="px-4 py-4 text-center text-sm text-ink-muted">No active editors yet.</td>
+            <td colspan="3" class="px-4 py-4 text-center text-sm text-ink-muted">No editors or pending invites yet.</td>
           </tr>
         {:else}
-          {#each data.editors as editor (editor.id)}
+          {#each editorRows as row (row.key)}
             <tr>
-              <td class="px-4 py-2.5 font-medium text-ink-primary">{editor.email}</td>
-              <td class="px-4 py-2.5 text-xs uppercase text-ink-secondary">editor</td>
+              <td class="px-4 py-2.5 font-medium text-ink-primary">{row.email}</td>
+              <td class="px-4 py-2.5">
+                {#if row.status === 'pending'}
+                  <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                    Pending
+                  </span>
+                  <span class="ml-1.5 text-xs text-ink-muted">expires {row.expiresAt.slice(0, 10)}</span>
+                {:else}
+                  <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    Active
+                  </span>
+                {/if}
+              </td>
               <td class="px-4 py-2.5 text-right">
-                <form method="POST" action="?/deleteEditor">
-                  <input type="hidden" name="id" value={editor.id} />
-                  <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
-                    Remove
-                  </button>
-                </form>
+                {#if row.status === 'pending'}
+                  <form method="POST" action="?/revokeInvite" use:enhance>
+                    <input type="hidden" name="id" value={row.id} />
+                    <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
+                      Revoke
+                    </button>
+                  </form>
+                {:else}
+                  <form method="POST" action="?/deleteEditor" use:enhance>
+                    <input type="hidden" name="id" value={row.id} />
+                    <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
+                      Remove
+                    </button>
+                  </form>
+                {/if}
               </td>
             </tr>
           {/each}
@@ -166,3 +170,49 @@
     </table>
   </div>
 </section>
+
+<Dialog.Root bind:open={inviteModalOpen}>
+  <Dialog.Portal>
+    <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
+    <Dialog.Content class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <Dialog.Title class="font-heading text-lg font-bold text-ink-primary">
+          One-Time Invite Link
+        </Dialog.Title>
+        <Dialog.Close type="button" aria-label="Close" class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink-primary">
+          ✕
+        </Dialog.Close>
+      </div>
+      <p class="mt-2 text-sm text-ink-secondary">
+        Share this link with <span class="font-medium text-ink-primary">{inviteModalEmail}</span>. It expires in 48 hours and can only be used once.
+      </p>
+      <div class="mt-4 flex items-center gap-2">
+        <input
+          type="text"
+          readonly
+          value={inviteModalUrl}
+          aria-label="Editor invite link"
+          class="h-10 flex-1 min-w-0 rounded-lg border border-border-strong bg-canvas-paper px-3 font-mono text-xs text-ink-primary"
+        />
+        <button
+          type="button"
+          onclick={copyInviteUrl}
+          aria-label={copied ? 'Copied invite link' : 'Copy invite link'}
+          title={copied ? 'Copied' : 'Copy link'}
+          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand-crimson-solid text-white hover:opacity-95"
+        >
+          {#if copied}
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 10.5 3.5 3.5 7.5-8" />
+            </svg>
+          {:else}
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
+              <rect x="7" y="7" width="9" height="10" rx="1.5" />
+              <path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-6A1.5 1.5 0 0 0 4 4.5v8A1.5 1.5 0 0 0 5.5 14H7" />
+            </svg>
+          {/if}
+        </button>
+      </div>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>

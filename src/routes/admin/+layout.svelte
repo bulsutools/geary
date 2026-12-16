@@ -39,7 +39,7 @@
 </script>
 
 <SeoHead
-  title="Admin - Geary"
+  title={pathname === '/admin/login' ? 'Geary Login' : 'Admin - Geary'}
   description="Geary content management dashboard."
   canonicalUrl={new URL(pathname, data.siteOrigin).href}
   ogImageUrl={new URL('/og-image.png', data.siteOrigin).href}
