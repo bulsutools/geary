@@ -13,10 +13,11 @@
   import '../styles/global.css';
 
   import type { Snippet } from 'svelte';
-  import { page } from '$app/state';
+  import { navigating, page } from '$app/state';
   import Header, { type NavSection } from '#lib/components/Header.svelte';
   import Footer from '#lib/components/Footer.svelte';
   import AskPanel from '#lib/components/AskPanel.svelte';
+  import RouteLoader from '#lib/components/RouteLoader.svelte';
   import type { CategoryMeta, CategorySlug } from '../data/categories';
 
   interface Props {
@@ -58,6 +59,9 @@
   const lockViewport = $derived(!isError && pathname === '/map');
   const lockDesktopViewport = $derived(!isError && pathname === '/calendar');
   const isHome = $derived(!isError && pathname === '/');
+  const isNavigating = $derived(
+    Boolean(navigating.to && (navigating.to.url.pathname.replace(/\/+$/, '') || '/') !== pathname),
+  );
 
   $effect(() => {
     const locked = lockViewport;
@@ -104,7 +108,11 @@
           ? 'flex flex-1 flex-col'
           : 'flex-1'}
   >
-    {@render children()}
+    {#if isNavigating}
+      <RouteLoader />
+    {:else}
+      {@render children()}
+    {/if}
   </main>
 
   {#if !hideFooter}
