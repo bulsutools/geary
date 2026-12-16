@@ -3,14 +3,18 @@ name: CI
 on:
   pull_request:
     paths-ignore:
-      - "**.md"
       - "docs/**"
+      - "README.md"
+      - "ROADMAP.md"
+      - "AGENTS.md"
   push:
     branches:
       - main
     paths-ignore:
-      - "**.md"
       - "docs/**"
+      - "README.md"
+      - "ROADMAP.md"
+      - "AGENTS.md"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -25,8 +29,9 @@ env:
 
 jobs:
   verify:
-    name: Verify (typecheck, unit, build)
+    name: Verify (lint, typecheck, schema, unit, builds)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,13 +39,26 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
 
       - name: Install dependencies
         run: mkdir -p node_modules && bun install --frozen-lockfile
 
+      - name: Lint (oxlint)
+        run: bun run lint
+
       - name: Svelte & TypeScript check
         run: bun run check
+
+      - name: Drizzle migration integrity check
+        run: bunx drizzle-kit check
 
       - name: Push schema and seed local SQLite
         run: bun run db:push && bun run db:seed
@@ -48,13 +66,17 @@ jobs:
       - name: Unit tests
         run: bun test tests/unit
 
-      - name: Production SSR build
+      - name: Production SSR build (Vercel)
         run: bun run build
+
+      - name: Production SSR build (Cloudflare)
+        run: bun run build:cloudflare
 
   e2e:
     name: E2E & Accessibility Smoke
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,13 +84,32 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
 
       - name: Install dependencies
         run: mkdir -p node_modules && bun install --frozen-lockfile
 
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+
       - name: Install Playwright browsers & dependencies
-        run: bunx playwright install --with-deps chrome chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            bunx playwright install --with-deps chrome chromium
+          else
+            bunx playwright install-deps chrome chromium
+          fi
 
       - name: Push schema and seed local SQLite
         run: bun run db:push && bun run db:seed
@@ -76,8 +117,8 @@ jobs:
       - name: Production SSR build
         run: bun run build
 
-      - name: Run Playwright E2E tests
-        run: bun run test:e2e
+      - name: Run Playwright smoke & accessibility tests
+        run: bunx playwright test tests/e2e/smoke.spec.ts
 
       - name: Upload Playwright report
         if: failure()
@@ -91,6 +132,7 @@ jobs:
     name: Security (Secrets, Auth, RBAC, DB Hardening)
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       SESSION_SECRET: ci-security-test-secret-0123456789abcdef
       ADMIN_GITHUB_USERNAMES: ci-admin
@@ -110,7 +152,14 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
 
       - name: Install dependencies
         run: mkdir -p node_modules && bun install --frozen-lockfile
@@ -124,8 +173,20 @@ jobs:
       - name: Production SSR build
         run: bun run build
 
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+
       - name: Install Playwright browsers & dependencies
-        run: bunx playwright install --with-deps chrome chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            bunx playwright install --with-deps chrome chromium
+          else
+            bunx playwright install-deps chrome chromium
+          fi
 
       - name: Security E2E tests (Auth, RBAC, CSRF, Headers)
         run: bunx playwright test tests/e2e/security.spec.ts

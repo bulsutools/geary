@@ -70,6 +70,6 @@
   <meta name="twitter:image:alt" content={ogImageAlt} />
 
   {#each jsonLdEntries as entry}
-    {@html `<script type="application/ld+json">${serializeJsonLd(entry)}</script>`}
+    {@html `<script type="application/ld+json">${serializeJsonLd(entry)}</` + 'script>'}
   {/each}
 </svelte:head>
