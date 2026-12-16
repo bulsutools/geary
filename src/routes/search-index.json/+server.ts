@@ -1,9 +1,9 @@
 import type { RequestHandler } from './$types';
 import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
-import { getSearchIndex } from '#lib/server/content';
+import { loadSearchIndex } from '#lib/server/repositories/articles';
 
-export const GET: RequestHandler = () => {
-  const items = getSearchIndex();
+export const GET: RequestHandler = async ({ platform }) => {
+  const items = await loadSearchIndex(platform?.env);
 
   return new Response(JSON.stringify(items), {
     headers: {

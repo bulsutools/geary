@@ -1,0 +1,71 @@
+import { asc, eq } from 'drizzle-orm';
+import { buildDynamicCategories, type CategoryIcon, type CategoryMeta } from '../../../data/categories';
+import type { SearchIndexItem } from '#lib/search';
+import { getDb, type DbEnv } from '#lib/server/db';
+import { articles } from '#lib/server/db/schema';
+import { buildSearchIndex, type MarkdownHeading, type ParsedArticle } from '#lib/server/markdown';
+
+function parseJsonArray<T>(raw: string | null): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function hydrateArticle(row: typeof articles.$inferSelect): ParsedArticle {
+  const sources = row.sourcesJson
+    ? parseJsonArray<{ label: string; url?: string }>(row.sourcesJson)
+    : undefined;
+
+  return {
+    id: row.slug,
+    slug: row.slug,
+    data: {
+      title: row.title,
+      category: row.category,
+      ...(row.categoryIcon ? { categoryIcon: row.categoryIcon as CategoryIcon } : {}),
+      updatedDate: new Date(row.updatedDate),
+      ...(row.source ? { source: row.source } : {}),
+      ...(row.sourceUrl ? { sourceUrl: row.sourceUrl } : {}),
+      ...(sources && sources.length > 0 ? { sources } : {}),
+    },
+    body: row.body,
+    html: row.html,
+    headings: parseJsonArray<MarkdownHeading>(row.headingsJson),
+    preview: row.preview,
+  };
+}
+
+export async function loadAllArticles(runtimeEnv?: DbEnv): Promise<ParsedArticle[]> {
+  const db = await getDb(runtimeEnv);
+  const rows = await db.select().from(articles).orderBy(asc(articles.title));
+  return rows.map(hydrateArticle);
+}
+
+export async function loadArticleBySlug(
+  slug: string,
+  runtimeEnv?: DbEnv,
+): Promise<ParsedArticle | undefined> {
+  const db = await getDb(runtimeEnv);
+  const [row] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
+  return row ? hydrateArticle(row) : undefined;
+}
+
+export async function loadSearchIndex(runtimeEnv?: DbEnv): Promise<SearchIndexItem[]> {
+  return buildSearchIndex(await loadAllArticles(runtimeEnv));
+}
+
+export async function loadDynamicCategories(runtimeEnv?: DbEnv): Promise<CategoryMeta[]> {
+  return buildDynamicCategories(await loadAllArticles(runtimeEnv));
+}
+
+export async function loadDynamicCategoryBySlug(
+  slug: string,
+  runtimeEnv?: DbEnv,
+): Promise<CategoryMeta | undefined> {
+  const categories = await loadDynamicCategories(runtimeEnv);
+  return categories.find((category) => category.slug === slug);
+}

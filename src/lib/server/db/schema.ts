@@ -1,0 +1,100 @@
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+export const calendarMeta = sqliteTable('calendar_meta', {
+  id: text('id').primaryKey(),
+  academicYear: text('academic_year').notNull(),
+  sourceLabel: text('source_label').notNull(),
+  sourceUrl: text('source_url').notNull(),
+  presidentialNote: text('presidential_note').notNull(),
+});
+
+export const calendarEvents = sqliteTable('calendar_events', {
+  id: text('id').primaryKey(),
+  month: text('month').notNull(),
+  monthLabel: text('month_label').notNull(),
+  dateText: text('date_text').notNull(),
+  title: text('title').notNull(),
+  category: text('category').notNull(),
+  subjectToPresidentialChange: integer('subject_to_presidential_change', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const mapConfig = sqliteTable('map_config', {
+  id: text('id').primaryKey(),
+  showCampus2: integer('show_campus_2', { mode: 'boolean' }).notNull().default(true),
+  viewBox: text('view_box').notNull(),
+  perimeterPath: text('perimeter_path').notNull(),
+  pathsJson: text('paths_json').notNull(),
+  campus2PathsJson: text('campus_2_paths_json').notNull(),
+});
+
+export const mapParks = sqliteTable('map_parks', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  svgPath: text('svg_path').notNull(),
+  centerX: real('center_x').notNull(),
+  centerY: real('center_y').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const mapGates = sqliteTable('map_gates', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  x: real('x').notNull(),
+  y: real('y').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const mapBuildings = sqliteTable('map_buildings', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  shortLabel: text('short_label').notNull(),
+  interactive: integer('interactive', { mode: 'boolean' }).notNull().default(true),
+  floors: integer('floors'),
+  svgPath: text('svg_path').notNull(),
+  centerX: real('center_x').notNull(),
+  centerY: real('center_y').notNull(),
+  summary: text('summary').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const mapColleges = sqliteTable('map_colleges', {
+  id: text('id').primaryKey(),
+  buildingId: text('building_id')
+    .notNull()
+    .references(() => mapBuildings.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  keywordsJson: text('keywords_json').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const mapLocations = sqliteTable('map_locations', {
+  id: text('id').primaryKey(),
+  buildingId: text('building_id')
+    .notNull()
+    .references(() => mapBuildings.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  floor: text('floor'),
+  category: text('category').notNull(),
+  keywordsJson: text('keywords_json').notNull(),
+  notes: text('notes'),
+  articleSlug: text('article_slug'),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const articles = sqliteTable('articles', {
+  slug: text('slug').primaryKey(),
+  title: text('title').notNull(),
+  category: text('category').notNull(),
+  categoryIcon: text('category_icon'),
+  updatedDate: text('updated_date').notNull(),
+  source: text('source'),
+  sourceUrl: text('source_url'),
+  sourcesJson: text('sources_json'),
+  body: text('body').notNull(),
+  html: text('html').notNull(),
+  headingsJson: text('headings_json').notNull(),
+  preview: text('preview').notNull(),
+});

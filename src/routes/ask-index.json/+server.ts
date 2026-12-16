@@ -1,26 +1,37 @@
 import type { RequestHandler } from './$types';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { CACHE_HEADERS } from '#lib/server/cache';
-import { getAllArticles, getDynamicCategoryBySlug } from '#lib/server/content';
+import { buildDynamicCategories } from '../../data/categories';
+import { loadAllArticles } from '#lib/server/repositories/articles';
 import { buildAskChunks, type AskIndexItem } from '#lib/ask';
 import aboutPage from '../about/+page.svelte?raw';
 import termsPage from '../terms/+page.svelte?raw';
 import privacyPage from '../privacy/+page.svelte?raw';
-import { ACADEMIC_CALENDAR_EVENTS, ACADEMIC_CALENDAR_META, CALENDAR_CATEGORY_MAP } from '#lib/server/data/academic-calendar';
-import { CAMPUS_BUILDINGS, LOCATION_CATEGORY_LABELS } from '#lib/server/data/campus-map';
+import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
+import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
+import { loadCalendarDataset } from '#lib/server/repositories/calendar';
+import { loadMapDataset } from '#lib/server/repositories/map';
+import type { DbEnv } from '#lib/server/db';
 import { booths } from '../../data/foundation-booths';
 import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
 
 let cachedAskIndex: AskIndexItem[] | null = null;
 
 /** Serialize the full article corpus into chunked ask-evidence passages (SW-INT-07). */
-function buildAskIndex(): AskIndexItem[] {
+async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
   if (cachedAskIndex) {
     return cachedAskIndex;
   }
 
-  const articles: AskIndexItem[] = getAllArticles().map((article) => {
-    const categoryMeta = getDynamicCategoryBySlug(article.data.category);
+  const [allArticles, calendarDataset, mapDataset] = await Promise.all([
+    loadAllArticles(runtimeEnv),
+    loadCalendarDataset(runtimeEnv),
+    loadMapDataset(runtimeEnv),
+  ]);
+  const categoryBySlug = new Map(buildDynamicCategories(allArticles).map((c) => [c.slug, c]));
+
+  const articles: AskIndexItem[] = allArticles.map((article) => {
+    const categoryMeta = categoryBySlug.get(article.data.category);
 
     return {
       slug: article.slug,
@@ -60,12 +71,12 @@ function buildAskIndex(): AskIndexItem[] {
     const text = extractText(fragment).replace(/[ \t]+/g, ' ').trim();
     return { slug: page.slug, title: page.title, excerpt: `Information about Geary: ${page.title}`, category: 'geary', categoryLabel: 'About Geary', headings, updatedDate: page.date, url: page.url, chunks: buildAskChunks(text) };
   });
-  const calendar: AskIndexItem[] = ACADEMIC_CALENDAR_EVENTS.map((event) => {
+  const calendar: AskIndexItem[] = calendarDataset.events.map((event) => {
     const category = CALENDAR_CATEGORY_MAP[event.category].label;
-    const text = `${event.title}. Date: ${event.monthLabel} ${event.dateText}. Academic year: ${ACADEMIC_CALENDAR_META.academicYear}. Category: ${category}.${event.subjectToPresidentialChange ? ` ${ACADEMIC_CALENDAR_META.presidentialNote}` : ''}`;
-    return { slug: `calendar-${event.id}`, title: event.title, excerpt: text, category: 'geary', categoryLabel: 'Academic Calendar', headings: [event.monthLabel, category, ACADEMIC_CALENDAR_META.academicYear], updatedDate: '', url: `/calendar?${new URLSearchParams({ month: event.month, event: event.id })}`, chunks: buildAskChunks(text) };
+    const text = `${event.title}. Date: ${event.monthLabel} ${event.dateText}. Academic year: ${calendarDataset.meta.academicYear}. Category: ${category}.${event.subjectToPresidentialChange ? ` ${calendarDataset.meta.presidentialNote}` : ''}`;
+    return { slug: `calendar-${event.id}`, title: event.title, excerpt: text, category: 'geary', categoryLabel: 'Academic Calendar', headings: [event.monthLabel, category, calendarDataset.meta.academicYear], updatedDate: '', url: `/calendar?${new URLSearchParams({ month: event.month, event: event.id })}`, chunks: buildAskChunks(text) };
   });
-  const map: AskIndexItem[] = CAMPUS_BUILDINGS.filter((building) => building.interactive !== false).flatMap((building) => {
+  const map: AskIndexItem[] = mapDataset.buildings.filter((building) => building.interactive !== false).flatMap((building) => {
     const entries = [
       { id: building.id, locationId: null, name: building.name, keywords: [building.shortLabel], text: `${building.name}. ${building.summary}` },
       ...(building.colleges ?? []).map((college) => ({ id: college.id, locationId: college.id, name: college.name, keywords: college.keywords ?? [], text: `${college.name} is located in ${building.name}. ${building.summary}` })),
@@ -81,8 +92,8 @@ function buildAskIndex(): AskIndexItem[] {
   return cachedAskIndex;
 }
 
-export const GET: RequestHandler = () => {
-  const items = buildAskIndex();
+export const GET: RequestHandler = async ({ platform }) => {
+  const items = await buildAskIndex(platform?.env);
 
   return new Response(JSON.stringify(items), {
     headers: {

@@ -1,9 +1,14 @@
 import type { PageServerLoad } from './$types';
-import { getAllArticles, getSearchIndex } from '#lib/server/content';
+import { buildSearchIndex } from '#lib/server/markdown';
+import { loadAllArticles } from '#lib/server/repositories/articles';
 
-export const load: PageServerLoad = () => {
-  const dates = new Map(getAllArticles().map((article) => [article.slug, article.data.updatedDate.toISOString()]));
+export const load: PageServerLoad = async ({ platform }) => {
+  const allArticles = await loadAllArticles(platform?.env);
+  const dates = new Map(allArticles.map((article) => [article.slug, article.data.updatedDate.toISOString()]));
   return {
-    articles: getSearchIndex().map((article) => ({ ...article, updatedDate: dates.get(article.slug) ?? '' })),
+    articles: buildSearchIndex(allArticles).map((article) => ({
+      ...article,
+      updatedDate: dates.get(article.slug) ?? '',
+    })),
   };
 };

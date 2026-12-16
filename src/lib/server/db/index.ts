@@ -1,0 +1,64 @@
+import { createClient as createWebClient, type Client } from '@libsql/client/web';
+import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
+import * as schema from './schema';
+
+export type GearyDb = LibSQLDatabase<typeof schema>;
+
+export interface DbEnv {
+  TURSO_DATABASE_URL?: string;
+  TURSO_AUTH_TOKEN?: string;
+}
+
+const cachedDbs = new Map<string, GearyDb>();
+
+async function createLibsqlClient(url: string, authToken?: string): Promise<Client> {
+  if (url.startsWith('file:') || url === ':memory:') {
+    const pkg = '@libsql/client';
+    const mod = (await import(/* @vite-ignore */ pkg)) as {
+      createClient: (config: { url: string; authToken?: string }) => Client;
+    };
+    return mod.createClient({ url });
+  }
+
+  return createWebClient({
+    url,
+    authToken: authToken || undefined,
+  });
+}
+
+async function resolveDbCredentials(runtimeEnv?: DbEnv): Promise<{ url: string; authToken?: string }> {
+  let url = runtimeEnv?.TURSO_DATABASE_URL || process.env.TURSO_DATABASE_URL;
+  let authToken = runtimeEnv?.TURSO_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN;
+
+  if (!url) {
+    try {
+      const cfWorkersId = 'cloudflare:workers';
+      const mod = (await import(/* @vite-ignore */ cfWorkersId)) as { env?: DbEnv };
+      url = mod?.env?.TURSO_DATABASE_URL;
+      authToken = authToken || mod?.env?.TURSO_AUTH_TOKEN;
+    } catch {
+      // Not running inside Cloudflare Workers
+    }
+  }
+
+  if (!url) {
+    throw new Error('Missing TURSO_DATABASE_URL environment variable.');
+  }
+
+  return { url: url.replace(/^turso:\/\//, 'libsql://'), authToken };
+}
+
+export async function getDb(runtimeEnv?: DbEnv): Promise<GearyDb> {
+  const { url, authToken } = await resolveDbCredentials(runtimeEnv);
+
+  const cacheKey = `${url}::${authToken ?? ''}`;
+  const existing = cachedDbs.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  const client = await createLibsqlClient(url, authToken);
+  const db = drizzle(client, { schema });
+  cachedDbs.set(cacheKey, db);
+  return db;
+}

@@ -3,15 +3,15 @@ import type { PageServerLoad } from './$types';
 import { formatArticleDate, resolveArticleSources } from '#lib/articles';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
-import { getArticleBySlug, getDynamicCategoryBySlug } from '#lib/server/content';
+import { loadArticleBySlug, loadDynamicCategoryBySlug } from '#lib/server/repositories/articles';
 
-export const load: PageServerLoad = ({ params, url }) => {
-  const article = getArticleBySlug(params.slug);
+export const load: PageServerLoad = async ({ params, url, platform }) => {
+  const article = await loadArticleBySlug(params.slug, platform?.env);
   if (!article) {
     error(404, 'Article not found');
   }
 
-  const categoryMeta = getDynamicCategoryBySlug(article.data.category);
+  const categoryMeta = await loadDynamicCategoryBySlug(article.data.category, platform?.env);
   if (!categoryMeta) {
     error(500, `Unknown category slug: ${article.data.category}`);
   }

@@ -1,18 +1,16 @@
 import type { RequestHandler } from './$types';
 import { filterCalendarEvents, isValidCalendarMonth } from '#lib/calendar';
 import {
-  ACADEMIC_CALENDAR_META,
-  CALENDAR_CATEGORIES,
   CALENDAR_CATEGORY_MAP,
   type CalendarApiResponse,
   type CalendarCategory,
 } from '#lib/calendar-types';
 import { apiError, apiJson, apiOptions } from '#lib/server/api';
-import { ACADEMIC_CALENDAR_EVENTS } from '#lib/server/data/academic-calendar';
+import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
-export const GET: RequestHandler = ({ url }) => {
+export const GET: RequestHandler = async ({ url, platform }) => {
   const rawCategories = url.searchParams
     .getAll('category')
     .flatMap((v) => v.split(','))
@@ -32,19 +30,20 @@ export const GET: RequestHandler = ({ url }) => {
     return apiError(`Invalid month: ${month}`, 400);
   }
 
+  const dataset = await loadCalendarDataset(platform?.env);
   const q = url.searchParams.get('q') ?? '';
   let events =
     categories.length > 0 || q.trim()
-      ? filterCalendarEvents(ACADEMIC_CALENDAR_EVENTS, q, categories)
-      : ACADEMIC_CALENDAR_EVENTS;
+      ? filterCalendarEvents(dataset.events, q, categories)
+      : dataset.events;
 
   if (month) {
     events = events.filter((event) => event.month === month);
   }
 
   const payload: CalendarApiResponse = {
-    meta: ACADEMIC_CALENDAR_META,
-    categories: CALENDAR_CATEGORIES,
+    meta: dataset.meta,
+    categories: dataset.categories,
     events,
   };
 
