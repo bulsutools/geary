@@ -4,6 +4,7 @@ import {
   buildAskMessages,
   type AskSource,
 } from '#lib/ask';
+import { checkRateLimit, resolveClientIp } from '#lib/server/rate-limit';
 
 const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_QUERY_LENGTH = 500;
@@ -86,7 +87,23 @@ function sanitizeSources(raw: unknown): AskSource[] {
   return sources.map((source, index) => ({ ...source, n: index + 1 }));
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, getClientAddress }) => {
+  const clientIp = resolveClientIp(request, getClientAddress);
+  const rateLimit = checkRateLimit(`ask:${clientIp}`, 20, 60_000);
+  if (!rateLimit.allowed) {
+    return new Response(
+      JSON.stringify({ error: 'Too many requests. Please wait a moment and try again.' }),
+      {
+        status: 429,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          'retry-after': String(rateLimit.retryAfterSeconds),
+        },
+      },
+    );
+  }
+
   let payload: unknown;
   try {
     payload = await request.json();

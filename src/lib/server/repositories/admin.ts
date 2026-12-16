@@ -1,8 +1,12 @@
-import { count, desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { CALENDAR_CATEGORY_MAP, type CalendarCategory } from '#lib/calendar-types';
 import { LOCATION_CATEGORY_LABELS, type LocationCategory } from '#lib/map-types';
-import type { AdminRole } from '#lib/server/auth';
+import {
+  hashInviteToken,
+  hashPassword,
+  verifyPassword,
+} from '#lib/server/auth';
 import { invalidatePublicCaches, type CachePurgeEnv } from '#lib/server/cache-purge';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import {
@@ -11,6 +15,8 @@ import {
   articles,
   calendarEvents,
   calendarMeta,
+  editorInvites,
+  editorUsers,
   mapBuildings,
   mapColleges,
   mapConfig,
@@ -39,7 +45,9 @@ async function recordAudit(
       | 'map_park'
       | 'map_gate'
       | 'map_config'
-      | 'admin_user';
+      | 'admin_user'
+      | 'editor_user'
+      | 'editor_invite';
     entityId: string;
     summary: string;
   },
@@ -714,14 +722,23 @@ export async function deleteMapLocation(
   await invalidatePublicCaches(runtimeEnv);
 }
 
+const INVITE_TTL_MS = 1000 * 60 * 60 * 48; // 48 hours
+
+function normalizeEmail(raw: string): string {
+  const normalized = raw.trim().toLowerCase();
+  if (!normalized || normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    throw new Error('Invalid email address.');
+  }
+  return normalized;
+}
+
 export async function listAdminUsers(runtimeEnv?: AdminRuntimeEnv) {
   const db = await getDb(runtimeEnv);
-  return db.select().from(adminUsers);
+  return db.select().from(adminUsers).where(eq(adminUsers.role, 'admin'));
 }
 
 export async function upsertAdminUser(
   githubLogin: string,
-  role: AdminRole,
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
 ) {
@@ -740,12 +757,12 @@ export async function upsertAdminUser(
     .insert(adminUsers)
     .values({
       githubLogin: normalized,
-      role,
+      role: 'admin',
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     })
     .onConflictDoUpdate({
       target: adminUsers.githubLogin,
-      set: { role },
+      set: { role: 'admin' },
     });
 
   await recordAudit(db, {
@@ -753,7 +770,7 @@ export async function upsertAdminUser(
     action: existing ? 'update' : 'create',
     entityType: 'admin_user',
     entityId: normalized,
-    summary: `${existing ? 'Updated' : 'Added'} @${normalized} as ${role}`,
+    summary: `${existing ? 'Updated' : 'Added'} @${normalized} as admin`,
   });
 }
 
@@ -793,4 +810,209 @@ export async function deleteAdminUser(
     entityId: normalized,
     summary: `Removed @${normalized}`,
   });
+}
+
+export async function listEditorUsers(runtimeEnv?: AdminRuntimeEnv) {
+  const db = await getDb(runtimeEnv);
+  return db
+    .select({
+      id: editorUsers.id,
+      email: editorUsers.email,
+      invitedBy: editorUsers.invitedBy,
+      createdAt: editorUsers.createdAt,
+    })
+    .from(editorUsers)
+    .orderBy(desc(editorUsers.createdAt));
+}
+
+export async function listPendingEditorInvites(runtimeEnv?: AdminRuntimeEnv) {
+  const db = await getDb(runtimeEnv);
+  const nowIso = new Date().toISOString();
+  const rows = await db
+    .select({
+      id: editorInvites.id,
+      email: editorInvites.email,
+      expiresAt: editorInvites.expiresAt,
+      createdBy: editorInvites.createdBy,
+      createdAt: editorInvites.createdAt,
+    })
+    .from(editorInvites)
+    .where(isNull(editorInvites.usedAt))
+    .orderBy(desc(editorInvites.createdAt));
+  return rows.filter((row) => row.expiresAt > nowIso);
+}
+
+export async function createEditorInvite(
+  rawEmail: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<{ id: string; email: string; rawToken: string; expiresAt: string }> {
+  const email = normalizeEmail(rawEmail);
+  const db = await getDb(runtimeEnv);
+
+  const [existingEditor] = await db
+    .select({ id: editorUsers.id })
+    .from(editorUsers)
+    .where(eq(editorUsers.email, email))
+    .limit(1);
+  if (existingEditor) {
+    throw new Error(`An editor account for ${email} already exists.`);
+  }
+
+  const rawBytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = '';
+  for (const b of rawBytes) binary += String.fromCharCode(b);
+  const rawToken = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const tokenHash = await hashInviteToken(rawToken);
+
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  const createdAt = new Date(now).toISOString();
+  const expiresAt = new Date(now + INVITE_TTL_MS).toISOString();
+
+  await db.insert(editorInvites).values({
+    id,
+    email,
+    tokenHash,
+    expiresAt,
+    usedAt: null,
+    createdBy: actorLogin,
+    createdAt,
+  });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'create',
+    entityType: 'editor_invite',
+    entityId: id,
+    summary: `Invited editor ${email}`,
+  });
+
+  return { id, email, rawToken, expiresAt };
+}
+
+export async function revokeEditorInvite(
+  id: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  if (!id.trim()) throw new Error('Invalid invite ID.');
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db
+    .select({ id: editorInvites.id, email: editorInvites.email })
+    .from(editorInvites)
+    .where(eq(editorInvites.id, id))
+    .limit(1);
+  if (!existing) return;
+
+  await db.delete(editorInvites).where(eq(editorInvites.id, id));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'editor_invite',
+    entityId: id,
+    summary: `Revoked invite for ${existing.email}`,
+  });
+}
+
+export async function deleteEditorUser(
+  id: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  if (!id.trim()) throw new Error('Invalid editor ID.');
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db
+    .select({ id: editorUsers.id, email: editorUsers.email })
+    .from(editorUsers)
+    .where(eq(editorUsers.id, id))
+    .limit(1);
+  if (!existing) return;
+
+  await db.delete(editorUsers).where(eq(editorUsers.id, id));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'editor_user',
+    entityId: id,
+    summary: `Removed editor ${existing.email}`,
+  });
+}
+
+export async function getValidEditorInvite(rawToken: string, runtimeEnv?: AdminRuntimeEnv) {
+  if (!rawToken.trim()) return null;
+  const tokenHash = await hashInviteToken(rawToken.trim());
+  const db = await getDb(runtimeEnv);
+  const [invite] = await db
+    .select()
+    .from(editorInvites)
+    .where(and(eq(editorInvites.tokenHash, tokenHash), isNull(editorInvites.usedAt)))
+    .limit(1);
+
+  if (!invite || invite.expiresAt <= new Date().toISOString()) {
+    return null;
+  }
+  return invite;
+}
+
+export async function acceptEditorInvite(
+  rawToken: string,
+  password: string,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<{ email: string }> {
+  const invite = await getValidEditorInvite(rawToken, runtimeEnv);
+  if (!invite) {
+    throw new Error('This invite link is invalid or has expired.');
+  }
+
+  const passwordHash = await hashPassword(password);
+  const db = await getDb(runtimeEnv);
+  const nowIso = new Date().toISOString();
+
+  const updated = await db
+    .update(editorInvites)
+    .set({ usedAt: nowIso })
+    .where(and(eq(editorInvites.id, invite.id), isNull(editorInvites.usedAt)))
+    .returning({ id: editorInvites.id });
+  if (updated.length === 0) {
+    throw new Error('This invite link has already been used.');
+  }
+
+  await db.insert(editorUsers).values({
+    id: crypto.randomUUID(),
+    email: invite.email,
+    passwordHash,
+    invitedBy: invite.createdBy,
+    createdAt: nowIso,
+  });
+
+  await recordAudit(db, {
+    actorLogin: invite.email,
+    action: 'create',
+    entityType: 'editor_user',
+    entityId: invite.email,
+    summary: `Accepted editor invite for ${invite.email}`,
+  });
+
+  return { email: invite.email };
+}
+
+export async function authenticateEditor(
+  rawEmail: string,
+  password: string,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<{ email: string } | null> {
+  const trimmedEmail = rawEmail.trim().toLowerCase();
+  if (!trimmedEmail || !password) return null;
+
+  const db = await getDb(runtimeEnv);
+  const [editor] = await db
+    .select()
+    .from(editorUsers)
+    .where(eq(editorUsers.email, trimmedEmail))
+    .limit(1);
+  if (!editor) return null;
+
+  const ok = await verifyPassword(password, editor.passwordHash);
+  return ok ? { email: editor.email } : null;
 }

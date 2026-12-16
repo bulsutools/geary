@@ -19,8 +19,10 @@ This document specifies Geary's technology stack, SSR and edge-caching pipeline,
 | :--- | :--- | :--- | :--- |
 | Runtime, package manager, and test runner | Bun (`bun.lock`, `bun test`) | Manages dependencies, runs SvelteKit/Vite CLI scripts, and executes pure TypeScript unit tests. | Fast single runtime with a built-in test runner and deterministic lockfile across contributor machines and CI. |
 | Meta-framework & SSR engine | SvelteKit + Svelte 5 (runes) | Renders routes, layouts, error pages, and server endpoints (`+page.server.ts`, `+server.ts`) dynamically on demand. | Unified `.svelte` component model across static markup and interactive UI with fine-grained runes reactivity and zero React runtime overhead. |
-| Deployment adapter | `@sveltejs/adapter-vercel` | Targets Vercel serverless SSR with CDN `Cache-Control` (`s-maxage` + `stale-while-revalidate`) edge caching. | Keeps `$0.00/month` free-tier hosting while unlocking dynamic SSR routes and endpoints without vendor lock-in inside app code. |
-| Styling and design system | Tailwind CSS v4 (`@tailwindcss/vite`) | Generates utility classes, semantic tokens, and scoped prose rules through Vite. | Produces small purged CSS bundles tied directly to [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) tokens without runtime styling overhead. |
+| Deployment adapter | `@sveltejs/adapter-vercel` / `@sveltejs/adapter-cloudflare` | Targets Vercel serverless SSR by default or Cloudflare Workers (`DEPLOY_TARGET=cloudflare`) with CDN `Cache-Control` (`s-maxage` + `stale-while-revalidate`) edge caching. | Keeps `$0.00/month` free-tier hosting while unlocking dynamic SSR routes and endpoints without vendor lock-in inside app code. |
+| Styling and design system | Tailwind CSS v4 (`@tailwindcss/vite`) + `bits-ui` | Generates utility classes, semantic tokens, scoped prose rules, and accessible UI primitives (dialogs, menus, popovers). | Produces small purged CSS bundles tied directly to [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) tokens without runtime styling overhead. |
+| Database and admin editing | Turso (`@libsql/client`) + `drizzle-orm` + `@milkdown/kit` | Stores articles, academic calendar events, campus map data, admin users, sessions, and audit logs; powers `/admin` WYSIWYG editing and graphical SVG map editing. | Enables live editorial workflows and API-backed reads without coupling public routes to static files. |
+| Linting and static checks | `oxlint` + `svelte-check` | Runs fast JS/TS linting (`bun run lint`) and Svelte 5 / TypeScript diagnostics (`bun run check`). | Catches type, accessibility, and code-hygiene issues in milliseconds during local prep and CI. |
 | Content and schema layer | Vite `?raw` glob + `gray-matter` + `marked` + `zod` | Bundles `src/content/articles/**/*.md` into the SSR server bundle, validates YAML frontmatter with Zod, extracts `h2`/`h3` headings + plain-text previews, and compiles GFM HTML. | Single-pass Markdown ingestion with zero database dependencies and zero Svelte template syntax collisions in `.md` prose. |
 | Search index and scorer | SSR JSON endpoint (`src/routes/search-index.json/+server.ts`) + TypeScript scorer | Serves an edge-cached JSON index built via pure `buildSearchIndex()` and scores queries synchronously in `SearchBar.svelte`. | Requires no external search SaaS and runs client-side matching with zero backend latency. |
 | Ask corpus and retrieval | SSR JSON endpoint (`src/routes/ask-index.json/+server.ts`) + TypeScript retriever (`src/lib/ask.ts`) | Emits chunked article and Geary information page passages alongside academic calendar events and campus map locations; `<AskPanel />` retrieves top-k evidence client-side with the same literal-token scoring family as site search. | Keeps retrieval private, instant, and backend-free; no embeddings index or vector database required. |
@@ -344,17 +346,22 @@ geary/
 │   └── santa-hat.png
 ├── scripts/                          # Report-only maintenance scripts
 │   └── content-freshness.ts          # Article source/staleness audit (#3); emits Markdown report
-├── tests/                           # Unit & Playwright E2E/Axe verification suites
+├── drizzle/                         # Drizzle ORM SQL migrations (0000–0002)
+├── tests/                           # Unit & Playwright E2E/Axe/security verification suites
 │   ├── unit/
+│   │   ├── admin.test.ts            # Admin validation, RBAC helpers & slug/audit logic
 │   │   ├── articles.test.ts         # Subcategory grouping, previews, daily spotlight & UTC dates
 │   │   ├── ask.test.ts              # Ask chunking, retrieval, prompt & citation parsing
 │   │   ├── calendar.test.ts         # AY 2026-2027 calendar dataset, filtering & month grouping
 │   │   ├── content.test.ts          # Zod frontmatter validation & Markdown compilation + headings
+│   │   ├── map-editor.test.ts       # Graphical SVG campus map editor shapes, transforms & serialization
 │   │   ├── map-search.test.ts       # Campus map search, directory integrity & viewBox math
 │   │   ├── mcp.test.ts              # MCP corpus tools & JSON-RPC dispatch (F-07)
 │   │   ├── search.test.ts           # Query scoring & pure buildSearchIndex() contract (< 100 KB)
+│   │   ├── security.test.ts         # Auth session HMAC, RBAC & CSRF/redirect security invariants
 │   │   └── seo.test.ts              # JSON-LD builders & XSS-safe serialization
 │   └── e2e/
+│       ├── security.spec.ts         # Playwright auth/RBAC/CSRF & /admin protection suite
 │       └── smoke.spec.ts            # Playwright + Axe smoke, SEO, TOC, overflow, dark mode & 404 tests
 ├── mcp/                             # Optional read-only MCP Worker (F-07, SW-INT-06)
 │   ├── worker.ts                    #   Streamable HTTP JSON-RPC fetch handler + corpus cache
@@ -362,6 +369,7 @@ geary/
 │   └── wrangler.toml                #   Worker config (geary-mcp, workers.dev, SITE_URL var)
 └── src/
     ├── app.html                     # Root HTML shell with synchronous theme bootstrap
+    ├── hooks.server.ts              # Session cookie verification, locals.user & /admin auth guard
     ├── styles/
     │   └── global.css               # Tailwind v4 import, design tokens & scoped prose styles
     ├── content/
@@ -373,6 +381,7 @@ geary/
     │   ├── ask.ts                   # Ask corpus chunking, retrieval, prompt & citation parsing
     │   ├── calendar.ts              # Calendar category/search filtering & month grouping
     │   ├── content-schema.ts        # Zod article frontmatter & source schemas
+    │   ├── map-editor.ts            # Pure SVG shape/transform/serialization helpers for /admin/map
     │   ├── map-search.ts            # Office/building lookup & viewBox math helpers for /map
     │   ├── search-shortcut.ts       # Shared `/` and `Ctrl/Cmd+K` global shortcut binder
     │   ├── search.ts                # Pure query normalization & weighted scoring engine
@@ -389,6 +398,7 @@ geary/
     │   │   └── data/                # Seed source datasets (academic-calendar.ts, campus-map.ts)
     │   └── components/
     │       ├── AcademicCalendar.svelte
+    │       ├── AdminArticleEditor.svelte # Split-pane /admin article editor (metadata + Milkdown)
     │       ├── AskPanel.svelte       # Cited Q&A panel for the floating widget (lazy /ask-index.json + /api/ask)
     │       ├── ArticleCard.svelte
     │       ├── ArticleLayout.svelte
@@ -399,6 +409,7 @@ geary/
     │       ├── ExploreSpotlight.svelte
     │       ├── Footer.svelte
     │       ├── Header.svelte
+    │       ├── MilkdownEditor.svelte # Milkdown WYSIWYG Markdown editor with table controls
     │       ├── SearchBar.svelte
     │       ├── SeoHead.svelte
     │       ├── TableOfContents.svelte

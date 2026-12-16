@@ -57,6 +57,31 @@ export function slugFromFilePath(filePath: string): string {
   return fileName.replace(/\.md$/i, '');
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSafeHref(href: string): boolean {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed.startsWith('/') || trimmed.startsWith('#')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      parsed.protocol === 'http:' ||
+      parsed.protocol === 'https:' ||
+      parsed.protocol === 'mailto:' ||
+      parsed.protocol === 'tel:'
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Validate frontmatter + compile GFM HTML, headings, and preview for an article. */
 export function compileArticle(
   slug: string,
@@ -93,6 +118,15 @@ export function compileArticle(
           text: plainText,
         });
         return `<h${token.depth} id="${headingSlug}">${innerHtml}</h${token.depth}>\n`;
+      },
+      html(token: Tokens.HTML | Tokens.Tag) {
+        return escapeHtml(token.raw);
+      },
+      link(this: { parser: { parseInline(tokens: Tokens.Generic[]): string } }, token: Tokens.Link) {
+        const text = this.parser.parseInline(token.tokens);
+        if (!isSafeHref(token.href)) return text;
+        const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : '';
+        return `<a href="${escapeHtml(token.href)}"${titleAttr}>${text}</a>`;
       },
     },
   });

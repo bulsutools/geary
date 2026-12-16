@@ -18,9 +18,13 @@ Useful scripts from `package.json`:
 | Command | Purpose |
 | --- | --- |
 | `bun run dev` | Start the local SvelteKit dev server |
+| `bun run lint` | Run `oxlint` across `src`, `tests`, and `scripts` |
 | `bun run check` | Run `svelte-check` for TypeScript and Svelte validation |
 | `bun test` | Run Bun unit tests in `tests/unit` |
 | `bun run build` | Build the SvelteKit SSR bundle for Vercel via `vite build` |
+| `bun run build:cloudflare` | Build the SvelteKit SSR bundle for Cloudflare (`DEPLOY_TARGET=cloudflare`) |
+| `bun run db:push` | Push Drizzle schema changes to the configured Turso/libSQL database |
+| `bun run db:seed` | Seed database tables from `src/lib/server/data/` and articles |
 | `bun run preview` | Preview the production SvelteKit build locally |
 | `bun run test:e2e` | Run Playwright end-to-end and accessibility tests |
 
@@ -30,6 +34,7 @@ The `docs/` folder is the source of truth for Geary's scope, requirements, archi
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Stack, SvelteKit SSR architecture, and data contracts
 - [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) — Color tokens, typography, contrast, and component states
+- [SECURITY.md](./SECURITY.md) — OWASP ASVS 5.0 L1 baseline, STRIDE threat model, and secret hygiene
 - [TESTING.md](./TESTING.md) — Test cases and verification layers
 - [ROADMAP.md](../ROADMAP.md) — Ideas for future work
 - [WRITING_FRAMEWORK.md](./WRITING_FRAMEWORK.md) — Editorial standard for all articles
@@ -71,11 +76,12 @@ Never commit directly to `main`. Keep each change focused and easy to review or 
    - `feat(map): ...`, `fix(search): ...`, `docs(article): ...`, `refactor: ...`, `chore: ...`
 3. **Run the local verification gate before pushing:**
    ```bash
+   bun run lint
    bun run check
    bun test
    bun run build
    ```
-   GitHub Actions (`.github/workflows/ci.yml`) runs these same three checks on every pull request targeting `main`.
+   GitHub Actions (`.github/workflows/ci.yml`) runs `verify` (`oxlint`, `svelte-check`, `drizzle-kit check`, DB push/seed, unit tests, and both Vercel + Cloudflare builds), Playwright `e2e`, and the `security` job (`gitleaks`, auth/RBAC/CSRF unit and E2E tests) on every pull request targeting `main`.
 4. **Open a pull request:** Summarize what changed, why, and the verification output. If you are stacking a PR on another branch that gets squash-merged into `main`, rebase your branch onto `origin/main` (`git rebase --onto origin/main <old-base> <your-branch>`) and force-push with `--force-with-lease` to clear conflicts cleanly.
 
 ## 5. Working with AI Coding Agents

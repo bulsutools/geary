@@ -1,8 +1,13 @@
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
+  createEditorInvite,
   deleteAdminUser,
+  deleteEditorUser,
   listAdminUsers,
+  listEditorUsers,
+  listPendingEditorInvites,
+  revokeEditorInvite,
   upsertAdminUser,
 } from '#lib/server/repositories/admin';
 
@@ -10,26 +15,27 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
   if (locals.adminUser?.role !== 'admin') {
     error(403, 'Admin role required');
   }
-  return {
-    users: await listAdminUsers(platform?.env),
-  };
+  const [admins, editors, invites] = await Promise.all([
+    listAdminUsers(platform?.env),
+    listEditorUsers(platform?.env),
+    listPendingEditorInvites(platform?.env),
+  ]);
+  return { admins, editors, invites };
 };
 
 export const actions: Actions = {
-  save: async ({ request, locals, platform }) => {
+  addAdmin: async ({ request, locals, platform }) => {
     if (locals.adminUser?.role !== 'admin') return fail(403, { error: 'Forbidden' });
     const form = await request.formData();
     const githubLogin = String(form.get('githubLogin') ?? '');
-    const role = String(form.get('role') ?? 'editor') === 'admin' ? 'admin' : 'editor';
-
     try {
-      await upsertAdminUser(githubLogin, role, locals.adminUser.githubLogin, platform?.env);
-      return { saved: true };
+      await upsertAdminUser(githubLogin, locals.adminUser.githubLogin, platform?.env);
+      return { savedAdmin: true };
     } catch (err) {
-      return fail(400, { error: err instanceof Error ? err.message : 'Failed to save user' });
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to add admin' });
     }
   },
-  delete: async ({ request, locals, platform }) => {
+  deleteAdmin: async ({ request, locals, platform }) => {
     if (locals.adminUser?.role !== 'admin') return fail(403, { error: 'Forbidden' });
     const form = await request.formData();
     try {
@@ -38,9 +44,49 @@ export const actions: Actions = {
         locals.adminUser.githubLogin,
         platform?.env,
       );
-      return { deleted: true };
+      return { deletedAdmin: true };
     } catch (err) {
-      return fail(400, { error: err instanceof Error ? err.message : 'Failed to remove user' });
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to remove admin' });
+    }
+  },
+  inviteEditor: async ({ request, locals, platform, url }) => {
+    if (locals.adminUser?.role !== 'admin') return fail(403, { error: 'Forbidden' });
+    const form = await request.formData();
+    const email = String(form.get('email') ?? '');
+    try {
+      const invite = await createEditorInvite(email, locals.adminUser.githubLogin, platform?.env);
+      const inviteUrl = new URL(`/admin/invite/${invite.rawToken}`, url.origin).href;
+      return { inviteUrl, inviteEmail: invite.email };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to create invite' });
+    }
+  },
+  revokeInvite: async ({ request, locals, platform }) => {
+    if (locals.adminUser?.role !== 'admin') return fail(403, { error: 'Forbidden' });
+    const form = await request.formData();
+    try {
+      await revokeEditorInvite(
+        String(form.get('id') ?? ''),
+        locals.adminUser.githubLogin,
+        platform?.env,
+      );
+      return { revokedInvite: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to revoke invite' });
+    }
+  },
+  deleteEditor: async ({ request, locals, platform }) => {
+    if (locals.adminUser?.role !== 'admin') return fail(403, { error: 'Forbidden' });
+    const form = await request.formData();
+    try {
+      await deleteEditorUser(
+        String(form.get('id') ?? ''),
+        locals.adminUser.githubLogin,
+        platform?.env,
+      );
+      return { deletedEditor: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to remove editor' });
     }
   },
 };

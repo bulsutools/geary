@@ -96,7 +96,7 @@
                 class="h-5 w-5 rounded-full object-cover"
               />
             {/if}
-            <span class="max-w-28 truncate">@{data.adminUser.githubLogin}</span>
+            <span class="max-w-28 truncate">{data.adminUser.role === 'admin' ? `@${data.adminUser.githubLogin}` : data.adminUser.githubLogin}</span>
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5 text-ink-muted motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
               <path d="m5 7.5 5 5 5-5" />
             </svg>
@@ -107,7 +107,7 @@
             class="geary-popover z-50 w-52 origin-top-right rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg"
           >
             <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-2.5 py-2">
-              <p class="min-w-0 truncate text-sm font-semibold text-ink-primary">@{data.adminUser.githubLogin}</p>
+              <p class="min-w-0 truncate text-sm font-semibold text-ink-primary">{data.adminUser.role === 'admin' ? `@${data.adminUser.githubLogin}` : data.adminUser.githubLogin}</p>
               <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
                 {data.adminUser.role}
               </span>
