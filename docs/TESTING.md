@@ -209,6 +209,8 @@ The wizard and its test were removed.
 
 ### 3.4 Layer 4: Accessibility and security suite
 
+See [SECURITY.md](./SECURITY.md) for Geary's OWASP ASVS 5.0 Level 1 control mapping and STRIDE threat model.
+
 #### `TC-A11Y-01`: Automated WCAG 2.1 Level AA scan (`@axe-core/playwright`)
 - ISO 25010 characteristic: Usability (*Accessibility*)
 - Linked requirements: `REQ-UI-01`, `SRS-NFR-USAB-01`, `SRS-NFR-USAB-03`

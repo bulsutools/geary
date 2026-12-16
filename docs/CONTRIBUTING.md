@@ -34,6 +34,7 @@ The `docs/` folder is the source of truth for Geary's scope, requirements, archi
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Stack, SvelteKit SSR architecture, and data contracts
 - [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) — Color tokens, typography, contrast, and component states
+- [SECURITY.md](./SECURITY.md) — OWASP ASVS 5.0 L1 baseline, STRIDE threat model, and secret hygiene
 - [TESTING.md](./TESTING.md) — Test cases and verification layers
 - [ROADMAP.md](../ROADMAP.md) — Ideas for future work
 - [WRITING_FRAMEWORK.md](./WRITING_FRAMEWORK.md) — Editorial standard for all articles

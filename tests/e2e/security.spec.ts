@@ -139,8 +139,8 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     expect(mismatchedState.status()).toBe(303);
     expect(mismatchedState.headers()['location']).toContain('/admin/login?error=invalid_state');
 
-    // POST /admin/login sets HttpOnly SameSite=Lax state cookie and redirects to GitHub
-    const loginRes = await fetch(`${baseURL}/admin/login`, {
+    // POST /admin/login?/github sets HttpOnly SameSite=Lax state cookie and redirects to GitHub
+    const loginRes = await fetch(`${baseURL}/admin/login?/github`, {
       method: 'POST',
       redirect: 'manual',
       headers: {
@@ -176,7 +176,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     expect(crossOriginPost.status()).toBe(403);
   });
 
-  test('enforces RBAC (editor blocked from /admin/users) and no-store cache headers', async ({
+  test('provisions editor via invite link, authenticates by password, enforces RBAC, and sets no-store', async ({
     request,
     baseURL,
   }) => {
@@ -185,25 +185,69 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       role: 'admin',
       exp: Date.now() + 60_000,
     });
-    const editorLogin = 'pw-sec-editor';
-    const editorCookie = await signSessionCookie({
-      githubLogin: editorLogin,
-      role: 'editor',
-      exp: Date.now() + 60_000,
-    });
+    const editorEmail = `pw-editor-${Date.now()}@bulsu.edu.ph`;
+    const editorPassword = 'secure-editor-password-123';
 
-    // Seed editor account via admin endpoint
-    const seedRes = await request.post('/admin/users?/save', {
+    // Admin generates a one-time invite link
+    const inviteRes = await request.post('/admin/users?/inviteEditor', {
       maxRedirects: 0,
       headers: {
         Cookie: `${SESSION_COOKIE}=${adminCookie}`,
         Origin: baseURL!,
       },
-      form: { githubLogin: editorLogin, role: 'editor' },
+      form: { email: editorEmail },
     });
-    expect(seedRes.status()).toBe(200);
+    expect(inviteRes.status()).toBe(200);
+    const inviteBody = await inviteRes.text();
+    const tokenMatch = inviteBody.match(/\/admin\/invite\/([A-Za-z0-9_-]+)/);
+    expect(tokenMatch?.[1]).toBeTruthy();
+    const inviteToken = tokenMatch![1];
 
     try {
+      // Wrong password rejected (401) before or after invite acceptance
+      const badLoginRes = await fetch(`${baseURL}/admin/login?/password`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          Accept: 'text/html',
+          Origin: baseURL!,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ email: editorEmail, password: 'wrong-password-123' }).toString(),
+      });
+      expect(badLoginRes.status).toBe(401);
+
+      // Editor accepts invite and sets password
+      const acceptRes = await fetch(`${baseURL}/admin/invite/${inviteToken}`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          Accept: 'text/html',
+          Origin: baseURL!,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ password: editorPassword, confirmPassword: editorPassword }).toString(),
+      });
+      expect(acceptRes.status).toBe(303);
+      expect(acceptRes.headers.get('location')).toBe('/admin');
+
+      // Valid email + password login issues editor session cookie
+      const loginRes = await fetch(`${baseURL}/admin/login?/password`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          Accept: 'text/html',
+          Origin: baseURL!,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ email: editorEmail, password: editorPassword }).toString(),
+      });
+      expect(loginRes.status).toBe(303);
+      const setCookie = loginRes.headers.get('set-cookie') ?? '';
+      const editorCookieMatch = setCookie.match(new RegExp(`${SESSION_COOKIE}=([^;]+)`));
+      expect(editorCookieMatch?.[1]).toBeTruthy();
+      const editorCookie = editorCookieMatch![1];
+
       // Editor can access content routes and receives Cache-Control: no-store
       const articlesRes = await request.get('/admin/articles', {
         headers: { Cookie: `${SESSION_COOKIE}=${editorCookie}` },
@@ -217,17 +261,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       });
       expect(usersGet.status()).toBe(403);
 
-      const usersSave = await request.post('/admin/users?/save', {
-        maxRedirects: 0,
-        headers: {
-          Cookie: `${SESSION_COOKIE}=${editorCookie}`,
-          Origin: baseURL!,
-        },
-        form: { githubLogin: editorLogin, role: 'admin' },
-      });
-      expect(usersSave.status()).toBe(403);
-
-      const usersDelete = await request.post('/admin/users?/delete', {
+      const usersAddAdmin = await request.post('/admin/users?/addAdmin', {
         maxRedirects: 0,
         headers: {
           Cookie: `${SESSION_COOKIE}=${editorCookie}`,
@@ -235,16 +269,54 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
         },
         form: { githubLogin: 'someone' },
       });
-      expect(usersDelete.status()).toBe(403);
-    } finally {
-      await request.post('/admin/users?/delete', {
+      expect(usersAddAdmin.status()).toBe(403);
+
+      const usersInvite = await request.post('/admin/users?/inviteEditor', {
         maxRedirects: 0,
         headers: {
-          Cookie: `${SESSION_COOKIE}=${adminCookie}`,
+          Cookie: `${SESSION_COOKIE}=${editorCookie}`,
           Origin: baseURL!,
         },
-        form: { githubLogin: editorLogin },
+        form: { email: 'another@bulsu.edu.ph' },
       });
+      expect(usersInvite.status()).toBe(403);
+    } finally {
+      const usersPage = await request.get('/admin/users', {
+        headers: { Cookie: `${SESSION_COOKIE}=${adminCookie}` },
+      });
+      const usersHtml = await usersPage.text();
+      const rowMatch = usersHtml.match(
+        new RegExp(`${editorEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*?name="id" value="([^"]+)"`),
+      );
+      if (rowMatch?.[1]) {
+        await request.post('/admin/users?/deleteEditor', {
+          maxRedirects: 0,
+          headers: {
+            Cookie: `${SESSION_COOKIE}=${adminCookie}`,
+            Origin: baseURL!,
+          },
+          form: { id: rowMatch[1] },
+        });
+      }
     }
+  });
+
+  test('applies baseline security headers on public and admin responses', async ({ request }) => {
+    const publicRes = await request.get('/');
+    expect(publicRes.headers()['x-content-type-options']).toBe('nosniff');
+    expect(publicRes.headers()['x-frame-options']).toBe('DENY');
+    expect(publicRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(publicRes.headers()['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
+    const publicCsp = publicRes.headers()['content-security-policy'] ?? '';
+    expect(publicCsp).toContain("object-src 'none'");
+    expect(publicCsp).toContain("frame-ancestors 'none'");
+    expect(publicCsp).toMatch(/script-src[^;]*'nonce-[^']+'/);
+    expect(publicCsp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+
+    const adminRes = await request.get('/admin/login');
+    expect(adminRes.headers()['x-content-type-options']).toBe('nosniff');
+    expect(adminRes.headers()['x-frame-options']).toBe('DENY');
+    expect(adminRes.headers()['content-security-policy']).toContain("form-action 'self' https://github.com");
+    expect(adminRes.headers()['cache-control']).toBe('no-store');
   });
 });

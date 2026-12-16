@@ -4,16 +4,29 @@ import {
   ADMIN_SESSION_COOKIE,
   resolveAdminRole,
   resolveAuthEnv,
+  resolveEditorUser,
   verifySessionToken,
 } from '#lib/server/auth';
 
 const PUBLIC_ADMIN_PATHS = new Set(['/admin/login', '/admin/auth/callback', '/admin/logout']);
 
+function isPublicAdminPath(pathname: string): boolean {
+  return PUBLIC_ADMIN_PATHS.has(pathname) || pathname.startsWith('/admin/invite/');
+}
+
+function applySecurityHeaders(response: Response): Response {
+  response.headers.set('x-content-type-options', 'nosniff');
+  response.headers.set('x-frame-options', 'DENY');
+  response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+  return response;
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
   const pathname = event.url.pathname.replace(/\/+$/, '') || '/';
 
   if (!pathname.startsWith('/admin')) {
-    return resolve(event);
+    return applySecurityHeaders(await resolve(event));
   }
 
   const env = await resolveAuthEnv(event.platform?.env);
@@ -21,7 +34,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   const session = await verifySessionToken(token, env.SESSION_SECRET);
 
   if (session) {
-    const currentRole = await resolveAdminRole(session.githubLogin, env);
+    const currentRole =
+      session.role === 'editor'
+        ? await resolveEditorUser(session.githubLogin, env)
+        : await resolveAdminRole(session.githubLogin, env);
     if (currentRole) {
       event.locals.adminUser = {
         githubLogin: session.githubLogin,
@@ -33,11 +49,11 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   }
 
-  if (!PUBLIC_ADMIN_PATHS.has(pathname) && !event.locals.adminUser) {
+  if (!isPublicAdminPath(pathname) && !event.locals.adminUser) {
     redirect(303, '/admin/login');
   }
 
-  const response = await resolve(event);
+  const response = applySecurityHeaders(await resolve(event));
   response.headers.set('cache-control', 'no-store');
   return response;
 };

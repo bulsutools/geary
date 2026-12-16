@@ -101,7 +101,25 @@ export const articles = sqliteTable('articles', {
 
 export const adminUsers = sqliteTable('admin_users', {
   githubLogin: text('github_login').primaryKey(),
-  role: text('role').notNull(), // 'admin' | 'editor'
+  role: text('role').notNull(), // 'admin'
+  createdAt: text('created_at').notNull(),
+});
+
+export const editorUsers = sqliteTable('editor_users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  invitedBy: text('invited_by').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const editorInvites = sqliteTable('editor_invites', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: text('expires_at').notNull(),
+  usedAt: text('used_at'),
+  createdBy: text('created_by').notNull(),
   createdAt: text('created_at').notNull(),
 });
 

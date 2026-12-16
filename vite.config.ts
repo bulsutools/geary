@@ -77,5 +77,28 @@ export default defineConfig(({ command, mode }) => {
       if (!process.env[key] && localEnv[key]) process.env[key] = localEnv[key];
     }
   }
-  return { plugins: [validateArticlesPlugin(), tailwindcss(), sveltekit({ adapter })] };
+  return {
+    plugins: [
+      validateArticlesPlugin(),
+      tailwindcss(),
+      sveltekit({
+        adapter,
+        csp: {
+          mode: 'nonce',
+          directives: {
+            'default-src': ['self'],
+            'base-uri': ['self'],
+            'object-src': ['none'],
+            'frame-ancestors': ['none'],
+            'form-action': ['self', 'https://github.com'],
+            'frame-src': ['self', 'https://docs.google.com'],
+            'img-src': ['self', 'data:', 'https:'],
+            'style-src': ['self', 'unsafe-inline'],
+            'script-src': ['self', 'https://cloud.umami.is'],
+            'connect-src': ['self', 'https://cloud.umami.is', 'https://api-gateway.umami.dev'],
+          },
+        },
+      }),
+    ],
+  };
 });

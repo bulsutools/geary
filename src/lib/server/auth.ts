@@ -1,16 +1,27 @@
 import { eq } from 'drizzle-orm';
 import { getDb, type DbEnv } from '#lib/server/db';
-import { adminUsers } from '#lib/server/db/schema';
+import { adminUsers, editorUsers } from '#lib/server/db/schema';
 
 export const ADMIN_SESSION_COOKIE = 'geary_admin_session';
 export const OAUTH_STATE_COOKIE = 'geary_oauth_state';
+export const MIN_SESSION_SECRET_LENGTH = 32;
+export const MIN_PASSWORD_LENGTH = 12;
+export const MAX_PASSWORD_LENGTH = 128;
+const PBKDF2_ITERATIONS = 100_000;
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
+/** Enforce minimum entropy length on HMAC session signing secrets. */
+export function isValidSessionSecret(secret: string | undefined): secret is string {
+  return typeof secret === 'string' && secret.trim().length >= MIN_SESSION_SECRET_LENGTH;
+}
+
 export type AdminRole = 'admin' | 'editor';
+export type AuthMethod = 'github' | 'password';
 
 export interface AdminSessionPayload {
   githubLogin: string;
   role: AdminRole;
+  authMethod?: AuthMethod;
   avatarUrl?: string;
   exp: number;
 }
@@ -69,7 +80,7 @@ async function signHmac(data: string, secret: string): Promise<string> {
   return toBase64Url(new Uint8Array(sig));
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) {
@@ -78,11 +89,80 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Validate editor password length per OWASP ASVS 5.0 L1. */
+export function isValidEditorPassword(password: string): boolean {
+  return password.length >= MIN_PASSWORD_LENGTH && password.length <= MAX_PASSWORD_LENGTH;
+}
+
+/** Hash an editor password with PBKDF2-SHA256 (Web Crypto, Workers-compatible). */
+export async function hashPassword(password: string): Promise<string> {
+  if (!isValidEditorPassword(password)) {
+    throw new Error(`Password must be ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`);
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const derived = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    keyMaterial,
+    256,
+  );
+  return `pbkdf2_sha256$${PBKDF2_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(new Uint8Array(derived))}`;
+}
+
+/** Verify a password against a stored PBKDF2-SHA256 hash in constant time. */
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (!password || password.length > MAX_PASSWORD_LENGTH) return false;
+  const parts = stored.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations < 10_000) return false;
+
+  try {
+    const salt = fromBase64Url(parts[2]);
+    const expectedHash = parts[3];
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits'],
+    );
+    const derived = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: salt.buffer as ArrayBuffer,
+        iterations,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      256,
+    );
+    return timingSafeEqual(toBase64Url(new Uint8Array(derived)), expectedHash);
+  } catch {
+    return false;
+  }
+}
+
+/** SHA-256 hash a raw invite token so plaintext tokens are never stored in the DB. */
+export async function hashInviteToken(rawToken: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken));
+  return toBase64Url(new Uint8Array(digest));
+}
+
 export async function createSessionToken(
   user: Omit<AdminSessionPayload, 'exp'>,
   secret: string,
   ttlMs = SESSION_TTL_MS,
 ): Promise<string> {
+  if (!isValidSessionSecret(secret)) {
+    throw new Error(`SESSION_SECRET must be at least ${MIN_SESSION_SECRET_LENGTH} characters`);
+  }
   const payload: AdminSessionPayload = {
     ...user,
     exp: Date.now() + ttlMs,
@@ -96,7 +176,7 @@ export async function verifySessionToken(
   token: string | undefined,
   secret: string | undefined,
 ): Promise<AdminSessionPayload | null> {
-  if (!token || !secret) return null;
+  if (!token || !isValidSessionSecret(secret)) return null;
   const dotIndex = token.indexOf('.');
   if (dotIndex <= 0) return null;
 
@@ -135,7 +215,7 @@ export function parseAllowlistedUsernames(raw?: string): Set<string> {
 export async function resolveAdminRole(
   githubLogin: string,
   runtimeEnv?: AuthEnv,
-): Promise<AdminRole | null> {
+): Promise<'admin' | null> {
   const env = await resolveAuthEnv(runtimeEnv);
   const normalized = githubLogin.trim().toLowerCase();
   if (!normalized) return null;
@@ -152,9 +232,32 @@ export async function resolveAdminRole(
       .from(adminUsers)
       .where(eq(adminUsers.githubLogin, normalized))
       .limit(1);
-    if (row && (row.role === 'admin' || row.role === 'editor')) {
-      return row.role;
+    if (row && row.role === 'admin') {
+      return 'admin';
     }
+  } catch {
+    // DB unavailable or unseeded
+  }
+
+  return null;
+}
+
+export async function resolveEditorUser(
+  email: string,
+  runtimeEnv?: AuthEnv,
+): Promise<'editor' | null> {
+  const env = await resolveAuthEnv(runtimeEnv);
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+
+  try {
+    const db = await getDb(env);
+    const [row] = await db
+      .select({ id: editorUsers.id })
+      .from(editorUsers)
+      .where(eq(editorUsers.email, normalized))
+      .limit(1);
+    if (row) return 'editor';
   } catch {
     // DB unavailable or unseeded
   }

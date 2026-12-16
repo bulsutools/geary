@@ -41,7 +41,7 @@ describe('Admin auth, roles, and CRUD repositories', () => {
   });
 
   test('signs, verifies, and rejects tampered or expired session tokens', async () => {
-    const secret = 'test-session-secret-123';
+    const secret = 'test-session-secret-0123456789abcdef';
     const token = await createSessionToken({ githubLogin: 'octocat', role: 'admin' }, secret);
     const verified = await verifySessionToken(token, secret);
     expect(verified?.githubLogin).toBe('octocat');
@@ -54,7 +54,7 @@ describe('Admin auth, roles, and CRUD repositories', () => {
     expect(await verifySessionToken(expired, secret)).toBeNull();
   });
 
-  test('resolves bootstrap admins and DB-managed editors/admins', async () => {
+  test('resolves bootstrap admins and DB-managed admins', async () => {
     const allowlist = parseAllowlistedUsernames(' Alice , @bob, ');
     expect(allowlist.has('alice')).toBe(true);
 
@@ -65,14 +65,15 @@ describe('Admin auth, roles, and CRUD repositories', () => {
       await resolveAdminRole('stranger', { ...TEST_ENV, ADMIN_GITHUB_USERNAMES: 'alice' }),
     ).toBeNull();
 
-    await upsertAdminUser('@editor-one', 'editor', 'alice', TEST_ENV);
-    expect(await resolveAdminRole('editor-one', TEST_ENV)).toBe('editor');
+    await upsertAdminUser('@admin-one', 'alice', TEST_ENV);
+    expect(await resolveAdminRole('admin-one', TEST_ENV)).toBe('admin');
 
     const users = await listAdminUsers(TEST_ENV);
-    expect(users.some((u) => u.githubLogin === 'editor-one' && u.role === 'editor')).toBe(true);
+    expect(users.some((u) => u.githubLogin === 'admin-one' && u.role === 'admin')).toBe(true);
 
-    await deleteAdminUser('editor-one', 'alice', TEST_ENV);
-    expect(await resolveAdminRole('editor-one', TEST_ENV)).toBeNull();
+    await upsertAdminUser('@admin-two', 'alice', TEST_ENV);
+    await deleteAdminUser('admin-one', 'alice', TEST_ENV);
+    expect(await resolveAdminRole('admin-one', TEST_ENV)).toBeNull();
   });
 
   test('performs article & calendar CRUD and records audit logs', async () => {

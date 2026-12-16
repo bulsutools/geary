@@ -4,18 +4,30 @@ import { unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { parseCitedAnswer, renderAskAnswerHtml } from '../../src/lib/ask';
+import { compileArticle } from '../../src/lib/server/markdown';
+import { checkRateLimit, resetRateLimits } from '../../src/lib/server/rate-limit';
 import {
   createSessionToken,
+  hashPassword,
+  isValidSessionSecret,
   parseAllowlistedUsernames,
   resolveAdminRole,
+  resolveEditorUser,
+  verifyPassword,
   verifySessionToken,
 } from '../../src/lib/server/auth';
 import { getDb } from '../../src/lib/server/db';
 import {
+  acceptEditorInvite,
+  authenticateEditor,
+  createEditorInvite,
   deleteAdminUser,
   deleteArticle,
+  deleteEditorUser,
   getAdminOverview,
+  getValidEditorInvite,
   listAdminUsers,
+  listEditorUsers,
   updateCalendarMeta,
   upsertAdminUser,
   upsertArticle,
@@ -74,19 +86,18 @@ describe('Security: auth, session integrity, RBAC, and DB input hardening', () =
     expect(allowlist.has('coadmin')).toBe(true);
     expect(allowlist.has('')).toBe(false);
 
-    await upsertAdminUser('@temp-editor', 'editor', 'rootadmin', TEST_ENV);
-    expect(await resolveAdminRole('TEMP-EDITOR', TEST_ENV)).toBe('editor');
+    await upsertAdminUser('@temp-admin', 'rootadmin', TEST_ENV);
+    expect(await resolveAdminRole('TEMP-ADMIN', TEST_ENV)).toBe('admin');
 
-    await deleteAdminUser('temp-editor', 'rootadmin', TEST_ENV);
-    expect(await resolveAdminRole('temp-editor', TEST_ENV)).toBeNull();
+    await upsertAdminUser('@sole-admin', 'rootadmin', TEST_ENV);
+    await deleteAdminUser('temp-admin', 'rootadmin', TEST_ENV);
+    expect(await resolveAdminRole('temp-admin', TEST_ENV)).toBeNull();
   });
 
   test('blocks invalid GitHub usernames, self-deletion, and deleting the last DB admin', async () => {
     for (const badHandle of ['', '   ', '../evil', 'alice; DROP TABLE', 'user name', 'a/b']) {
-      await expect(upsertAdminUser(badHandle, 'editor', 'rootadmin', TEST_ENV)).rejects.toThrow();
+      await expect(upsertAdminUser(badHandle, 'rootadmin', TEST_ENV)).rejects.toThrow();
     }
-
-    await upsertAdminUser('sole-admin', 'admin', 'rootadmin', TEST_ENV);
 
     // Self-deletion blocked (even with @ or mixed case)
     await expect(deleteAdminUser('@Sole-Admin', 'sole-admin', TEST_ENV)).rejects.toThrow(
@@ -99,10 +110,51 @@ describe('Security: auth, session integrity, RBAC, and DB input hardening', () =
     );
 
     // Adding a second admin allows removing the first
-    await upsertAdminUser('backup-admin', 'admin', 'sole-admin', TEST_ENV);
+    await upsertAdminUser('backup-admin', 'sole-admin', TEST_ENV);
     await deleteAdminUser('sole-admin', 'backup-admin', TEST_ENV);
     const remaining = await listAdminUsers(TEST_ENV);
     expect(remaining.map((u) => u.githubLogin)).toEqual(['backup-admin']);
+  });
+
+  test('hashes editor passwords with PBKDF2 and enforces single-use invite provisioning', async () => {
+    const hash = await hashPassword('correct-horse-battery-staple');
+    expect(hash.startsWith('pbkdf2_sha256$100000$')).toBe(true);
+    expect(await verifyPassword('correct-horse-battery-staple', hash)).toBe(true);
+    expect(await verifyPassword('wrong-password-1234', hash)).toBe(false);
+
+    const invite = await createEditorInvite('Editor.Test@bulsu.edu.ph', 'backup-admin', TEST_ENV);
+    expect(invite.email).toBe('editor.test@bulsu.edu.ph');
+    expect(await getValidEditorInvite(invite.rawToken, TEST_ENV)).not.toBeNull();
+
+    // Short password rejected
+    await expect(acceptEditorInvite(invite.rawToken, 'short', TEST_ENV)).rejects.toThrow();
+
+    // Accept invite once
+    const accepted = await acceptEditorInvite(
+      invite.rawToken,
+      'strong-editor-password-123',
+      TEST_ENV,
+    );
+    expect(accepted.email).toBe('editor.test@bulsu.edu.ph');
+
+    // Token cannot be reused
+    expect(await getValidEditorInvite(invite.rawToken, TEST_ENV)).toBeNull();
+    await expect(
+      acceptEditorInvite(invite.rawToken, 'another-strong-password', TEST_ENV),
+    ).rejects.toThrow();
+
+    // Editor authenticates with email + password and fails with wrong password
+    expect(await authenticateEditor('editor.test@bulsu.edu.ph', 'wrong-pass-123', TEST_ENV)).toBeNull();
+    expect(
+      await authenticateEditor('EDITOR.TEST@bulsu.edu.ph', 'strong-editor-password-123', TEST_ENV),
+    ).toEqual({ email: 'editor.test@bulsu.edu.ph' });
+    expect(await resolveEditorUser('editor.test@bulsu.edu.ph', TEST_ENV)).toBe('editor');
+
+    // Removing editor revokes access
+    const editors = await listEditorUsers(TEST_ENV);
+    expect(editors.length).toBe(1);
+    await deleteEditorUser(editors[0].id, 'backup-admin', TEST_ENV);
+    expect(await resolveEditorUser('editor.test@bulsu.edu.ph', TEST_ENV)).toBeNull();
   });
 
   test('rejects path traversal slugs and non-HTTP URL schemes in articles and calendar metadata', async () => {
@@ -209,5 +261,59 @@ describe('Security: auth, session integrity, RBAC, and DB input hardening', () =
     expect(rendered).not.toContain('<script>');
     expect(rendered).not.toContain('<img ');
     expect(rendered).toContain('&lt;script&gt;');
+  });
+
+  test('escapes raw HTML and blocks unsafe link schemes in compiled article Markdown', () => {
+    const compiled = compileArticle(
+      'xss-check',
+      {
+        title: 'XSS Check',
+        category: 'academics',
+        subcategory: 'General',
+        updatedDate: '2026-12-16',
+        sources: [{ label: 'BulSU', url: 'https://bulsu.edu.ph' }],
+      },
+      'Hello <script>alert(1)</script> and [click](javascript:alert(2)) and [safe](https://bulsu.edu.ph).',
+    );
+    expect(compiled.html).not.toContain('<script>');
+    expect(compiled.html).toContain('&lt;script&gt;');
+    expect(compiled.html).not.toContain('javascript:');
+    expect(compiled.html).toContain('<a href="https://bulsu.edu.ph">safe</a>');
+  });
+
+  test('rejects SESSION_SECRET values shorter than 32 characters', async () => {
+    expect(isValidSessionSecret('short-secret')).toBe(false);
+    expect(isValidSessionSecret('   short   ')).toBe(false);
+    expect(isValidSessionSecret(TEST_SECRET)).toBe(true);
+
+    await expect(
+      createSessionToken({ githubLogin: 'admin1', role: 'admin' }, 'too-short'),
+    ).rejects.toThrow();
+
+    const valid = await createSessionToken({ githubLogin: 'admin1', role: 'admin' }, TEST_SECRET);
+    expect(await verifySessionToken(valid, 'too-short')).toBeNull();
+  });
+
+  test('enforces sliding-window rate limits and resets after the window expires', () => {
+    resetRateLimits();
+    const key = 'ask:203.0.113.10';
+
+    expect(checkRateLimit(key, 2, 60_000, 1_000)).toEqual({
+      allowed: true,
+      remaining: 1,
+      retryAfterSeconds: 0,
+    });
+    expect(checkRateLimit(key, 2, 60_000, 2_000)).toEqual({
+      allowed: true,
+      remaining: 0,
+      retryAfterSeconds: 0,
+    });
+
+    const blocked = checkRateLimit(key, 2, 60_000, 3_000);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.remaining).toBe(0);
+    expect(blocked.retryAfterSeconds).toBe(58);
+
+    expect(checkRateLimit(key, 2, 60_000, 62_000).allowed).toBe(true);
   });
 });

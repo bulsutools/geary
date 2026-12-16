@@ -4,12 +4,25 @@ import {
   ADMIN_SESSION_COOKIE,
   createSessionToken,
   exchangeGitHubCode,
+  isValidSessionSecret,
   OAUTH_STATE_COOKIE,
   resolveAdminRole,
   resolveAuthEnv,
 } from '#lib/server/auth';
+import { checkRateLimit, resolveClientIp } from '#lib/server/rate-limit';
 
-export const GET: RequestHandler = async ({ url, cookies, platform }) => {
+export const GET: RequestHandler = async ({ url, cookies, platform, request, getClientAddress }) => {
+  const clientIp = resolveClientIp(request, getClientAddress);
+  const rateLimit = checkRateLimit(`oauth-callback:${clientIp}`, 15, 60_000);
+  if (!rateLimit.allowed) {
+    return new Response('Too many authentication attempts. Please wait and try again.', {
+      status: 429,
+      headers: {
+        'retry-after': String(rateLimit.retryAfterSeconds),
+        'cache-control': 'no-store',
+      },
+    });
+  }
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const expectedState = cookies.get(OAUTH_STATE_COOKIE);
@@ -20,7 +33,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform }) => {
   }
 
   const env = await resolveAuthEnv(platform?.env);
-  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET) {
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !isValidSessionSecret(env.SESSION_SECRET)) {
     redirect(303, '/admin/login?error=missing_oauth_config');
   }
 
