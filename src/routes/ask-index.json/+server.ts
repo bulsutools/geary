@@ -11,16 +11,16 @@ import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
 import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
+import { getCachedAskIndex, setCachedAskIndex } from '#lib/server/cache-purge';
 import type { DbEnv } from '#lib/server/db';
 import { booths } from '../../data/foundation-booths';
 import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
 
-let cachedAskIndex: AskIndexItem[] | null = null;
-
 /** Serialize the full article corpus into chunked ask-evidence passages (SW-INT-07). */
 async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
-  if (cachedAskIndex) {
-    return cachedAskIndex;
+  const existing = getCachedAskIndex();
+  if (existing) {
+    return existing;
   }
 
   const [allArticles, calendarDataset, mapDataset] = await Promise.all([
@@ -88,8 +88,9 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
     const text = `${booth.name} is an ALABFest: BulSUan’s Grand Bazaar booth at ${booth.area}. ${booth.description ? `Products or services: ${booth.description}. ` : ""}Category: ${booth.category}. The designated booth venue schedule is December 1–4, 2026.${booth.url ? ` Booth page: ${booth.url}` : ""}`;
     return { slug: `alabfest-booth-${index}`, title: booth.name, excerpt: text, category: 'geary', categoryLabel: 'ALABFest Booths', headings: ['ALABFest', 'Foundation Week', 'booths', booth.area, booth.category], updatedDate: '', url: `/booths?${new URLSearchParams({ q: booth.name })}`, chunks: buildAskChunks(text) };
   });
-  cachedAskIndex = [...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
-  return cachedAskIndex;
+  const combined = [...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
+  setCachedAskIndex(combined);
+  return combined;
 }
 
 export const GET: RequestHandler = async ({ platform }) => {

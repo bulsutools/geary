@@ -1,0 +1,373 @@
+import { fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import {
+  createMapBuilding,
+  deleteMapBuilding,
+  deleteMapCollege,
+  deleteMapGate,
+  deleteMapLocation,
+  deleteMapPark,
+  updateMapBuilding,
+  updateMapConfigPaths,
+  upsertMapCollege,
+  upsertMapGate,
+  upsertMapLocation,
+  upsertMapPark,
+} from '#lib/server/repositories/admin';
+import { loadMapDataset } from '#lib/server/repositories/map';
+
+function slugifyId(raw: string, prefix: string): string {
+  return (
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || `${prefix}-${crypto.randomUUID().slice(0, 6)}`
+  );
+}
+
+function parseKeywords(raw: FormDataEntryValue | null): string[] {
+  return String(raw ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export const load: PageServerLoad = async ({ platform }) => {
+  return loadMapDataset(platform?.env);
+};
+
+export const actions: Actions = {
+  createBuilding: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const name = String(form.get('name') ?? '').trim();
+    const rawId = String(form.get('id') ?? '').trim();
+    const id = rawId ? slugifyId(rawId, 'bldg') : slugifyId(name, 'bldg');
+    const floorsRaw = String(form.get('floors') ?? '').trim();
+    try {
+      await createMapBuilding(
+        {
+          id,
+          name,
+          shortLabel: String(form.get('shortLabel') ?? '').trim() || name.slice(0, 8).toUpperCase(),
+          interactive: form.get('interactive') === 'on',
+          floors: floorsRaw ? Number(floorsRaw) : null,
+          summary: String(form.get('summary') ?? '').trim() || name,
+          svgPath: String(form.get('svgPath') ?? ''),
+          centerX: Number(form.get('centerX') ?? 0),
+          centerY: Number(form.get('centerY') ?? 0),
+        },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { saved: true, createdBuildingId: id };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to create building' });
+    }
+  },
+
+  saveBuilding: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const floorsRaw = String(form.get('floors') ?? '').trim();
+    const svgPathRaw = form.get('svgPath');
+    const centerXRaw = form.get('centerX');
+    const centerYRaw = form.get('centerY');
+    try {
+      await updateMapBuilding(
+        {
+          id: String(form.get('id') ?? ''),
+          name: String(form.get('name') ?? ''),
+          shortLabel: String(form.get('shortLabel') ?? ''),
+          interactive: form.get('interactive') === 'on',
+          floors: floorsRaw ? Number(floorsRaw) : null,
+          summary: String(form.get('summary') ?? ''),
+          ...(typeof svgPathRaw === 'string' && svgPathRaw.trim() ? { svgPath: svgPathRaw } : {}),
+          ...(typeof centerXRaw === 'string' && centerXRaw.trim() ? { centerX: Number(centerXRaw) } : {}),
+          ...(typeof centerYRaw === 'string' && centerYRaw.trim() ? { centerY: Number(centerYRaw) } : {}),
+        },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { saved: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to update building' });
+    }
+  },
+
+  deleteBuilding: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    try {
+      await deleteMapBuilding(
+        String(form.get('id') ?? ''),
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { deleted: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to delete building' });
+    }
+  },
+
+  saveCollege: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const buildingId = String(form.get('buildingId') ?? '').trim();
+    const name = String(form.get('name') ?? '').trim();
+    const rawId = String(form.get('collegeId') ?? '').trim();
+    const collegeId = rawId || slugifyId(name, 'col');
+    try {
+      await upsertMapCollege(
+        {
+          buildingId,
+          collegeId,
+          name,
+          keywords: parseKeywords(form.get('keywords')),
+        },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { saved: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to save college' });
+    }
+  },
+
+  deleteCollege: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    try {
+      await deleteMapCollege(
+        String(form.get('buildingId') ?? ''),
+        String(form.get('collegeId') ?? ''),
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { deleted: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to delete college' });
+    }
+  },
+
+  saveLocation: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const buildingId = String(form.get('buildingId') ?? '').trim();
+    const rawId = String(form.get('locationId') ?? '').trim();
+    const name = String(form.get('name') ?? '').trim();
+    const locationId = rawId || slugifyId(name, 'loc');
+
+    try {
+      await upsertMapLocation(
+        {
+          buildingId,
+          locationId,
+          name,
+          floor: String(form.get('floor') ?? '') || undefined,
+          category: String(form.get('category') ?? ''),
+          keywords: parseKeywords(form.get('keywords')),
+          notes: String(form.get('notes') ?? '') || undefined,
+          articleSlug: String(form.get('articleSlug') ?? '') || undefined,
+        },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { saved: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to save location' });
+    }
+  },
+
+  deleteLocation: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    try {
+      await deleteMapLocation(
+        String(form.get('buildingId') ?? ''),
+        String(form.get('locationId') ?? ''),
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { deleted: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to delete location' });
+    }
+  },
+
+  savePark: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const rawId = String(form.get('id') ?? '').trim();
+    try {
+      const id = await upsertMapPark(
+        {
+          ...(rawId ? { id: Number(rawId) } : {}),
+          name: String(form.get('name') ?? ''),
+          svgPath: String(form.get('svgPath') ?? ''),
+          centerX: Number(form.get('centerX') ?? 0),
+          centerY: Number(form.get('centerY') ?? 0),
+        },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { saved: true, savedParkId: id };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to save park' });
+    }
+  },
+
+  deletePark: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    try {
+      await deleteMapPark(
+        Number(form.get('id') ?? 0),
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { deleted: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to delete park' });
+    }
+  },
+
+  saveGate: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const rawId = String(form.get('id') ?? '').trim();
+    try {
+      const id = await upsertMapGate(
+        {
+          ...(rawId ? { id: Number(rawId) } : {}),
+          name: String(form.get('name') ?? ''),
+          x: Number(form.get('x') ?? 0),
+          y: Number(form.get('y') ?? 0),
+        },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { saved: true, savedGateId: id };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to save gate' });
+    }
+  },
+
+  deleteGate: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    try {
+      await deleteMapGate(
+        Number(form.get('id') ?? 0),
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { deleted: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to delete gate' });
+    }
+  },
+
+  savePaths: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    try {
+      const paths = JSON.parse(String(form.get('pathsJson') ?? '[]'));
+      if (!Array.isArray(paths)) throw new Error('Invalid paths payload.');
+      await updateMapConfigPaths({ paths }, locals.adminUser!.githubLogin, platform?.env);
+      return { saved: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to update walkways' });
+    }
+  },
+
+  saveAll: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const actor = locals.adminUser!.githubLogin;
+    try {
+      const payload = JSON.parse(String(form.get('payloadJson') ?? '{}')) as {
+        createdBuildings?: Array<{
+          id?: string;
+          name: string;
+          shortLabel: string;
+          interactive: boolean;
+          floors: number | null;
+          summary: string;
+          svgPath: string;
+          centerX: number;
+          centerY: number;
+        }>;
+        updatedBuildings?: Array<{
+          id: string;
+          name: string;
+          shortLabel: string;
+          interactive: boolean;
+          floors: number | null;
+          summary: string;
+          svgPath: string;
+          centerX: number;
+          centerY: number;
+        }>;
+        deletedBuildingIds?: string[];
+        createdParks?: Array<{ name: string; svgPath: string; centerX: number; centerY: number }>;
+        updatedParks?: Array<{ id: number; name: string; svgPath: string; centerX: number; centerY: number }>;
+        deletedParkIds?: number[];
+        createdGates?: Array<{ name: string; x: number; y: number }>;
+        updatedGates?: Array<{ id: number; name: string; x: number; y: number }>;
+        deletedGateIds?: number[];
+        paths?: string[];
+        campus2Paths?: string[];
+      };
+
+      for (const b of payload.createdBuildings ?? []) {
+        const id = b.id?.trim() ? slugifyId(b.id, 'bldg') : slugifyId(b.name, 'bldg');
+        await createMapBuilding(
+          {
+            id,
+            name: b.name,
+            shortLabel: b.shortLabel || b.name.slice(0, 8).toUpperCase(),
+            interactive: b.interactive,
+            floors: b.floors,
+            summary: b.summary || b.name,
+            svgPath: b.svgPath,
+            centerX: b.centerX,
+            centerY: b.centerY,
+          },
+          actor,
+          platform?.env,
+        );
+      }
+      for (const b of payload.updatedBuildings ?? []) {
+        await updateMapBuilding(b, actor, platform?.env);
+      }
+      for (const id of payload.deletedBuildingIds ?? []) {
+        await deleteMapBuilding(id, actor, platform?.env);
+      }
+
+      for (const p of payload.createdParks ?? []) {
+        await upsertMapPark(p, actor, platform?.env);
+      }
+      for (const p of payload.updatedParks ?? []) {
+        await upsertMapPark(p, actor, platform?.env);
+      }
+      for (const id of payload.deletedParkIds ?? []) {
+        await deleteMapPark(id, actor, platform?.env);
+      }
+
+      for (const g of payload.createdGates ?? []) {
+        await upsertMapGate(g, actor, platform?.env);
+      }
+      for (const g of payload.updatedGates ?? []) {
+        await upsertMapGate(g, actor, platform?.env);
+      }
+      for (const id of payload.deletedGateIds ?? []) {
+        await deleteMapGate(id, actor, platform?.env);
+      }
+
+      if (Array.isArray(payload.paths) || Array.isArray(payload.campus2Paths)) {
+        const current = await loadMapDataset(platform?.env);
+        await updateMapConfigPaths(
+          {
+            paths: Array.isArray(payload.paths) ? payload.paths : [...current.paths],
+            ...(Array.isArray(payload.campus2Paths) ? { campus2Paths: payload.campus2Paths } : {}),
+          },
+          actor,
+          platform?.env,
+        );
+      }
+
+      return { saved: true };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to save map changes' });
+    }
+  },
+};

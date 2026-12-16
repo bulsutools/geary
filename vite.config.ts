@@ -67,6 +67,12 @@ export default defineConfig(({ command, mode }) => {
       'CLOUDFLARE_AI_API_TOKEN',
       'TURSO_DATABASE_URL',
       'TURSO_AUTH_TOKEN',
+      'GITHUB_CLIENT_ID',
+      'GITHUB_CLIENT_SECRET',
+      'SESSION_SECRET',
+      'ADMIN_GITHUB_USERNAMES',
+      'CLOUDFLARE_ZONE_ID',
+      'CLOUDFLARE_API_TOKEN',
     ]) {
       if (!process.env[key] && localEnv[key]) process.env[key] = localEnv[key];
     }

@@ -57,27 +57,22 @@ export function slugFromFilePath(filePath: string): string {
   return fileName.replace(/\.md$/i, '');
 }
 
-/** Parse, Zod-validate, and compile a single Markdown article file. */
-export function parseArticleMarkdown(filePath: string, rawContent: string): ParsedArticle {
-  let parsedMatter: matter.GrayMatterFile<string>;
-  try {
-    parsedMatter = matter(rawContent);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Invalid YAML frontmatter in ${filePath}: ${message}`);
-  }
-
-  const validation = articleSchema.safeParse(parsedMatter.data);
+/** Validate frontmatter + compile GFM HTML, headings, and preview for an article. */
+export function compileArticle(
+  slug: string,
+  rawFrontmatter: unknown,
+  body: string,
+  sourceLabel = slug,
+): ParsedArticle {
+  const validation = articleSchema.safeParse(rawFrontmatter);
   if (!validation.success) {
     const issues = validation.error.issues
       .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
       .join('; ');
-    throw new Error(`Invalid article schema in ${filePath}: ${issues}`);
+    throw new Error(`Invalid article schema in ${sourceLabel}: ${issues}`);
   }
 
   const data = validation.data;
-  const slug = slugFromFilePath(filePath);
-  const body = parsedMatter.content;
   const headings: MarkdownHeading[] = [];
   const seenSlugs = new Map<string, number>();
 
@@ -114,6 +109,19 @@ export function parseArticleMarkdown(filePath: string, rawContent: string): Pars
     headings,
     preview,
   };
+}
+
+/** Parse, Zod-validate, and compile a single Markdown article file. */
+export function parseArticleMarkdown(filePath: string, rawContent: string): ParsedArticle {
+  let parsedMatter: matter.GrayMatterFile<string>;
+  try {
+    parsedMatter = matter(rawContent);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`Invalid YAML frontmatter in ${filePath}: ${message}`);
+  }
+
+  return compileArticle(slugFromFilePath(filePath), parsedMatter.data, parsedMatter.content, filePath);
 }
 
 /** Parse and sort all Markdown articles from a path->raw map, rejecting duplicate slugs. */

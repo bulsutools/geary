@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env.PW_PORT ?? 4322);
+process.env.SESSION_SECRET ??= 'pw-security-test-secret-0123456789';
+process.env.ADMIN_GITHUB_USERNAMES ??= 'ci-admin';
+process.env.GITHUB_CLIENT_ID ??= 'pw-test-client-id';
+process.env.GITHUB_CLIENT_SECRET ??= 'pw-test-client-secret';
 
 export default defineConfig({
   testDir: './tests/e2e',

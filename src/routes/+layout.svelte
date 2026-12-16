@@ -59,8 +59,14 @@
   const lockViewport = $derived(!isError && pathname === '/map');
   const lockDesktopViewport = $derived(!isError && pathname === '/calendar');
   const isHome = $derived(!isError && pathname === '/');
+  const isAdmin = $derived(pathname === '/admin' || pathname.startsWith('/admin/'));
+  const hideChrome = $derived(isAdmin);
   const isNavigating = $derived(
-    Boolean(navigating.to && (navigating.to.url.pathname.replace(/\/+$/, '') || '/') !== pathname),
+    !isAdmin &&
+      Boolean(
+        navigating.to &&
+          (navigating.to.url.pathname.replace(/\/+$/, '') || '/') !== pathname,
+      ),
   );
 
   $effect(() => {
@@ -96,7 +102,9 @@
     Skip to main content
   </a>
 
-  <Header {activeCategory} {activeNav} {headerSearchShortcut} />
+  {#if !hideChrome}
+    <Header {activeCategory} {activeNav} {headerSearchShortcut} />
+  {/if}
 
   <main
     id="main-content"
@@ -115,7 +123,7 @@
     {/if}
   </main>
 
-  {#if !hideFooter}
+  {#if !hideFooter && !hideChrome}
     <Footer />
     <AskPanel />
   {/if}
