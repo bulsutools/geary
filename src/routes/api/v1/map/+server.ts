@@ -1,25 +1,16 @@
 import type { RequestHandler } from './$types';
 import { searchCampusLocations } from '#lib/map-search';
 import {
-  CAMPUS_MAP_VIEWBOX,
   LOCATION_CATEGORY_LABELS,
-  SHOW_CAMPUS_2,
   type LocationCategory,
   type MapApiResponse,
 } from '#lib/map-types';
 import { apiError, apiJson, apiOptions } from '#lib/server/api';
-import {
-  CAMPUS_2_PATHS,
-  CAMPUS_BUILDINGS,
-  CAMPUS_GATES,
-  CAMPUS_PARKS,
-  CAMPUS_PATHS,
-  CAMPUS_PERIMETER_PATH,
-} from '#lib/server/data/campus-map';
+import { loadMapDataset } from '#lib/server/repositories/map';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
-export const GET: RequestHandler = ({ url }) => {
+export const GET: RequestHandler = async ({ url, platform }) => {
   const rawCategory = url.searchParams.get('category')?.trim() ?? '';
   let category: LocationCategory | 'all' = 'all';
   if (rawCategory) {
@@ -29,10 +20,11 @@ export const GET: RequestHandler = ({ url }) => {
     category = rawCategory as LocationCategory;
   }
 
+  const dataset = await loadMapDataset(platform?.env);
   const q = url.searchParams.get('q')?.trim() ?? '';
   const buildingId = url.searchParams.get('building')?.trim() ?? '';
 
-  let buildings = CAMPUS_BUILDINGS;
+  let buildings = dataset.buildings;
   if (buildingId) {
     buildings = buildings.filter((b) => b.id === buildingId);
   }
@@ -42,14 +34,7 @@ export const GET: RequestHandler = ({ url }) => {
   }
 
   const payload: MapApiResponse = {
-    showCampus2: SHOW_CAMPUS_2,
-    viewBox: CAMPUS_MAP_VIEWBOX,
-    categoryLabels: LOCATION_CATEGORY_LABELS,
-    perimeterPath: CAMPUS_PERIMETER_PATH,
-    paths: CAMPUS_PATHS,
-    campus2Paths: CAMPUS_2_PATHS,
-    parks: CAMPUS_PARKS,
-    gates: CAMPUS_GATES,
+    ...dataset,
     buildings,
   };
 

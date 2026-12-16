@@ -18,6 +18,7 @@ concurrency:
 
 env:
   PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://geary.bulsu.tools' }}
+  TURSO_DATABASE_URL: file:local.db
 
 jobs:
   verify:
@@ -38,8 +39,14 @@ jobs:
       - name: Svelte & TypeScript check
         run: bun run check
 
+      - name: Push schema and seed local SQLite
+        run: bun run db:push && bun run db:seed
+
       - name: Unit tests
         run: bun test tests/unit
+
+      - name: Push schema and seed local SQLite
+        run: bun run db:push && bun run db:seed
 
       - name: Production SSR build
         run: bun run build
@@ -62,6 +69,9 @@ jobs:
 
       - name: Install Playwright browsers & dependencies
         run: bunx playwright install --with-deps chrome chromium
+
+      - name: Push schema and seed local SQLite
+        run: bun run db:push && bun run db:seed
 
       - name: Production SSR build
         run: bun run build

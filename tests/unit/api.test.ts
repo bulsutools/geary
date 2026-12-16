@@ -5,6 +5,14 @@ import { GET as getMap, OPTIONS as optionsMap } from '../../src/routes/api/v1/ma
 import { GET as getBuilding, OPTIONS as optionsBuilding } from '../../src/routes/api/v1/map/buildings/[id]/+server';
 import type { CalendarApiResponse } from '../../src/lib/calendar-types';
 import type { CampusBuilding, MapApiResponse } from '../../src/lib/map-types';
+import {
+  loadAllArticles,
+  loadArticleBySlug,
+  loadDynamicCategories,
+  loadSearchIndex,
+} from '../../src/lib/server/repositories/articles';
+
+process.env.TURSO_DATABASE_URL ||= 'file:local.db';
 
 function makeEvent<T extends { url: URL }>(url: string): T {
   return { url: new URL(url, 'https://geary.bulsu.tools'), params: {} } as unknown as T;
@@ -86,5 +94,21 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
       expect(res.status).toBe(204);
       expect(res.headers.get('access-control-allow-origin')).toBe('*');
     }
+  });
+
+  test('Turso/libSQL articles repository loads seeded articles, categories, and search index', async () => {
+    const all = await loadAllArticles();
+    expect(all.length).toBeGreaterThan(30);
+
+    const sample = await loadArticleBySlug('can-i-graduate-with-honors');
+    expect(sample).toBeDefined();
+    expect(sample?.data.title.length).toBeGreaterThan(0);
+    expect(sample?.html.length).toBeGreaterThan(0);
+
+    const categories = await loadDynamicCategories();
+    expect(categories.length).toBeGreaterThan(0);
+
+    const index = await loadSearchIndex();
+    expect(index.length).toBe(all.length);
   });
 });

@@ -382,7 +382,9 @@ geary/
     │   │   ├── cache.ts             # Shared CDN Cache-Control header constants
     │   │   ├── content.ts           # Vite ?raw glob + gray-matter + zod + marked loader + buildSearchIndex()
     │   │   ├── markdown.ts          # Pure Markdown parser + heading slug extractor (unit-testable)
-    │   │   └── data/                # Server-only static datasets (academic-calendar.ts, campus-map.ts)
+    │   │   ├── db/                  # Drizzle ORM schema + Turso/libSQL client (schema.ts, index.ts)
+    │   │   ├── repositories/        # DB-backed query loaders (articles.ts, calendar.ts, map.ts)
+    │   │   └── data/                # Seed source datasets (academic-calendar.ts, campus-map.ts)
     │   └── components/
     │       ├── AcademicCalendar.svelte
     │       ├── AskPanel.svelte       # Cited Q&A panel for the floating widget (lazy /ask-index.json + /api/ask)

@@ -26,5 +26,8 @@ pnpm-debug.log*
 test-results/
 playwright-report/
 
+# local sqlite database
+local.db*
+
 # jetbrains setting folder
 .idea/

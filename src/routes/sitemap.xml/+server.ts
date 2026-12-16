@@ -1,7 +1,8 @@
 import type { RequestHandler } from './$types';
 import { requestOrigin } from '#lib/seo-runtime';
 import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
-import { getAllArticles, getDynamicCategories } from '#lib/server/content';
+import { buildDynamicCategories } from '../../data/categories';
+import { loadAllArticles } from '#lib/server/repositories/articles';
 
 function escapeXml(value: string): string {
   return value
@@ -12,9 +13,9 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export const GET: RequestHandler = ({ url }) => {
+export const GET: RequestHandler = async ({ url, platform }) => {
   const origin = requestOrigin(url);
-  const articles = getAllArticles();
+  const articles = await loadAllArticles(platform?.env);
 
   const staticPaths = ['/', '/articles', '/calendar', '/map', '/about', '/contribute', '/terms', '/privacy'];
   const entries: Array<{ loc: string; lastmod?: string }> = [];
@@ -23,7 +24,7 @@ export const GET: RequestHandler = ({ url }) => {
     entries.push({ loc: new URL(path, origin).href });
   }
 
-  for (const category of getDynamicCategories()) {
+  for (const category of buildDynamicCategories(articles)) {
     entries.push({ loc: new URL(`/categories/${category.slug}`, origin).href });
   }
 

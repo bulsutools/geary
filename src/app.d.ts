@@ -12,6 +12,8 @@ declare global {
         AI?: {
           run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
         };
+        TURSO_DATABASE_URL?: string;
+        TURSO_AUTH_TOKEN?: string;
       };
     }
   }

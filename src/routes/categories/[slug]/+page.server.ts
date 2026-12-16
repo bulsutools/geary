@@ -2,15 +2,15 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
-import { getAllArticles, getDynamicCategoryBySlug } from '#lib/server/content';
+import { buildDynamicCategories } from '../../../data/categories';
+import { loadAllArticles } from '#lib/server/repositories/articles';
 
-export const load: PageServerLoad = ({ params, url }) => {
-  const category = getDynamicCategoryBySlug(params.slug);
+export const load: PageServerLoad = async ({ params, url, platform }) => {
+  const allArticles = await loadAllArticles(platform?.env);
+  const category = buildDynamicCategories(allArticles).find((c) => c.slug === params.slug);
   if (!category) {
     error(404, 'Category not found');
   }
-
-  const allArticles = getAllArticles();
   const articles = allArticles
     .filter((entry) => entry.data.category === category.slug)
     .sort((a, b) => a.data.title.localeCompare(b.data.title))

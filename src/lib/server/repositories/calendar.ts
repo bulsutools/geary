@@ -1,0 +1,45 @@
+import { asc } from 'drizzle-orm';
+import {
+  ACADEMIC_CALENDAR_META,
+  CALENDAR_CATEGORIES,
+  type CalendarApiResponse,
+  type CalendarCategory,
+  type CalendarEvent,
+} from '#lib/calendar-types';
+import { getDb, type DbEnv } from '#lib/server/db';
+import { calendarEvents, calendarMeta } from '#lib/server/db/schema';
+
+export async function loadCalendarDataset(runtimeEnv?: DbEnv): Promise<CalendarApiResponse> {
+  const db = await getDb(runtimeEnv);
+
+  const [metaRow] = await db.select().from(calendarMeta).limit(1);
+  const eventRows = await db
+    .select()
+    .from(calendarEvents)
+    .orderBy(asc(calendarEvents.sortOrder));
+
+  const meta = metaRow
+    ? {
+        academicYear: metaRow.academicYear,
+        sourceLabel: metaRow.sourceLabel,
+        sourceUrl: metaRow.sourceUrl,
+        presidentialNote: metaRow.presidentialNote,
+      }
+    : ACADEMIC_CALENDAR_META;
+
+  const events: CalendarEvent[] = eventRows.map((row) => ({
+    id: row.id,
+    month: row.month,
+    monthLabel: row.monthLabel,
+    dateText: row.dateText,
+    title: row.title,
+    category: row.category as CalendarCategory,
+    ...(row.subjectToPresidentialChange ? { subjectToPresidentialChange: true } : {}),
+  }));
+
+  return {
+    meta: meta as typeof ACADEMIC_CALENDAR_META,
+    categories: CALENDAR_CATEGORIES,
+    events,
+  };
+}
