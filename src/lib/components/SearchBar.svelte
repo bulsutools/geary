@@ -217,7 +217,7 @@
       // Down press on that match, as in the original search interaction.
       if (!keyboardMoved && event.key === 'ArrowDown' && activeIndex === 0) event.preventDefault();
       keyboardMoved = true;
-    } else if (event.key === 'Enter' && isHero && trimmedQuery && !keyboardMoved && !event.isComposing) {
+    } else if (event.key === 'Enter' && isHero && trimmedQuery && !keyboardMoved && !event.isComposing && (results.length === 0 || trimmedQuery.toLowerCase() === 'do a barrel roll')) {
       event.preventDefault();
       isOpen = false;
       if (trimmedQuery.toLowerCase() === 'do a barrel roll') sessionStorage.setItem('geary-barrel-roll', '1');
