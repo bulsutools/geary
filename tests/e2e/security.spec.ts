@@ -181,8 +181,9 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await expect.poll(async () => (await findEntrance())?.x).toBe(456);
       expect((await findEntrance())?.kind).toBe('building-entrance');
       await page.goto('/map');
-      await expect(page.locator('svg text').filter({ hasText: name })).toBeVisible();
-      await expect(page.locator('svg text').filter({ hasText: name }).locator('..').locator('circle')).toHaveAttribute('r', '4');
+      const publicEntrance = page.locator(`svg g[data-gate-name="${name}"]`);
+      await expect(publicEntrance.locator('circle')).toHaveAttribute('r', '4');
+      await expect(publicEntrance.locator('text')).toHaveCount(0);
     } finally {
       if (entranceId) await request.post('/admin/map?/deleteGate', {
         headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` },
