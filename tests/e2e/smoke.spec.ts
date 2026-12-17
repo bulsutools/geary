@@ -297,7 +297,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   test('Bits UI navigation and article filters support keyboard and dismissal', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/articles');
-    const explore = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Explore' });
+    const explore = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Student Resources' });
     await explore.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('link', { name: 'Academic Calendar', exact: true })).toBeVisible();
@@ -316,7 +316,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.locator('#mobile-menu-toggle').click();
     const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
-    await mobileNav.getByRole('button', { name: 'Explore' }).click();
+    await mobileNav.getByRole('button', { name: 'Student Resources' }).click();
     await expect(mobileNav.getByRole('link', { name: 'Campus Map' })).toBeVisible();
   });
 
@@ -522,7 +522,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await expect(page.locator('header')).toHaveCount(1);
       await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(7);
       await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveCount(0);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] button').filter({ hasText: 'Explore' })).toHaveCount(1);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] button').filter({ hasText: 'Student Resources' })).toHaveCount(1);
       await expect(page.locator('main')).toHaveCount(1);
       await expect(page.locator('footer')).toHaveCount(
         route === '/map' || route === '/calendar' ? 0 : 1,
