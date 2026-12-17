@@ -16,42 +16,42 @@
     {
       // Slot 1 (mobile+): top-left
       visibilityClass: 'block',
-      positionClass: 'top-[8%] left-[4%] md:top-[11%] md:left-[6%] xl:top-[12%] xl:left-[5%]',
+      positionClass: 'top-[8%] left-[4%] md:top-[11%] md:left-[6%] xl:top-[11%] xl:left-[12%] 2xl:left-[17%]',
       tailClass: '-bottom-[5px] right-4 border-r border-b',
       motionStyle: '--dx: 4px; --dy: -9px; --rot: -0.7deg; --dur: 9.2s; --delay: -1.5s;',
     },
     {
       // Slot 2 (mobile+): bottom-right
       visibilityClass: 'block',
-      positionClass: 'bottom-[8%] right-[4%] md:bottom-[11%] md:right-[6%] xl:bottom-[12%] xl:right-[5%]',
+      positionClass: 'bottom-[8%] right-[4%] md:bottom-[11%] md:right-[6%] xl:bottom-[13%] xl:right-[12%] 2xl:right-[17%]',
       tailClass: '-top-[5px] left-4 border-t border-l',
       motionStyle: '--dx: -5px; --dy: 8px; --rot: 0.8deg; --dur: 10.4s; --delay: -4.2s;',
     },
     {
       // Slot 3 (lg+): mid-left gutter
       visibilityClass: 'hidden lg:block',
-      positionClass: 'top-[26%] left-[2%] xl:top-[44%] xl:left-[4%]',
+      positionClass: 'top-[26%] left-[2%] xl:top-[44%] xl:left-[4.5%] 2xl:left-[11%]',
       tailClass: 'top-1/2 -right-[5px] -translate-y-1/2 border-t border-r',
       motionStyle: '--dx: 5px; --dy: -11px; --rot: 0.9deg; --dur: 8.6s; --delay: -2.8s;',
     },
     {
       // Slot 4 (lg+): mid-right gutter
       visibilityClass: 'hidden lg:block',
-      positionClass: 'bottom-[26%] right-[2%] xl:top-[42%] xl:bottom-auto xl:right-[4%]',
+      positionClass: 'bottom-[26%] right-[2%] xl:top-[42%] xl:bottom-auto xl:right-[4.5%] 2xl:right-[11%]',
       tailClass: 'top-1/2 -left-[5px] -translate-y-1/2 border-b border-l',
       motionStyle: '--dx: -4px; --dy: 10px; --rot: -0.9deg; --dur: 11.2s; --delay: -5.6s;',
     },
     {
       // Slot 5 (mobile+): upper-right, aligned horizontally with Slot 1
       visibilityClass: 'block',
-      positionClass: 'top-[8%] right-[4%] md:top-[11%] md:right-[6%] xl:top-[12%] xl:right-[6%]',
+      positionClass: 'top-[8%] right-[4%] md:top-[11%] md:right-[6%] xl:top-[11%] xl:right-[12%] 2xl:right-[17%]',
       tailClass: '-bottom-[5px] left-4 border-b border-l',
       motionStyle: '--dx: 3px; --dy: -7px; --rot: 0.6deg; --dur: 7.8s; --delay: -3.1s;',
     },
     {
       // Slot 6 (mobile+): lower-left, aligned horizontally with Slot 2
       visibilityClass: 'block',
-      positionClass: 'bottom-[8%] left-[4%] md:bottom-[11%] md:left-[6%] xl:bottom-[12%] xl:left-[6%]',
+      positionClass: 'bottom-[8%] left-[4%] md:bottom-[11%] md:left-[6%] xl:bottom-[13%] xl:left-[12%] 2xl:left-[17%]',
       tailClass: '-top-[5px] right-4 border-t border-r',
       motionStyle: '--dx: -6px; --dy: 7px; --rot: -0.6deg; --dur: 9.8s; --delay: -6.4s;',
     },
