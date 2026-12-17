@@ -51,7 +51,7 @@
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col">
-  <h1 class="shrink-0 font-heading text-2xl font-bold text-ink-primary">Articles</h1>
+  <h1 class="shrink-0 font-heading text-2xl font-bold text-ink-primary">Student Guides</h1>
 
   {#if form?.error}
     <p role="alert" class="mt-4 shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2.5 text-sm text-brand-crimson">
@@ -148,7 +148,7 @@
               <a href={`/admin/articles/${article.slug}`} class="font-medium text-ink-primary hover:text-brand-crimson">
                 {article.title}
               </a>
-              <div class="text-xs text-ink-muted">/articles/{article.slug}</div>
+              <div class="text-xs text-ink-muted">/guides/{article.slug}</div>
             </td>
             <td class="px-4 py-2.5 text-ink-secondary">{article.category}</td>
             <td class="whitespace-nowrap px-4 py-2.5">
@@ -251,7 +251,7 @@
                   title={currentIcon}
                   class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-strong bg-brand-crimson-wash text-brand-crimson hover:border-brand-crimson"
                 >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-4.5 w-4.5">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5">
                     <path d={CATEGORY_ICON_PATHS[currentIcon]} />
                   </svg>
                 </Popover.Trigger>
@@ -275,7 +275,7 @@
                           : 'border-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'
                       }`}
                     >
-                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-4.5 w-4.5">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5">
                         <path d={CATEGORY_ICON_PATHS[iconOption]} />
                       </svg>
                     </button>

@@ -72,7 +72,7 @@
 
 <SeoHead
   title="Contribute - Geary"
-  description="Report an outdated BulSU article, submit a student-written draft, or suggest a missing campus topic for Geary."
+  description="Report an outdated BulSU student guide, submit a student-written draft, or suggest a missing campus topic for Geary."
   {canonicalUrl}
   {ogImageUrl}
 />
@@ -117,7 +117,7 @@
             <option value="" disabled>Choose a type</option>
             <option value="correction">Correction or outdated information</option>
             <option value="topic">Missing topic suggestion</option>
-            <option value="draft">Article draft</option>
+            <option value="draft">Student guide draft</option>
             <option value="source">Source or reference</option>
           </select>
         </label>

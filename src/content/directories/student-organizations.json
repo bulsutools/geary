@@ -1,0 +1,2010 @@
+{
+  "slug": "student-organizations",
+  "title": "Student Organizations",
+  "description": "Recognized university-wide and college-based student organizations.",
+  "icon": "organizations",
+  "legacyArticleSlug": "student-organizations-directory",
+  "updatedDate": "2026-11-25",
+  "sources": [
+    {
+      "label": "BulSU OSOA Main Campus - List of Recognized Student Organizations for Academic Year 2026-2027",
+      "url": "https://www.facebook.com/osobulsu/posts/pfbid02SfRboxuAnbDt7ntFxJCuYFMXr4ygq6EaWE3CD1bs6E2fCnYGrAWjuPfkNEUtZ1cSl"
+    }
+  ],
+  "records": [
+    {
+      "id": "bulsu-msc",
+      "name": "Bulacan State University - Microsoft Student Community",
+      "acronym": "BulSU MSC",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsu.officialmsc/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-tv",
+      "name": "Bulacan State University Television",
+      "acronym": "BulSU TV",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/374463429417960/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "adguild",
+      "name": "BulSU Advertising Guild",
+      "acronym": "AdGuild",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/146268432750227/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bc",
+      "name": "BulSU Cinephilia",
+      "acronym": "BC",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsucinephilia/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cybl-bulsu-jma",
+      "name": "Chamber of Young Business Leaders - BulSU Junior Marketing Association",
+      "acronym": "CYBL-BulSU JMA",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/cybl.marketing/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "compsciety",
+      "name": "Computer Science Society",
+      "acronym": "CompSciety",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/compscietybulsu2025",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "enactus-bulsu-chapter",
+      "name": "Entrepreneurial Action Us - Bulacan State University Chapter",
+      "acronym": "ENACTUS BulSU Chapter",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "hult-prize-bulsu",
+      "name": "Hult Prize at Bulacan State University",
+      "acronym": "Hult Prize BulSU",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/110662760788725/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "jares",
+      "name": "Junior Academic Research Enthusiast Society - Bulacan State University",
+      "acronym": "JARES",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/2302862389939127/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "minds",
+      "name": "Mergence of Innovative and Nurtured DOST Scholars",
+      "acronym": "MINDS",
+      "scope": "university-wide",
+      "category": "Academic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1739411129645968/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bbt",
+      "name": "BulSU-Bound Tails",
+      "acronym": "BBT",
+      "scope": "university-wide",
+      "category": "Environmental",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuboundtails/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "alpha-phi-omega-a-epsilon-kappa-chapter",
+      "name": "Alpha Phi Omega (AΦΩ) Epsilon Kappa Chapter",
+      "scope": "university-wide",
+      "category": "Fraternities",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "alpha-sigma-phi-beta-chi-chapter-bulsu",
+      "name": "Alpha Sigma Phi - Beta Chi Chapter, BulSU",
+      "scope": "university-wide",
+      "category": "Fraternities",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/468255709975482/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "oro",
+      "name": "Omega Rho Omicron",
+      "acronym": "ORO",
+      "scope": "university-wide",
+      "category": "Fraternities",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/418789337985426/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-top",
+      "name": "BulSU - The Otaku Philippines",
+      "acronym": "BulSU-TOP",
+      "scope": "university-wide",
+      "category": "Lifestyle",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1321985397961785/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "romasu",
+      "name": "Rock Our Music Association of the Students in the University",
+      "acronym": "ROMASU",
+      "scope": "university-wide",
+      "category": "Lifestyle",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/271686722850790/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "kny-bulsu",
+      "name": "Kaya Natin! Youth - Bulacan State University",
+      "acronym": "KNY-BulSU",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/knyouthbulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-a-pfam",
+      "name": "Bulacan State University Association of Peer Facilitators and Advocates of Mental Health",
+      "acronym": "BulSU A-PFAM",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsu.apfam",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bsuds",
+      "name": "Bulacan State University Debate Society",
+      "acronym": "BSUDS",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsudebsoc",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-nsrc",
+      "name": "Bulacan State University - National Service Reserve Corps",
+      "acronym": "BulSU-NSRC",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/105942778148258/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-srru",
+      "name": "Bulacan State University - School-Based Ready Reserved Unit",
+      "acronym": "BulSU-SRRU",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/152485924604614/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-bahaghari",
+      "name": "BulSU Bahaghari",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/197048594084651/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-kayakap",
+      "name": "BulSU Kababayang Yayakap sa Kapus-palad",
+      "acronym": "BulSU KAYAKAP",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1955813214633857/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "b1",
+      "name": "BulSUONE",
+      "acronym": "B1",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1001008613260386/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "hiraya",
+      "name": "Hiraya Kolektib",
+      "acronym": "Hiraya",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1390249627911370/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "jjc-bulsu",
+      "name": "Junior Jaycees - Bulacan State University",
+      "acronym": "JJC-BulSU",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/102738174442543/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "rac-bulsu-main",
+      "name": "Rotaract Club of Bulacan State University - Main",
+      "acronym": "RAC BulSU - Main",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/809079822438578/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "ytr-bulsu",
+      "name": "Youth on the Rock BulSU Main Campus",
+      "acronym": "YTR-BulSU",
+      "scope": "university-wide",
+      "category": "Socio-civic",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/2002917033321505/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "elevate-bulsu",
+      "name": "Elevate Bulacan State University",
+      "acronym": "Elevate BulSU",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/326159441141266/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "enc-bulsu",
+      "name": "Every Nation Campus: Bulacan State University - Main Campus",
+      "acronym": "ENC - BulSU",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/100880257989262/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "ec",
+      "name": "Ex Corde",
+      "acronym": "EC",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61578732099768",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "forge",
+      "name": "Fuze Organization Education Inc.",
+      "acronym": "FORGE",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/forge.foundation.ph",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "kkb",
+      "name": "Kristianong Kabataan Para sa Bayan",
+      "acronym": "KKB",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/261286261373570/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "pdj-campus",
+      "name": "Proud Disciples of Jesus",
+      "acronym": "PDJ Campus",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/PDJCampus",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "yap",
+      "name": "You Are Part",
+      "acronym": "Y.A.P.",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "overcomers-club",
+      "name": "Overcomers' Club",
+      "scope": "university-wide",
+      "category": "Spiritual",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "lsfa",
+      "name": "League of Sports and Fitness Ambassadors",
+      "acronym": "LSFA",
+      "scope": "university-wide",
+      "category": "Sports and fitness",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/269120450484930/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "adcore",
+      "name": "Advertising Students Central Organization",
+      "acronym": "ADCORE",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/AdcoreBSU",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "asaphil-inc-bulsu",
+      "name": "Architectural Students' Association of the Philippines, Inc. - BulSU Chapter",
+      "acronym": "ASAPhil, Inc.-BulSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/612830962071005/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cm",
+      "name": "CAFA Movers",
+      "acronym": "CM",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61557636093597",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "clas-bsu",
+      "name": "Circle of Landscape Architecture Students - BSU",
+      "acronym": "CLAS-BSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/208357985869093/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "hcs-bulsu-youth-chapter",
+      "name": "Heritage Conservation Society - Bulacan State University Youth Chapter",
+      "acronym": "HCS - BulSU Youth Chapter",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/hcs.bulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "jrpia-bulsu",
+      "name": "Junior Philippine Institute of Architects Bulacan State University Section",
+      "acronym": "JrPIA-BULSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/jrpiabulsuofficial",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "uapsa-bulsu",
+      "name": "United Architects of the Philippines Student Auxiliary - Bulacan State University Chapter",
+      "acronym": "UAPSA-BulSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Fine Arts and Architecture",
+        "abbr": "CAFA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/225184011246790/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "calibrated",
+      "name": "CALibrated",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Arts and Letters",
+        "abbr": "CAL"
+      },
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "cmh",
+      "name": "CAL Media Hub",
+      "acronym": "CMH",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Arts and Letters",
+        "abbr": "CAL"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/109677937039960/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "pages",
+      "name": "Paragons of English Studies",
+      "acronym": "PAGES",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Arts and Letters",
+        "abbr": "CAL"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61588557983638",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "journsoc",
+      "name": "The BulSU Journalism Society",
+      "acronym": "JournSoc",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Arts and Letters",
+        "abbr": "CAL"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsujournsoc",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sse",
+      "name": "Sining Sakbibi Ensemble",
+      "acronym": "SSE",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Arts and Letters",
+        "abbr": "CAL"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/siningsakbibiensemble",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "jeo-bulsu-main",
+      "name": "Junior Economists Organization - Bulacan State University Main",
+      "acronym": "JEO-BulSU Main",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Business Education and Accountancy",
+        "abbr": "CBEA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1101718833186095/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "jfinex-bulsu",
+      "name": "Junior Financial Executives - Bulacan State University",
+      "acronym": "JFINEX-BulSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Business Education and Accountancy",
+        "abbr": "CBEA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1496664380546851/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "jpia-bulsu",
+      "name": "Junior Philippine Institute of Accountants - Bulacan State University",
+      "acronym": "JPIA-BULSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Business Education and Accountancy",
+        "abbr": "CBEA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/284432641901141/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sye",
+      "name": "Society of Young Entrepreneurs",
+      "acronym": "SYE",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Business Education and Accountancy",
+        "abbr": "CBEA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1369030966460420/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "the-magnates-band",
+      "name": "The Magnates Band",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Business Education and Accountancy",
+        "abbr": "CBEA"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/cbeamagnatesband",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-ccje-rcyc",
+      "name": "Bulacan State University - College of Criminal Justice Education - Red Cross Youth Council",
+      "acronym": "BulSU CCJE-RCYC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Criminal Justice Education",
+        "abbr": "CCJE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/103438399079545/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "css",
+      "name": "Criminology Students Society",
+      "acronym": "CSS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Criminal Justice Education",
+        "abbr": "CCJE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/111124143575839/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "lms",
+      "name": "Legal Management Society",
+      "acronym": "LMS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Criminal Justice Education",
+        "abbr": "CCJE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/597883103652389/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "aws-sbg-bulsu",
+      "name": "Amazon Web Services Student Builder Group - Bulacan State University",
+      "acronym": "AWS SBG-BulSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Information and Communications Technology",
+        "abbr": "CICT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/awslc.bulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bliss",
+      "name": "Brigade of Library and Information Science Students",
+      "acronym": "BLISS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Information and Communications Technology",
+        "abbr": "CICT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/107961091383189/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "frx",
+      "name": "CICT FRX Crew",
+      "acronym": "FRX",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Information and Communications Technology",
+        "abbr": "CICT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/132831296798369/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "is3",
+      "name": "Information Systems Synergy Society",
+      "acronym": "IS³",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Information and Communications Technology",
+        "abbr": "CICT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/isystemscube",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "swits",
+      "name": "Society for the Welfare of Information Technology Students",
+      "acronym": "SWITS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Information and Communications Technology",
+        "abbr": "CICT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/140784259304673/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "tpl",
+      "name": "Techno Paragons League",
+      "acronym": "TPL",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Information and Communications Technology",
+        "abbr": "CICT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/cict.technoparagonsleague",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "aats",
+      "name": "Association of Automotive Technology Students",
+      "acronym": "AATS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/cit.aats2022/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cit-band",
+      "name": "CIT Band",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/band.cit",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cads",
+      "name": "College Association of Drafting Students",
+      "acronym": "CADS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/363451534490509/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cit-creativ",
+      "name": "Collegiate Resource Auxiliary of Technological Visionaries",
+      "acronym": "CIT-CREATIV",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/CITCreativ",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "ffts",
+      "name": "Federation of Food Technology Students",
+      "acronym": "FFTS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsucitffts",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "fufas",
+      "name": "Future Fabricators Society",
+      "acronym": "FUFAS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/FutureFabricatorsSociety",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "smts",
+      "name": "Society of Mechanical Technology Students",
+      "acronym": "SMTS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61570113532192",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "spice",
+      "name": "Society of Proficient Innovative Computer Enthusiasts",
+      "acronym": "SPICE",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/104054112409694/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "to",
+      "name": "Technikous Omada",
+      "acronym": "TO",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/TechnikousOmada",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "teecs",
+      "name": "Technocrats for Electronics and Electronics Communication Society",
+      "acronym": "TEECS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Industrial Technology",
+        "abbr": "CIT"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/CIT.TEECS",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "best",
+      "name": "Bartending Enthusiasts and Students Team",
+      "acronym": "BEST",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Hospitality and Tourism Management",
+        "abbr": "CHTM"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1752305031666095/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "charms",
+      "name": "Council of Hotel and Restaurant Management Students",
+      "acronym": "CHARMS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Hospitality and Tourism Management",
+        "abbr": "CHTM"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1446083298808621/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "chtm-tigers-crew",
+      "name": "College of Hospitality and Tourism Management Tiger's Crew",
+      "acronym": "CHTM Tiger's Crew",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Hospitality and Tourism Management",
+        "abbr": "CHTM"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61591447110807",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "fast",
+      "name": "Federation of Accelerating Students of Tourism",
+      "acronym": "FAST",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Hospitality and Tourism Management",
+        "abbr": "CHTM"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1637958363157461/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "tara",
+      "name": "Tiger Acoustics and Rhythm Alliance",
+      "acronym": "TARA",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Hospitality and Tourism Management",
+        "abbr": "CHTM"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61577887598903",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "con-rcyc",
+      "name": "College of Nursing - Red Cross Youth Council",
+      "acronym": "CON RCYC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Nursing",
+        "abbr": "CON"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61559999584745",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cortex",
+      "name": "Cortex: The CON Academic Society",
+      "acronym": "CORTEX",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Nursing",
+        "abbr": "CON"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61591587331259",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "ks",
+      "name": "Knightingale Society",
+      "acronym": "KS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Nursing",
+        "abbr": "CON"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/117345666334949/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "lungs",
+      "name": "Lydians United Nursing Giocoso Singers",
+      "acronym": "LUNGS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Nursing",
+        "abbr": "CON"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/102820488597435/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "pmas",
+      "name": "Pacemaker All Stars",
+      "acronym": "PMAS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Nursing",
+        "abbr": "CON"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/103058921077751/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "uh",
+      "name": "Unang Hakbang",
+      "acronym": "UH",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Nursing",
+        "abbr": "CON"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/106126611050969/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "aeysi-bulsu",
+      "name": "Association of Engineering Youth for Sustainable Innovations - Bulacan State University",
+      "acronym": "AEYSI-BulSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/102752695419731/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "aimees",
+      "name": "Association of Integrated Mechatronics Engineering Students",
+      "acronym": "AIMEES",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1776842132644413/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "icpepse-bulsu-main",
+      "name": "Institute of Computer Engineers of the Philippines Student Edition - Bulacan State University-Main Campus",
+      "acronym": "ICpEP.SE-BulSU-Main",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1233829546720896/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "iecep-bulsu-sc",
+      "name": "Institute of Electronics Engineers of the Philippines Bulacan State University Student Chapter",
+      "acronym": "IECEP BulSU SC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1856558947997481/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "iiee-bulsu-sc",
+      "name": "Institute of Integrated Electrical Engineers of the Philippines, Inc. - Bulacan State University Student Chapter",
+      "acronym": "IIEE BulSU SC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1276612685702137/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "ieee-bulsu-sb",
+      "name": "Institute of Electrical and Electronics Engineers Bulacan State University Student Branch",
+      "acronym": "IEEE-BulSU SB",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/ieee.bulsusb",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "isie-bulsu",
+      "name": "Integrated Students of Industrial Engineering - BulSU",
+      "acronym": "ISIE-BulSU",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/114987802499756/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "pice-bulsu-sc",
+      "name": "Philippine Institute of Civil Engineers Bulacan State University Student Chapter",
+      "acronym": "PICE BulSU SC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/picebulsusc",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "psme-bulsu-sc",
+      "name": "Philippine Society of Mechanical Engineers Bulacan State University Student Chapter",
+      "acronym": "PSME BulSU SC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/PSMEBulSU",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sme-bulsu-sc",
+      "name": "Society of Manufacturing Engineers BulSU Student Chapter",
+      "acronym": "SME BulSU SC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/smebulsusc",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "volcomm",
+      "name": "Volunteers' Community",
+      "acronym": "VolComm",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Engineering",
+        "abbr": "COE"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/COEVolComm",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "biosoc",
+      "name": "Biological Sciences Society",
+      "acronym": "BIOSOC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Science",
+        "abbr": "CS"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/biosocbulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cs-band",
+      "name": "Bulacan State University College of Science Band",
+      "acronym": "CS Band",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Science",
+        "abbr": "CS"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/102520148821940/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "envisoc",
+      "name": "Environmental Science Society",
+      "acronym": "EnviSoc",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Science",
+        "abbr": "CS"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUEnvironmentalScienceSociety",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "mathsoc",
+      "name": "Mathematics Society BulSU",
+      "acronym": "MathSoc",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Science",
+        "abbr": "CS"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/1031017823686438/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "mlsss",
+      "name": "Medical Laboratory Science Scholars' Society",
+      "acronym": "MLSSS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Science",
+        "abbr": "CS"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/mlsscholarssoc",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "paft-bulsu-chapter",
+      "name": "Philippine Association of Food Technologists - BSU Chapter",
+      "acronym": "PAFT-BulSU Chapter",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Science",
+        "abbr": "CS"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/paft.bulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "alpas",
+      "name": "Alliance of Public Administration Students",
+      "acronym": "ALPAS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Social Science and Philosophy",
+        "abbr": "CSSP"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsualpas.org",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "alab",
+      "name": "Asosasyon ng mga nagLilingkod para sa kAginhawahan ng Bayan",
+      "acronym": "ALAB",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Social Science and Philosophy",
+        "abbr": "CSSP"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/ALAB.BSSW",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cpw-kalasag",
+      "name": "Center for Psychological Wellness - Karamay, Lagom, Sagip",
+      "acronym": "CPW-KALASAG",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Social Science and Philosophy",
+        "abbr": "CSSP"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/cpwbulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "cssp-band",
+      "name": "College of Social Science and Philosophy Band",
+      "acronym": "CSSP Band",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Social Science and Philosophy",
+        "abbr": "CSSP"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsucsspband",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sak",
+      "name": "Samahan ng mga Mag-aaral sa Sikolohikal na Kamalayan",
+      "acronym": "SAΨK",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Social Science and Philosophy",
+        "abbr": "CSSP"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUSAYK.Official",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "uswag",
+      "name": "Ugnayan ng mga Mag-aaral na Nagsusulong ng Isang Matuwid na Adhikain tungo sa Kaginhawaan ng Bayan",
+      "acronym": "USWAG",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Social Science and Philosophy",
+        "abbr": "CSSP"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuUSWAG2025",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "aeces",
+      "name": "Association of Early Childhood Education Students",
+      "acronym": "AECES",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/AECES.BULSU",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "asm",
+      "name": "Association of Sciences Major",
+      "acronym": "ASM",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/WeAreASM",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bulsu-cpted-rcyc",
+      "name": "Bulacan State University College of Professional Teacher Education - Red Cross Youth Council",
+      "acronym": "BulSU CPTEd-RCYC",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=61589460996380",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "kapimapa",
+      "name": "Kapisanan ng mga Mag-aaral sa Araling Panlipunan",
+      "acronym": "KAPIMAPA",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/KAPIMAPA.bulsucoedpage",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "morfeme",
+      "name": "Magistral Organization of Future English Mentors",
+      "acronym": "MORFEME",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/M0RFEME",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "mms",
+      "name": "MAPEH Major Society",
+      "acronym": "MMS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/MapehMajorSociety",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "samahan",
+      "name": "Samahan ng mga Mag-aaral na Humuhubog sa Kabataan na Naglilingkod sa Bayan",
+      "acronym": "SAMAHAN",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/346016778598512/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "samafil",
+      "name": "Samahan ng mga Mag-aaral sa Filipino",
+      "acronym": "SAMAFIL",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/SAMAFILBULSU",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "seeds",
+      "name": "Society of Elementary Education Students",
+      "acronym": "SEEDS",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/seeds.bulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "smmes",
+      "name": "Society of Mathematics Major for Education Students",
+      "acronym": "SMMES",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/461269217785818/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sotles",
+      "name": "Society of Technology and Livelihood Education Students",
+      "acronym": "SOTLES",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUSOTLES",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "univedcom",
+      "name": "United Values Education Community",
+      "acronym": "UniVEDCom",
+      "scope": "college-based",
+      "college": {
+        "name": "College of Professional Teacher Education",
+        "abbr": "CPTEd"
+      },
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/UNIVEDCOM",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    }
+  ]
+}

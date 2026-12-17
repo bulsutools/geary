@@ -11,8 +11,8 @@
   ],
   "updatedDate": "2026-11-29",
   "summary": {
-    "fee": "PHP 25 per copy",
-    "processingTime": "Up to 8 working days",
+    "fee": "₱25 per copy",
+    "processingTime": "Up to 8 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -29,7 +29,7 @@
           "note": "Buy at the Cashier's Office if available"
         },
         {
-          "label": "Official Receipt for PHP 25 per copy"
+          "label": "Official Receipt for ₱25 per copy"
         }
       ]
     },
@@ -59,7 +59,7 @@
     },
     {
       "title": "Pay certification fee and buy stamp",
-      "instructions": "Pay PHP 25 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available.",
+      "instructions": "Pay ₱25 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

@@ -89,8 +89,9 @@
   const isHero = $derived(variant === 'hero');
   const trimmedQuery = $derived(query.trim());
   const sitePages = [
-    { title: 'Articles', href: '/articles', preview: 'Browse student guides and articles.', keywords: 'articles guides' },
+    { title: 'Student Guides', href: '/guides', preview: 'Browse student guides and handbooks.', keywords: 'student guides articles' },
     { title: 'Documents', href: '/documents', preview: 'Requirements, fees, and steps for university documents.', keywords: 'documents forms' },
+    { title: 'Directories', href: '/directories', preview: 'Find recognized student organizations and campus directories.', keywords: 'directories student organizations' },
     { title: 'Campus Map', href: '/map', preview: 'Find buildings and locations on campus.', keywords: 'campus map buildings locations' },
     { title: 'Academic Calendar', href: '/calendar', preview: 'View academic dates and events.', keywords: 'academic calendar dates events' },
     { title: 'About Geary', href: '/about', preview: 'Learn about Geary.', keywords: 'about geary transparency' },
@@ -227,7 +228,7 @@
       isOpen = false;
       if (trimmedQuery.toLowerCase() === 'do a barrel roll') sessionStorage.setItem('geary-barrel-roll', '1');
       else sessionStorage.removeItem('geary-barrel-roll');
-      void goto(`/articles?${new URLSearchParams({ q: trimmedQuery })}`);
+      void goto(`/guides?${new URLSearchParams({ q: trimmedQuery })}`);
     }
   }
 
@@ -348,7 +349,7 @@
       >
         {#if isLoading && items.length === 0}
           <Combobox.Item value="__loading__" disabled class="px-4 py-5 text-sm text-ink-secondary">Loading search index...</Combobox.Item>
-        {:else if fetchError && results.length === 0}
+        {:else if fetchError}
           <Combobox.Item value="__error__" disabled class="px-4 pt-4 text-sm font-medium text-ink-primary">Search index couldn't load right now.</Combobox.Item>
         {:else if results.length > 0}
           <div class="divide-y divide-border-subtle">
@@ -376,14 +377,14 @@
           <Combobox.Item value="__empty__" disabled class="px-4 py-4 text-sm text-ink-primary">No results matched <span class="font-semibold">“{trimmedQuery}”</span>.</Combobox.Item>
         {/if}
       </Combobox.ContentStatic>
-      {#if fetchError && results.length === 0 && !(isLoading && items.length === 0)}
+      {#if fetchError && !(isLoading && items.length === 0)}
         <div class="space-y-3 p-4 text-left">
           <button type="button" onclick={() => void ensureIndexLoaded(true)} class="inline-flex min-h-[36px] items-center rounded-lg border border-brand-crimson bg-brand-crimson-wash px-3 py-1.5 text-xs font-semibold text-brand-crimson hover:bg-brand-crimson-solid hover:text-white transition-colors">Retry search</button>
           <div class="border-t border-border-subtle pt-3">
             <p class="mb-2 text-xs font-medium text-ink-secondary">Browse by category instead:</p>
             <div class="flex flex-wrap gap-1.5">
               {#each dynamicCategories as category (category.slug)}
-                <a href={`/categories/${category.slug}`} class="inline-flex items-center rounded-full border border-border-subtle bg-canvas-paper px-3 py-1 text-xs font-medium text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors">{category.title}</a>
+                <a href={`/guides?category=${category.slug}`} class="inline-flex items-center rounded-full border border-border-subtle bg-canvas-paper px-3 py-1 text-xs font-medium text-ink-primary hover:border-brand-crimson hover:text-brand-crimson transition-colors">{category.title}</a>
               {/each}
             </div>
           </div>

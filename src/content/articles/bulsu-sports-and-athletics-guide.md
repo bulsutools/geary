@@ -72,4 +72,4 @@ BulSU grants baseline cash incentives to regional and national winners, plus 50%
 | Pageants and Beauty Contests | Regional | PHP 5,000 | PHP 3,000 | PHP 1,000 |
 | Pageants and Beauty Contests | National | PHP 10,000 | PHP 8,000 | PHP 5,000 |
 
-Top student athletes, artists, and competition winners may also qualify for annual Gold Gear Awards covered in [Can I Graduate With Honors?](/articles/can-i-graduate-with-honors).
+Top student athletes, artists, and competition winners may also qualify for annual Gold Gear Awards covered in [Can I Graduate With Honors?](/guides/can-i-graduate-with-honors).

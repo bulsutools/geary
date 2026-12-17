@@ -124,7 +124,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const mobileNav = page.getByRole('navigation', { name: 'Admin mobile navigation' });
     await expect(mobileNav).toBeVisible();
-    await mobileNav.getByRole('link', { name: 'Articles' }).click();
+    await mobileNav.getByRole('link', { name: 'Student Guides' }).click();
     await expect(page).toHaveURL(/\/admin\/articles\/?$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
@@ -216,13 +216,13 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await expect(page.getByRole('button', { name: 'Confirm updated' })).toBeDisabled();
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
-      await page.goto(`/articles/${slug}`);
+      await page.goto(`/guides/${slug}`);
       await expect(page.getByText(verifierText, { exact: true })).toBeVisible();
       await page.goto(`/admin/articles/${slug}`);
       await toggle.uncheck();
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
-      await page.goto(`/articles/${slug}`);
+      await page.goto(`/guides/${slug}`);
       await expect(page.getByText(verifierText, { exact: true })).toHaveCount(0);
     } finally {
       await request.post('/admin/articles?/delete', { headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` }, form: { slug } });

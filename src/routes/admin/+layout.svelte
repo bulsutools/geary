@@ -22,7 +22,7 @@
   const navLinks = $derived.by(() => {
     const items = [
       { label: 'Overview', href: '/admin', icon: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' },
-      { label: 'Articles', href: '/admin/articles', icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7' },
+      { label: 'Student Guides', href: '/admin/articles', icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7' },
       { label: 'Calendar', href: '/admin/calendar', icon: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16' },
       { label: 'Campus Map', href: '/admin/map', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
       { label: 'Contributions', href: '/admin/contributions', icon: 'M4 4h16v13H8l-4 3z M8 9h8 M8 13h5' },

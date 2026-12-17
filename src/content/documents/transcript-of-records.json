@@ -14,8 +14,8 @@
   ],
   "updatedDate": "2026-11-27",
   "summary": {
-    "fee": "PHP 50 per page",
-    "processingTime": "6–13 working days (varies by graduation status & record year)",
+    "fee": "₱50 per page",
+    "processingTime": "6–13 days",
     "issuingOffice": "Office of the University Registrar",
     "extra": [
       {
@@ -38,7 +38,7 @@
           "note": "Buy at Cashier's Office, Treasury Office, or BIR"
         },
         {
-          "label": "Official Receipt for PHP 50 per page",
+          "label": "Official Receipt for ₱50 per page",
           "note": "Paid at the Cashier's Office after record verification"
         }
       ]
@@ -100,7 +100,7 @@
     },
     {
       "title": "Pay TOR fee and buy documentary stamp",
-      "instructions": "Pay PHP 50 per page at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available (otherwise obtain one from the Treasury Office or BIR).",
+      "instructions": "Pay ₱50 per page at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available (otherwise obtain one from the Treasury Office or BIR).",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

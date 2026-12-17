@@ -20,20 +20,20 @@
       <p>Geary is a student handbook that helps BulSU students find information about university life. It brings together guides on enrollment, academic policies, documents, student services, and more.</p>
       <p>You can use Geary to:</p>
       <ul>
-        <li><a href="/articles">Browse articles</a> by category or search for a topic.</li>
+        <li><a href="/guides">Browse student guides</a> by category or search for a topic.</li>
         <li>Check the <a href="/calendar">Academic Calendar</a> for university dates and events.</li>
         <li>Explore the <a href="/map">Campus Map</a> to find buildings and the offices inside them.</li>
         <li>Ask Geary a question and follow its sources for more detail.</li>
       </ul>
       <h2>How we maintain information</h2>
-      <p>Geary's articles draw from university documents, official announcements, and other sources listed at the end of each article. Each article shows when it was last updated.</p>
+      <p>Geary's student guides draw from university documents, official announcements, and other sources listed at the end of each guide. Each student guide shows when it was last updated.</p>
       <h3>Freshness</h3>
-      <p>The freshness percentage estimates how recently an article was updated. It decreases over time, with a shorter review period for information that may change quickly, such as fees and deadlines. It is a reminder to check for updates, not a measure of accuracy.</p>
+      <p>The freshness percentage estimates how recently a student guide was updated. It decreases over time, with a shorter review period for information that may change quickly, such as fees and deadlines. It is a reminder to check for updates, not a measure of accuracy.</p>
       <h3>Verification</h3>
-      <p>A “Verified by” chip names a Geary editor or administrator who marked the article as verified. Articles without a chip have not been marked as verified in Geary. Verification does not mean the university has officially endorsed the article, and information may change after it was reviewed.</p>
+      <p>A “Verified by” chip names a Geary editor or administrator who marked the student guide as verified. Student guides without a chip have not been marked as verified in Geary. Verification does not mean the university has officially endorsed the student guide, and information may change after it was reviewed.</p>
       <p>University procedures, deadlines, and requirements can change. Check the relevant BulSU office or its official announcements for the latest information, especially before submitting an application or request.</p>
       <h2>About Ask Geary</h2>
-      <p>Ask Geary uses information from Geary's articles to answer questions. Its responses link to the articles they draw from. Read those articles and their sources when you need the full context.</p>
+      <p>Ask Geary uses information from Geary's student guides to answer questions. Its responses link to the student guides they draw from. Read those student guides and their sources when you need the full context.</p>
       <h2>Help improve Geary</h2>
       <p>Found an error, outdated information, or a topic we haven't covered? Visit the <a href="/contribute">Contribute</a> page to help us improve Geary.</p>
       <p>For information about how the site handles data, read the <a href="/privacy">Privacy Policy</a>.</p>

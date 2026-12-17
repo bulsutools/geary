@@ -101,7 +101,7 @@ College advisories for A.Y. 2026-2027 follow this weekly attire schedule:
 | Wednesday, Saturday, and Sunday | Wash Day or Free Day, in decent civilian attire |
 | PATHFIT, PE, NSTP, and lab classes | Activity uniforms or lab outfits, worn only during those class hours |
 
-For PATHFIT classes, college uniform advisories specify the white-and-red gradient BulSU PATH-Fit shirt, red athletic shorts with BulSU branding, and rubber shoes. Check your college Local Student Council page for ordering details and when the uniform becomes required. Read [BulSU Dress Code, Grooming, and ID Policy](/articles/bulsu-dress-code-and-id-policy) for hair and jewelry rules.
+For PATHFIT classes, college uniform advisories specify the white-and-red gradient BulSU PATH-Fit shirt, red athletic shorts with BulSU branding, and rubber shoes. Check your college Local Student Council page for ordering details and when the uniform becomes required. Read [BulSU Dress Code, Grooming, and ID Policy](/guides/bulsu-dress-code-and-id-policy) for hair and jewelry rules.
 
 ## Campus services
 

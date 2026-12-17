@@ -12,8 +12,8 @@
   ],
   "updatedDate": "2026-11-29",
   "summary": {
-    "fee": "PHP 50 per copy",
-    "processingTime": "~2 working days",
+    "fee": "₱50 per copy",
+    "processingTime": "~2 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -30,7 +30,7 @@
           "note": "Buy at the Cashier's Office if available"
         },
         {
-          "label": "Official Receipt for PHP 50 per copy"
+          "label": "Official Receipt for ₱50 per copy"
         }
       ]
     },
@@ -71,7 +71,7 @@
     },
     {
       "title": "Pay CAV fee and buy documentary stamp",
-      "instructions": "Pay PHP 50 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available.",
+      "instructions": "Pay ₱50 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

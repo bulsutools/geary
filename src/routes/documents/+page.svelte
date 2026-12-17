@@ -6,6 +6,7 @@
   import { DOCUMENT_CATEGORY_SLUGS, type DocumentCategorySlug } from '#lib/document-schema';
   import { filterDocuments, getDocumentCategoryMeta } from '#lib/documents';
   import { buildBreadcrumbJsonLd } from '#lib/seo';
+  import { CATEGORY_ICON_PATHS } from '../../data/categories';
 
   const { data }: PageProps = $props();
 
@@ -81,17 +82,26 @@
           <Select.Item
             value="all"
             label="View all"
-            class="flex min-h-10 cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
+            class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
           >
-            View all
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>View all</span>
           </Select.Item>
           {#each data.categories as category (category.slug)}
             <Select.Item
               value={category.slug}
               label={category.title}
-              class="flex min-h-10 cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
+              class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
             >
-              {category.title}
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
+                <path d={CATEGORY_ICON_PATHS[category.icon]} />
+              </svg>
+              <span>{category.title}</span>
             </Select.Item>
           {/each}
         </Select.Content>
@@ -110,16 +120,25 @@
       >
         <Tabs.Trigger
           value="all"
-          class="cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary data-[state=active]:bg-brand-crimson-wash data-[state=active]:font-semibold data-[state=active]:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          class="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary data-[state=active]:bg-brand-crimson-wash data-[state=active]:font-semibold data-[state=active]:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
         >
-          View all
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>View all</span>
         </Tabs.Trigger>
         {#each data.categories as category (category.slug)}
           <Tabs.Trigger
             value={category.slug}
-            class="cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary data-[state=active]:bg-brand-crimson-wash data-[state=active]:font-semibold data-[state=active]:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+            class="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary data-[state=active]:bg-brand-crimson-wash data-[state=active]:font-semibold data-[state=active]:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
           >
-            {category.title}
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0">
+              <path d={CATEGORY_ICON_PATHS[category.icon]} />
+            </svg>
+            <span>{category.title}</span>
           </Tabs.Trigger>
         {/each}
       </Tabs.List>
@@ -132,22 +151,37 @@
           href={`/documents/${doc.slug}`}
           class="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-card p-5 transition-colors duration-150 hover:border-brand-crimson"
         >
-          <div class="flex items-start justify-between gap-2">
-            <h2 class="font-heading text-base font-semibold leading-snug text-ink-primary group-hover:text-brand-crimson transition-colors duration-150">
-              {doc.name}
-            </h2>
-            <span class="shrink-0 text-xs font-medium text-ink-muted">
-              {categoryMeta.title}
-            </span>
-          </div>
-          <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-secondary">
+          <h2 class="font-heading text-base font-semibold leading-snug text-ink-primary group-hover:text-brand-crimson transition-colors duration-150">
+            {doc.name}
+          </h2>
+          {#if doc.summary?.fee || doc.summary?.processingTime}
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+              {#if doc.summary.fee}
+                <span class="inline-flex items-center gap-1.5">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0">
+                    <rect x="2" y="6" width="20" height="12" rx="2" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                  <span>{doc.summary.fee}</span>
+                </span>
+              {/if}
+              {#if doc.summary.processingTime}
+                <span class="inline-flex items-center gap-1.5">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <span>{doc.summary.processingTime}</span>
+                </span>
+              {/if}
+            </div>
+          {/if}
+          <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-secondary">
             {doc.shortDescription}
           </p>
-          {#if doc.summary?.fee || doc.summary?.processingTime}
-            <p class="mt-auto pt-3 text-xs text-ink-muted">
-              {[doc.summary.fee, doc.summary.processingTime].filter(Boolean).join(' · ')}
-            </p>
-          {/if}
+          <p class="mt-auto pt-3 text-xs font-medium text-ink-muted">
+            {categoryMeta.title}
+          </p>
         </a>
       {/each}
     </div>

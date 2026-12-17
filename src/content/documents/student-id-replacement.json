@@ -12,8 +12,8 @@
   ],
   "updatedDate": "2026-11-27",
   "summary": {
-    "fee": "PHP 150",
-    "processingTime": "~2 working days",
+    "fee": "₱150",
+    "processingTime": "~2 days",
     "issuingOffice": "Office of the University Registrar (logged with OSAS)"
   },
   "requirements": [
@@ -32,7 +32,7 @@
           "quantity": "1 original"
         },
         {
-          "label": "Official Receipt for PHP 150"
+          "label": "Official Receipt for ₱150"
         }
       ]
     },
@@ -71,7 +71,7 @@
     },
     {
       "title": "Pay duplicate ID fee",
-      "instructions": "Pay PHP 150 at the Cashier's Office and keep the Official Receipt.",
+      "instructions": "Pay ₱150 at the Cashier's Office and keep the Official Receipt.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

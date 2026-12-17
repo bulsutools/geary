@@ -6,16 +6,21 @@ import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { loadArticleBySlug, loadDynamicCategoryBySlug } from '#lib/server/repositories/articles';
 import { LEGACY_ARTICLE_TO_DOCUMENT_SLUG } from '../../../content/documents';
+import { LEGACY_ARTICLE_TO_DIRECTORY_SLUG } from '../../../content/directories';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   const migratedDocumentSlug = LEGACY_ARTICLE_TO_DOCUMENT_SLUG.get(params.slug);
   if (migratedDocumentSlug) {
     redirect(301, `/documents/${migratedDocumentSlug}`);
   }
+  const migratedDirectorySlug = LEGACY_ARTICLE_TO_DIRECTORY_SLUG.get(params.slug);
+  if (migratedDirectorySlug) {
+    redirect(301, `/directories/${migratedDirectorySlug}`);
+  }
 
   const article = await loadArticleBySlug(params.slug, platform?.env);
   if (!article) {
-    error(404, 'Article not found');
+    error(404, 'Student guide not found');
   }
 
   const categoryMeta = await loadDynamicCategoryBySlug(article.data.category, platform?.env);
@@ -24,7 +29,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   }
 
   const baseOrigin = requestOrigin(url);
-  const articleUrl = new URL(`/articles/${article.slug}`, baseOrigin).href;
+  const articleUrl = new URL(`/guides/${article.slug}`, baseOrigin).href;
   const resolvedSources = resolveArticleSources(article.data);
 
   const jsonLd = [
@@ -40,10 +45,10 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     }),
     buildBreadcrumbJsonLd([
       { name: 'Home', url: new URL('/', baseOrigin).href },
-      { name: 'Articles', url: new URL('/articles', baseOrigin).href },
+      { name: 'Student Guides', url: new URL('/guides', baseOrigin).href },
       {
         name: categoryMeta.title,
-        url: new URL(`/categories/${categoryMeta.slug}`, baseOrigin).href,
+        url: new URL(`/guides?category=${categoryMeta.slug}`, baseOrigin).href,
       },
       { name: article.data.title },
     ]),

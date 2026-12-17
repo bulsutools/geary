@@ -11,7 +11,7 @@
 
 <SeoHead
   title="Terms of Service - Geary"
-  description="Terms of Service and unofficial disclaimer for Geary, the student-managed BulSU article hub."
+  description="Terms of Service and unofficial disclaimer for Geary, the student-managed BulSU student guide hub."
   {canonicalUrl}
   {ogImageUrl}
 />
@@ -47,7 +47,7 @@
 
     <h2>3. Informational Purpose Only</h2>
     <p>
-      All articles, checklists, fee summaries, grade rules, interactive Campus Map layouts, and building or office locations on Geary are provided strictly for general reference. University policies, academic calendars, fees, campus directories, and office locations change without prior notice.
+      All student guides, checklists, fee summaries, grade rules, interactive Campus Map layouts, and building or office locations on Geary are provided strictly for general reference. University policies, academic calendars, fees, campus directories, and office locations change without prior notice.
     </p>
     <p>
       Always verify critical requirements, deadlines, and official rulings directly with the BulSU Office of the University Registrar, Admissions Office, Office of Student Affairs and Services (OSAS), or your college dean’s office before acting.
@@ -55,7 +55,7 @@
 
     <h2>4. Acceptable Use</h2>
     <p>
-      You may browse, read, and share links to Geary articles for personal and academic reference. You agree not to:
+      You may browse, read, and share links to Geary student guides for personal and academic reference. You agree not to:
     </p>
     <ul>
       <li>Misrepresent Geary content as official BulSU policy or administration advice.</li>
@@ -67,7 +67,7 @@
       Geary’s original software is offered under the <a href="https://www.apache.org/licenses/LICENSE-2.0.txt">Apache License 2.0</a>, and its original content and data under <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0</a>, where the relevant rights holders authorize those licenses. See the project repository for licensing details and attribution guidance. Official documents, third-party materials, and trademarks remain subject to their respective rights and terms; Geary does not claim ownership of independent facts. If you spot outdated information or have a correction/removal request, please submit it through the Contribute page or the project’s repository.
     </p>
     <p>
-      By submitting an article draft, update, or topic suggestion via the Contribute page, you confirm that any original text you wrote may be reviewed, edited for clarity and accuracy, published, and updated by Geary maintainers on a non-exclusive, royalty-free basis (with optional credit if provided), and that your submission relies on public official sources rather than unauthorized third-party content. This submission permission alone does not authorize distribution under CC BY 4.0; maintainers will confirm that permission when needed.
+      By submitting a student guide draft, update, or topic suggestion via the Contribute page, you confirm that any original text you wrote may be reviewed, edited for clarity and accuracy, published, and updated by Geary maintainers on a non-exclusive, royalty-free basis (with optional credit if provided), and that your submission relies on public official sources rather than unauthorized third-party content. This submission permission alone does not authorize distribution under CC BY 4.0; maintainers will confirm that permission when needed.
     </p>
 
     <h2>6. Disclaimer of Warranties &amp; Limitation of Liability</h2>

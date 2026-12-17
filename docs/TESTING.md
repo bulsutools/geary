@@ -61,7 +61,7 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 #### `TC-BLD-02`: Zod frontmatter schema enforcement (positive and negative)
 - ISO 25010 characteristic: Functional Suitability (*Functional Correctness*)
 - Linked requirements: `REQ-ART-01`, `AC-ART-01`, `CON-TECH-04`, `SRS-FUNC-CNT-01`, `SRS-FUNC-CNT-02`, `ERR-09`
-- Inputs: Valid `.md` articles in `src/content/articles/` plus negative unit fixtures (missing `title`, invalid `category: "unknown"`, malformed YAML).
+- Inputs: Valid `.md` articles in `src/content/guides/` plus negative unit fixtures (missing `title`, invalid `category: "unknown"`, malformed YAML).
 - Procedure:
   1. Run `bun test` (`tests/unit/content.test.ts`) to validate every repository article against `articleSchema` and verify invalid frontmatter fixtures reject with Zod errors.
   2. Run `bun run build` (`vite build`) to verify the SSR bundle compiles cleanly.
@@ -73,18 +73,18 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - ISO 25010 characteristic: Functional Suitability (*Completeness*) and Performance Efficiency (*Resource Utilization*)
 - Linked requirements: `REQ-CAT-01`, `REQ-SRCH-01`, `REQ-ASK-01`, `CON-TECH-01`, `CON-DATA-03`, `SRS-FUNC-RND-01` to `SRS-FUNC-RND-04`, `SRS-FUNC-SRCH-01`, `SRS-FUNC-ASK-01`, `SW-INT-07`, `SRS-NFR-PERF-01`, `SRS-NFR-PERF-03`, `SRS-NFR-PERF-05`
 - Inputs: Production SvelteKit build (`bun run build`) and preview server (`vite preview`).
-- Procedure: Verify `vite build` completes with `@sveltejs/adapter-vercel`, and confirm `/`, `/articles`, `/categories/<slug>`, `/articles/<slug>`, `/calendar`, `/map`, `/about`, `/contribute`, `/terms`, `/privacy`, `/search-index.json`, `/ask-index.json`, `/corpus.json`, `/sitemap.xml`, and `/robots.txt` return HTTP `200` with `Cache-Control` headers containing `s-maxage` and `stale-while-revalidate`.
+- Procedure: Verify `vite build` completes with `@sveltejs/adapter-vercel`, and confirm `/`, `/guides`, `/guides?category=<slug>`, `/guides/<slug>`, `/documents`, `/documents/<slug>`, `/directories`, `/directories/student-organizations`, `/calendar`, `/map`, `/about`, `/contribute`, `/terms`, `/privacy`, `/search-index.json`, `/ask-index.json`, `/corpus.json`, `/sitemap.xml`, and `/robots.txt` return HTTP `200` with `Cache-Control` headers containing `s-maxage` and `stale-while-revalidate`.
 - Pass criteria:
   - Build succeeds cleanly with zero errors.
   - All canonical routes and endpoints respond with HTTP `200` and CDN `Cache-Control` headers; `/search-index.json` is valid JSON and `< 100 KB`.
-  - `/corpus.json` is valid JSON, its `articles` count matches the published collection count, and every record's `content` field equals the corresponding `src/content/articles/<slug>.md` file bytes.
+  - `/corpus.json` is valid JSON, its `articles` count matches the published collection count, and every record's `content` field equals the corresponding `src/content/guides/<slug>.md` file bytes.
   - `/ask-index.json` is valid JSON, size is `< 600 KB`, and every entry carries `slug`, `title`, `excerpt`, `category`, `categoryLabel`, `headings`, `updatedDate` (ISO for articles; empty for undated sources), `url`, and at least one non-empty `chunks` passage.
 
 #### `TC-BLD-04`: Internal link and anchor integrity
 - ISO 25010 characteristic: Reliability (*Availability*)
 - Linked requirements: `SRS-NFR-REL-02`, `REQ-CAT-04`
 - Inputs: Running SvelteKit preview server (`vite preview`).
-- Procedure: Crawl `/`, `/articles`, category pages, and article pages in Playwright and verify that every internal `<a href="/...">` and TOC `#...` anchor resolves to an existing route or DOM element ID.
+- Procedure: Crawl `/`, `/guides`, category pages, and article pages in Playwright and verify that every internal `<a href="/...">` and TOC `#...` anchor resolves to an existing route or DOM element ID.
 - Pass criteria: `0` broken internal routes (`404` responses on internal links) and `0` orphaned TOC heading anchors.
 
 ### 3.2 Layer 2: Unit test suite - pure logic and contracts (`Bun Test`)
@@ -112,7 +112,7 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 
 #### `TC-UNIT-04`: Article helpers
 
-`tests/unit/articles.test.ts` checks article slugs, previews, related articles, deterministic daily groups, and UTC date formatting.
+`tests/unit/guides.test.ts` checks article slugs, previews, related articles, deterministic daily groups, and UTC date formatting.
 
 #### `TC-UNIT-05`: Pure `buildSearchIndex()` payload schema contract (`< 100 KB`)
 - ISO 25010 characteristic: Functional Suitability (*Completeness*) and Maintainability
@@ -165,8 +165,8 @@ The wizard and its test were removed.
 - Procedure:
   1. Load `/`; confirm zero console or page errors and confirm `/search-index.json` fetches lazily once on focus or input.
   2. Press `/` or `Ctrl+K` while the body is focused to focus `<SearchBar />`; type `"TOR"` (or another sample article keyword); press `ArrowDown` and `Enter` to open the top result.
-  3. On `/articles/[slug]`, verify the Header `<SearchBar />` opens with `Ctrl+K` or `/` and closes on `Escape`.
-- Pass criteria: Search results render with category badges, keyboard navigation navigates to `/articles/<slug>`, and `Escape` closes the dropdown.
+  3. On `/guides/[slug]`, verify the Header `<SearchBar />` opens with `Ctrl+K` or `/` and closes on `Escape`.
+- Pass criteria: Search results render with category badges, keyboard navigation navigates to `/guides/<slug>`, and `Escape` closes the dropdown.
 
 #### `TC-E2E-02`: Off-nominal search recovery (zero-match and fetch failure)
 - ISO 25010 characteristic: Reliability (*Fault Tolerance*)
@@ -176,7 +176,7 @@ The wizard and its test were removed.
   1. Type `"zzzznonexistent"` into `<SearchBar />` and inspect the dropdown.
   2. In a fresh page context, intercept `/search-index.json` via `page.route()` to return HTTP `500` or abort the request, focus `<SearchBar />`, and type a query.
 - Pass criteria:
-  - Zero-match state displays an empty message and 7 clickable links pointing to `/categories/<slug>`.
+  - Zero-match state displays an empty message and 7 clickable links pointing to `/guides?category=<slug>`.
   - Fetch failure logs zero uncaught exceptions and renders fallback links to all 7 categories.
 
 #### `TC-E2E-03`: Responsive table of contents behavior
@@ -184,14 +184,14 @@ The wizard and its test were removed.
 - Linked requirements: `REQ-ART-04`, `AC-ART-04`, `SRS-FUNC-RND-05`, `UJ-03`, `AF-03A`, `EF-03A`, `ERR-05`
 - Inputs: Sample article with `>= 2` `h2`/`h3` headings.
 - Procedure:
-  1. Visit `/articles/<slug>` at `1280x800`: assert the desktop `<aside>` TOC is visible and the mobile `<details>` TOC is hidden.
-  2. Visit `/articles/<slug>` at `375x812`: assert the desktop sidebar is hidden and the collapsed `<details>` TOC expands on tap to show section links.
+  1. Visit `/guides/<slug>` at `1280x800`: assert the desktop `<aside>` TOC is visible and the mobile `<details>` TOC is hidden.
+  2. Visit `/guides/<slug>` at `375x812`: assert the desktop sidebar is hidden and the collapsed `<details>` TOC expands on tap to show section links.
 - Pass criteria: TOC switches at the `1024px` breakpoint, clicking a TOC link updates the URL hash to `#heading-slug`, and articles with `< 2` headings render no TOC container.
 
 #### `TC-E2E-04`: Cross-viewport horizontal overflow gate
 - ISO 25010 characteristic: Usability (*Operability*)
 - Linked requirements: `REQ-UI-02`, `SRS-FUNC-UI-04`, `SRS-NFR-USAB-04`, `EF-03C`, `ERR-07`
-- Inputs: Routes `/`, `/articles`, `/categories/<slug>`, `/articles/<slug>` (including a Markdown table), `/calendar`, `/map`, and an unknown route (HTTP `404`).
+- Inputs: Routes `/`, `/guides`, `/guides?category=<slug>`, `/guides/<slug>` (including a Markdown table), `/calendar`, `/map`, and an unknown route (HTTP `404`).
 - Procedure: Evaluate `document.documentElement.scrollWidth <= window.innerWidth` in Playwright at `375x812` (mobile), `768x1024` (tablet), and `1280x800` (desktop).
 - Pass criteria: `scrollWidth <= innerWidth` is `true` for every tested route and viewport.
 
@@ -206,7 +206,7 @@ The wizard and its test were removed.
 - ISO 25010 characteristic: Functional Suitability (*Completeness*) and Compatibility
 - Linked requirements: `UI-INT-01`, `SW-INT-01`
 - Inputs: Preview server (`vite preview`).
-- Procedure: Check `<link rel="canonical">`, Open Graph (`og:title`, `og:description`, `og:type`, `og:url`, `og:image`), and Twitter `summary_large_image` tags across `/`, `/categories/academics`, and `/articles/<slug>`; parse JSON-LD blocks (`WebSite`, `Article`, `BreadcrumbList`); fetch `/robots.txt`, `/sitemap.xml`, and `/og-image.png`; verify HTTP `404` pages include `<meta name="robots" content="noindex, follow">` and `/404` is excluded from `/sitemap.xml`.
+- Procedure: Check `<link rel="canonical">`, Open Graph (`og:title`, `og:description`, `og:type`, `og:url`, `og:image`), and Twitter `summary_large_image` tags across `/`, `/guides?category=academics`, and `/guides/<slug>`; parse JSON-LD blocks (`WebSite`, `Article`, `BreadcrumbList`); fetch `/robots.txt`, `/sitemap.xml`, and `/og-image.png`; verify HTTP `404` pages include `<meta name="robots" content="noindex, follow">` and `/404` is excluded from `/sitemap.xml`.
 - Pass criteria: Every checked page has an absolute canonical URL, valid Open Graph and Twitter metadata, parseable JSON-LD matching the page type, reachable `og-image.png` and `sitemap.xml`, `Cache-Control` edge headers, and `noindex` on `404`.
 
 #### `TC-E2E-07`: Interactive 2D campus map (`/map`)
@@ -226,14 +226,14 @@ See [SECURITY.md](./SECURITY.md) for Geary's OWASP ASVS 5.0 Level 1 control mapp
 #### `TC-A11Y-01`: Automated WCAG 2.1 Level AA scan (`@axe-core/playwright`)
 - ISO 25010 characteristic: Usability (*Accessibility*)
 - Linked requirements: `REQ-UI-01`, `SRS-NFR-USAB-01`, `SRS-NFR-USAB-03`
-- Inputs: Pages `/`, `/categories/<slug>`, `/articles/<slug>`, `/calendar`, `/map`, and HTTP `404`.
+- Inputs: Pages `/`, `/guides?category=<slug>`, `/guides/<slug>`, `/calendar`, `/map`, and HTTP `404`.
 - Procedure: Run `new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()` on each representative page template, including the open `<SearchBar />` dropdown state.
 - Pass criteria: `violations.length === 0`, confirming WCAG 2.1 Level AA contrast across all [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) tokens.
 
 #### `TC-A11Y-02`: Semantic landmarks, single `<h1>`, and keyboard focus visibility
 - ISO 25010 characteristic: Usability (*Accessibility, Operability*)
 - Linked requirements: `SRS-NFR-USAB-02`, `SRS-NFR-USAB-03`
-- Inputs: Rendered DOM of `/`, `/categories/<slug>`, and `/articles/<slug>`.
+- Inputs: Rendered DOM of `/`, `/guides?category=<slug>`, and `/guides/<slug>`.
 - Procedure: Assert landmark presence (`header`, `nav`, `main`, `footer`, plus `article` on article pages), count `<h1>` elements (`=== 1`), and verify `Tab` navigation moves through interactive controls in order.
 - Pass criteria: Exactly `1` `<h1>` per page, all required HTML5 landmarks present, and focusable controls maintain accessible labels and ARIA states (`aria-expanded`, `role="listbox"`).
 

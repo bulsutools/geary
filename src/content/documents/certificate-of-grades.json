@@ -12,8 +12,8 @@
   ],
   "updatedDate": "2026-11-29",
   "summary": {
-    "fee": "PHP 25 per copy",
-    "processingTime": "4 working days (2008–present) or 11 working days (2007 & earlier)",
+    "fee": "₱25 per copy",
+    "processingTime": "4–11 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -25,7 +25,7 @@
           "quantity": "1 original"
         },
         {
-          "label": "Official Receipt for PHP 25 per copy"
+          "label": "Official Receipt for ₱25 per copy"
         }
       ]
     },
@@ -69,7 +69,7 @@
     },
     {
       "title": "Pay processing fee",
-      "instructions": "Pay PHP 25 per copy at the Cashier's Office and keep the Official Receipt.",
+      "instructions": "Pay ₱25 per copy at the Cashier's Office and keep the Official Receipt.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

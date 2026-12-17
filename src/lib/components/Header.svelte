@@ -6,7 +6,7 @@
   import SearchBar from './SearchBar.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
-  export type NavSection = 'home' | 'articles' | 'documents' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths';
+  export type NavSection = 'home' | 'articles' | 'documents' | 'directories' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths';
 
   export interface HeaderAdminUser {
     githubLogin: string;
@@ -24,8 +24,9 @@
   const { activeCategory, activeNav, headerSearchShortcut = true, adminUser = null }: Props = $props();
 
   const EXPLORE_LINKS = [
-    { label: 'Articles', href: '/articles', key: 'articles' as const },
+    { label: 'Student Guides', href: '/guides', key: 'articles' as const },
     { label: 'Documents', href: '/documents', key: 'documents' as const },
+    { label: 'Directories', href: '/directories', key: 'directories' as const },
     { label: 'Academic Calendar', href: '/calendar', key: 'calendar' as const },
     { label: 'Campus Map', href: '/map', key: 'map' as const },
   ];
@@ -117,7 +118,7 @@
             aria-expanded={exploreOpen}
             aria-haspopup="true"
             onclick={() => (exploreOpen = !exploreOpen)}
-            class={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'articles' || currentSection === 'documents' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}
+            class={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'articles' || currentSection === 'documents' || currentSection === 'directories' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}
           >
             Student Resources
             <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg>
@@ -226,7 +227,7 @@
       <li><a href="/" aria-current={currentSection === 'home' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'home' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Home</a></li>
       <li>
         <Collapsible.Root bind:open={mobileExploreOpen} class="group">
-          <Collapsible.Trigger class={`flex w-full min-h-[44px] cursor-pointer items-center justify-between rounded-lg px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'documents' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Student Resources <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></Collapsible.Trigger>
+          <Collapsible.Trigger class={`flex w-full min-h-[44px] cursor-pointer items-center justify-between rounded-lg px-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${currentSection === 'articles' || currentSection === 'documents' || currentSection === 'directories' || currentSection === 'calendar' || currentSection === 'map' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Student Resources <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></Collapsible.Trigger>
           <Collapsible.Content class="geary-disclosure">
           <ul class="ml-3 origin-top border-l border-border-subtle pl-2">
             {#each EXPLORE_LINKS as item (item.key)}

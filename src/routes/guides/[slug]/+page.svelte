@@ -14,7 +14,7 @@
   canonicalUrl={data.articleUrl}
   ogType="article"
   {ogImageUrl}
-  ogImageAlt={`${data.title} - Geary BulSU Student Article`}
+  ogImageAlt={`${data.title} - Geary BulSU Student Guide`}
   articleMeta={{
     modifiedTime: data.modifiedTime,
     section: data.categoryMeta.title,

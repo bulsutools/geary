@@ -55,7 +55,7 @@ PPESO does not publish exact hourly or monthly allowance rates on its Facebook a
 
 Student assistants must follow these duty and academic load rules:
 
-- **Duty:** The **"No class, no duty"** rule means you render duty only when classes are running. Do not miss a lecture or lab to cover office hours; see [University Attendance Policies](/articles/university-attendance-policies).
+- **Duty:** The **"No class, no duty"** rule means you render duty only when classes are running. Do not miss a lecture or lab to cover office hours; see [University Attendance Policies](/guides/university-attendance-policies).
 - **Academic load:** Working students may carry a reduced minimum load of **15 academic units** per semester.
 
 ## Special Program for Employment of Students (SPES)

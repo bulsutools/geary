@@ -1,9 +1,9 @@
 import type { RequestHandler } from './$types';
 import { requestOrigin } from '#lib/seo-runtime';
 import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
-import { buildDynamicCategories } from '../../data/categories';
 import { loadAllArticles } from '#lib/server/repositories/articles';
 import { loadAllDocuments } from '../../content/documents';
+import { loadAllDirectories } from '../../content/directories';
 
 function escapeXml(value: string): string {
   return value
@@ -18,15 +18,11 @@ export const GET: RequestHandler = async ({ url, platform }) => {
   const origin = requestOrigin(url);
   const articles = await loadAllArticles(platform?.env);
 
-  const staticPaths = ['/', '/articles', '/documents', '/calendar', '/map', '/about', '/contribute', '/terms', '/privacy'];
+  const staticPaths = ['/', '/guides', '/documents', '/directories', '/calendar', '/map', '/about', '/contribute', '/terms', '/privacy'];
   const entries: Array<{ loc: string; lastmod?: string }> = [];
 
   for (const path of staticPaths) {
     entries.push({ loc: new URL(path, origin).href });
-  }
-
-  for (const category of buildDynamicCategories(articles)) {
-    entries.push({ loc: new URL(`/categories/${category.slug}`, origin).href });
   }
 
   for (const doc of loadAllDocuments()) {
@@ -36,9 +32,16 @@ export const GET: RequestHandler = async ({ url, platform }) => {
     });
   }
 
+  for (const dir of loadAllDirectories()) {
+    entries.push({
+      loc: new URL(`/directories/${dir.slug}`, origin).href,
+      lastmod: dir.updatedDate.toISOString(),
+    });
+  }
+
   for (const article of articles) {
     entries.push({
-      loc: new URL(`/articles/${article.slug}`, origin).href,
+      loc: new URL(`/guides/${article.slug}`, origin).href,
       lastmod: article.data.updatedDate.toISOString(),
     });
   }

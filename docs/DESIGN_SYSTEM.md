@@ -156,22 +156,22 @@ Normal text and meaningful control boundaries must maintain at least `4.5:1` con
 
 ### 5.1 Global header and Geary brand mark (`Header.svelte`)
 
-The header contains the Geary brand, Home, Explore, About Geary, Contribute, theme control, and a compact search. Explore groups Articles, Academic Calendar, and Campus Map. Mobile navigation is collapsible.
+The header contains the Geary brand, Home, Explore, About Geary, Contribute, theme control, and a compact search. Student Resources groups Student Guides, Documents, Directories, Academic Calendar, and Campus Map. Mobile navigation is collapsible.
 
 ### 5.2 Search Bar (`SearchBar.svelte`)
 
-Hero and header search show up to eight ranked page and article suggestions. Arrow keys select suggestions and Enter opens a selection; on the home hero Enter without a selection opens the filtered Articles page. A failed index load offers category links, while zero matches show a message.
+Hero and header search show up to eight ranked page and article suggestions. Arrow keys select suggestions and Enter opens a selection; on the home hero Enter without a selection opens the filtered Student Guides page. A failed index load offers category links, while zero matches show a message.
 
 ### 5.3 Category directory card (`CategoryCard.svelte`)
 
-- Anatomy: Clickable `<a href="/categories/...">` card (`group flex flex-col justify-between bg-white border border-[#DEE2E6] rounded-xl p-5 transition-colors`).
+- Anatomy: Clickable `<a href="/guides?category=...">` card (`group flex flex-col justify-between bg-white border border-[#DEE2E6] rounded-xl p-5 transition-colors`).
   - Top row: Category icon inside a `w-10 h-10 rounded-lg bg-[#FDF2F4] text-[#8B1538]` container.
   - Title row: Category title (`text-lg font-bold text-[#181C20]`) on the left and right-aligned arrow indicator (`->`, `text-[#8B1538]`).
 - Interactive states: Hover shifts card border to `#8B1538` and title/arrow to `#8B1538` / `#6E0F2B`; `:focus-visible` shows crimson outline.
 
 ### 5.4 Article summary card (`ArticleCard.svelte`)
 
-- Anatomy: Clickable `<a href="/articles/...">` card (`flex flex-col justify-between bg-white border border-[#DEE2E6] rounded-xl p-5 transition-colors`). Shows title (`font-semibold text-[#181C20]`) and a bottom-aligned row pairing the 2-line clamped body preview (`line-clamp-2 flex-1 text-sm text-[#495057]`) with `->` (`text-[#8B1538]`) on the right.
+- Anatomy: Clickable `<a href="/guides/...">` card (`flex flex-col justify-between bg-white border border-[#DEE2E6] rounded-xl p-5 transition-colors`). Shows title (`font-semibold text-[#181C20]`) and a bottom-aligned row pairing the 2-line clamped body preview (`line-clamp-2 flex-1 text-sm text-[#495057]`) with `->` (`text-[#8B1538]`) on the right.
 - Interactive states: Hover changes border and title color to `#8B1538` and nudges `->`; `:focus-visible` shows crimson outline.
 
 ### 5.5 Breadcrumbs (`Breadcrumbs.svelte`)

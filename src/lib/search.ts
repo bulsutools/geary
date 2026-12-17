@@ -1,7 +1,7 @@
 import type { CategorySlug } from '../data/categories';
 import type { CampusLocation } from './map-types';
 
-export type SearchResultKind = 'article' | 'document' | 'event' | 'location';
+export type SearchResultKind = 'article' | 'document' | 'directory' | 'event' | 'location';
 
 export interface SearchIndexItem {
   slug: string;

@@ -11,8 +11,8 @@
   ],
   "updatedDate": "2026-11-27",
   "summary": {
-    "fee": "PHP 25 per copy",
-    "processingTime": "1 working day (Report of Grades/COR) or 4 working days (TOR/Diploma)",
+    "fee": "₱25 per copy",
+    "processingTime": "1–4 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -27,7 +27,7 @@
           "label": "Photocopy of the document being certified"
         },
         {
-          "label": "Official Receipt for PHP 25 per copy"
+          "label": "Official Receipt for ₱25 per copy"
         }
       ]
     },
@@ -57,7 +57,7 @@
     },
     {
       "title": "Pay certification fee",
-      "instructions": "Pay PHP 25 per copy at the Cashier's Office and keep the Official Receipt.",
+      "instructions": "Pay ₱25 per copy at the Cashier's Office and keep the Official Receipt.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

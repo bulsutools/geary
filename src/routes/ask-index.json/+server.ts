@@ -12,6 +12,7 @@ import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
 import { loadAllDocuments } from '../../content/documents';
+import { loadAllDirectories } from '../../content/directories';
 import { getDocumentCategoryMeta } from '#lib/documents';
 import { getCachedAskIndex, setCachedAskIndex } from '#lib/server/cache-purge';
 import type { DbEnv } from '#lib/server/db';
@@ -45,7 +46,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
         .filter((h) => h.depth === 2 || h.depth === 3)
         .map((h) => h.text),
       updatedDate: article.data.updatedDate.toISOString().slice(0, 10),
-      url: `/articles/${article.slug}`,
+      url: `/guides/${article.slug}`,
       chunks: buildAskChunks(article.body),
     };
   });
@@ -109,7 +110,24 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
       chunks: buildAskChunks(text),
     };
   });
-  const combined = [...documents, ...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
+  const directories: AskIndexItem[] = loadAllDirectories().map((dir) => {
+    const recordsText = dir.records
+      .map((rec) => `${rec.name}${rec.acronym ? ` (${rec.acronym})` : ''} — ${rec.college ? rec.college.abbr : (rec.category ?? rec.scope)}`)
+      .join('; ');
+    const text = `${dir.title}. ${dir.description} Organizations: ${recordsText}`;
+    return {
+      slug: `dir-${dir.slug}`,
+      title: dir.title,
+      excerpt: dir.description,
+      category: 'organizations',
+      categoryLabel: 'Directory',
+      headings: dir.records.flatMap((r) => (r.acronym ? [r.name, r.acronym] : [r.name])).slice(0, 30),
+      updatedDate: dir.updatedDate.toISOString().slice(0, 10),
+      url: `/directories/${dir.slug}`,
+      chunks: buildAskChunks(text),
+    };
+  });
+  const combined = [...documents, ...directories, ...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
   setCachedAskIndex(combined);
   return combined;
 }

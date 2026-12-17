@@ -8,6 +8,7 @@ import { loadSearchIndex } from '#lib/server/repositories/articles';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
 import { loadAllDocuments } from '../../content/documents';
+import { loadAllDirectories } from '../../content/directories';
 
 export const GET: RequestHandler = async ({ platform }) => {
   const [articleItems, calendarDataset, mapDataset] = await Promise.all([
@@ -33,10 +34,10 @@ export const GET: RequestHandler = async ({ platform }) => {
   const articles: UnifiedSearchItem[] = articleItems.map((item) => ({
     slug: item.slug,
     kind: 'article',
-    typeLabel: 'Article',
+    typeLabel: 'Student Guide',
     title: item.title,
     preview: item.preview,
-    href: `/articles/${item.slug}`,
+    href: `/guides/${item.slug}`,
     categoryLabel: item.categoryLabel,
     headings: item.headings,
   }));
@@ -115,7 +116,41 @@ export const GET: RequestHandler = async ({ platform }) => {
     headings: ['park', 'grounds', 'campus area'],
   }));
 
-  const items: UnifiedSearchItem[] = [...documents, ...articles, ...events, ...locations, ...parks];
+  const directories: UnifiedSearchItem[] = loadAllDirectories().flatMap((dir) => {
+    const collectionItem: UnifiedSearchItem = {
+      slug: dir.slug,
+      kind: 'directory',
+      typeLabel: 'Directory',
+      title: dir.title,
+      preview: dir.description,
+      href: `/directories/${dir.slug}`,
+      categoryLabel: 'Directory',
+      headings: ['directory', 'organizations'],
+    };
+    const recordItems: UnifiedSearchItem[] = dir.records.map((rec) => ({
+      slug: `${dir.slug}-${rec.id}`,
+      kind: 'directory',
+      typeLabel: 'Directory',
+      title: rec.acronym ? `${rec.name} (${rec.acronym})` : rec.name,
+      preview:
+        rec.scope === 'university-wide'
+          ? `University-wide${rec.category ? ` · ${rec.category}` : ''}`
+          : rec.college
+            ? `${rec.college.abbr} · ${rec.college.name}`
+            : 'Student organization',
+      href: `/directories/${dir.slug}?q=${encodeURIComponent(rec.acronym || rec.name)}`,
+      categoryLabel: dir.title,
+      headings: [
+        ...(rec.acronym ? [rec.acronym] : []),
+        ...(rec.category ? [rec.category] : []),
+        ...(rec.college ? [rec.college.abbr, rec.college.name] : []),
+        ...rec.aliases,
+      ],
+    }));
+    return [collectionItem, ...recordItems];
+  });
+
+  const items: UnifiedSearchItem[] = [...documents, ...directories, ...articles, ...events, ...locations, ...parks];
 
   return new Response(JSON.stringify(items), {
     headers: {
