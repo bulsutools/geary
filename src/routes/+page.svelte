@@ -62,22 +62,36 @@
         <SearchBar variant="hero" enableGlobalShortcut={true} />
       </div>
 
-      <nav aria-label="Quick links" class="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-3 text-xs sm:gap-x-6 sm:text-sm font-medium text-brand-crimson">
-        <a href="/calendar" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
-          <span>Academic Calendar</span>
-          <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
-        </a>
-        <a href="/map" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-          <span>Campus Map</span>
-          <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
-        </a>
-        <a href="/contribute" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-          <span>Contribute</span>
-          <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
-        </a>
+      <nav aria-label="Quick links" class="mt-6 flex flex-col items-center gap-y-2.5 sm:gap-y-3 text-xs sm:text-sm font-medium text-brand-crimson">
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 sm:gap-x-6">
+          <a href="/guides" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7" /></svg>
+            <span>Student Guides</span>
+            <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
+          </a>
+          <a href="/documents" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M9 13h6 M9 17h6" /></svg>
+            <span>Documents</span>
+            <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
+          </a>
+          <a href="/directories" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            <span>Directories</span>
+            <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
+          </a>
+        </div>
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 sm:gap-x-6">
+          <a href="/calendar" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+            <span>Academic Calendar</span>
+            <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
+          </a>
+          <a href="/map" class="inline-flex items-center gap-1.5 hover:text-brand-crimson-hover hover:underline underline-offset-2">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+            <span>Campus Map</span>
+            <span aria-hidden="true" class="text-[0.85em] opacity-70">↗</span>
+          </a>
+        </div>
       </nav>
     </div>
 
