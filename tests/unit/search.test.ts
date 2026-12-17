@@ -3,7 +3,13 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { filterAndRankArticles, type SearchIndexItem } from '../../src/lib/search';
+import {
+  filterAndRankArticles,
+  filterAndRankSearchItems,
+  getLocationTypeLabel,
+  type SearchIndexItem,
+  type UnifiedSearchItem,
+} from '../../src/lib/search';
 import { buildSearchIndex, loadArticlesFromRawMap } from '../../src/lib/server/markdown';
 
 const FIXTURE_ITEMS: SearchIndexItem[] = [
@@ -139,5 +145,49 @@ describe('Pure buildSearchIndex() schema contract (TC-UNIT-05)', () => {
 
     const validation = z.array(itemSchema).min(1).safeParse(indexItems);
     expect(validation.success).toBe(true);
+  });
+
+  test('derives location type labels and ranks unified articles, events, and locations', () => {
+    expect(getLocationTypeLabel({ name: 'Office of the University Registrar', category: 'administration' })).toBe('Office');
+    expect(getLocationTypeLabel({ name: 'Canteen Stall 1', category: 'food-housing' })).toBe('Food Stall');
+    expect(getLocationTypeLabel({ name: 'Main Library', category: 'library' })).toBe('Library');
+    expect(getLocationTypeLabel({ name: 'University Clinic', category: 'student-services' })).toBe('Clinic');
+
+    const unified: UnifiedSearchItem[] = [
+      {
+        slug: 'tor',
+        kind: 'article',
+        typeLabel: 'Article',
+        title: 'How to Request Your TOR',
+        preview: 'Registrar steps for Transcript of Records.',
+        href: '/articles/how-to-request-your-tor',
+        categoryLabel: 'Documents',
+        headings: ['Registrar'],
+      },
+      {
+        slug: 'calendar-enrollment',
+        kind: 'event',
+        typeLabel: 'Event',
+        title: 'Start of Enrollment',
+        preview: 'August 3–14 · Enrollment',
+        href: '/calendar?month=2026-08&event=enrollment',
+        categoryLabel: 'Enrollment',
+        headings: ['August 2026'],
+      },
+      {
+        slug: 'map-flores-registrar',
+        kind: 'location',
+        typeLabel: 'Office',
+        title: 'Office of the University Registrar',
+        preview: 'Flores Hall · Ground Floor',
+        href: '/map?building=flores-hall&location=registrar',
+        categoryLabel: 'Admin & Records',
+        headings: ['Flores Hall', 'Office'],
+      },
+    ];
+
+    const registrarMatches = filterAndRankSearchItems(unified, 'registrar');
+    expect(registrarMatches.map((m) => m.kind)).toEqual(['location', 'article']);
+    expect(filterAndRankSearchItems(unified, 'enrollment').map((m) => m.typeLabel)).toEqual(['Event']);
   });
 });
