@@ -357,31 +357,47 @@
     </g>
 
     {#each map.gates as gate (gate.id ?? gate.name)}
+      {@const isEntrance = gate.kind === 'building-entrance'}
       <g transform={`translate(${gate.x}, ${gate.y})`} style="pointer-events: none">
         <circle
-          r={gate.kind === 'building-entrance' ? 4 : 6}
-          fill={gate.kind === 'building-entrance' ? '#2563eb' : 'var(--color-brand-crimson-solid)'}
+          r={isEntrance ? 4 : 6}
+          fill={isEntrance ? '#2563eb' : 'var(--color-brand-crimson-solid)'}
           stroke="var(--color-surface-card)"
           stroke-width="2"
         />
-        <rect
-          x="10"
-          y="-10"
-          width={gate.name.length * 5.8 + 10}
-          height="19"
-          rx="4"
-          fill="var(--color-ink-primary)"
-        />
-        <text
-          x="15"
-          y="0"
-          dominant-baseline="central"
-          font-size="9.5"
-          font-weight="600"
-          fill="var(--color-canvas-paper)"
-        >
-          {gate.name}
-        </text>
+        {#if isEntrance}
+          <text
+            x="8"
+            y="0"
+            dominant-baseline="central"
+            font-size="8"
+            font-weight="500"
+            fill="var(--color-ink-secondary)"
+            opacity="0.88"
+            style="paint-order: stroke; stroke: var(--color-canvas-paper); stroke-width: 2.5px; stroke-linejoin: round;"
+          >
+            {gate.name}
+          </text>
+        {:else}
+          <rect
+            x="10"
+            y="-10"
+            width={gate.name.length * 5.8 + 10}
+            height="19"
+            rx="4"
+            fill="var(--color-ink-primary)"
+          />
+          <text
+            x="15"
+            y="0"
+            dominant-baseline="central"
+            font-size="9.5"
+            font-weight="600"
+            fill="var(--color-canvas-paper)"
+          >
+            {gate.name}
+          </text>
+        {/if}
       </g>
     {/each}
 

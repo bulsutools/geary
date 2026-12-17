@@ -1584,7 +1584,16 @@
               stroke-width="2"
               class={tool === 'select' ? 'transition-colors group-hover:fill-brand-crimson' : ''}
             />
-            <text x={gx} y={gy - 12} text-anchor="middle" font-size="10" font-weight="600" fill="var(--color-ink-primary)" class="pointer-events-none">
+            <text
+              x={gx}
+              y={gy - (gate.kind === 'building-entrance' ? 9 : 12)}
+              text-anchor="middle"
+              font-size={gate.kind === 'building-entrance' && !active ? '8.5' : '10'}
+              font-weight={gate.kind === 'building-entrance' && !active ? '500' : '600'}
+              fill={gate.kind === 'building-entrance' && !active ? 'var(--color-ink-secondary)' : 'var(--color-ink-primary)'}
+              opacity={gate.kind === 'building-entrance' && !active ? '0.88' : '1'}
+              class="pointer-events-none"
+            >
               {active ? stagedName : gate.name}
             </text>
           </g>
