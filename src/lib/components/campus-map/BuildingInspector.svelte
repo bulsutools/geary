@@ -1,7 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
   import { fade } from 'svelte/transition';
-  import { Collapsible } from 'bits-ui';
   import type { CampusBuilding } from '#lib/map-types';
   import {
     getCollegeShortLabel,
@@ -33,7 +32,7 @@
     containerEl,
   }: Props = $props();
 
-  let openFloors = $state<Record<string, boolean>>({});
+  let selectedFloor = $state<string>('all');
   let isDesktop = $state(false);
   let sheetSnap = $state<SheetSnap>('collapsed');
   let dragHeightPx = $state<number | null>(null);
@@ -63,6 +62,13 @@
   );
 
   const groupedOthers = $derived(groupLocationsByFloor(partitionedLocations.others));
+
+  const filteredLocations = $derived(
+    selectedFloor === 'all'
+      ? partitionedLocations.others
+      : (groupedOthers.floorGroups.find((g) => g.floor === selectedFloor)?.locations ?? []),
+  );
+
   const isMobileCollapsed = $derived(!isDesktop && sheetSnap === 'collapsed' && dragHeightPx === null);
   const locationCount = $derived(selectedBuilding?.locations.length ?? 0);
 
@@ -94,27 +100,16 @@
     const _buildingId = selectedBuilding?.id;
     const _highlightId = highlightedLocationId;
     void _highlightId;
+    selectedFloor = 'all';
     sheetSnap = _buildingId ? 'half' : 'collapsed';
     dragHeightPx = null;
   });
 
   $effect(() => {
-    if (!selectedBuilding || !highlightedLocationId) return;
-    const matchGroup = groupedOthers.floorGroups.find((g) =>
-      g.locations.some((loc) => loc.id === highlightedLocationId),
-    );
-    if (!matchGroup) return;
-    const key = `${selectedBuilding.id}:${matchGroup.floor}`;
-    if (!openFloors[key]) {
-      openFloors = { ...openFloors, [key]: true };
-    }
-  });
-
-  $effect(() => {
-    const _open = openFloors;
+    const _floor = selectedFloor;
     const _snap = sheetSnap;
     const _bId = selectedBuilding?.id;
-    void _open;
+    void _floor;
     void _snap;
     void _bId;
 
@@ -330,60 +325,57 @@
         isMobileCollapsed ? 'hidden lg:block' : 'block'
       }`}
     >
-      {#if selectedBuilding.locations.length > 0}
-        <ul bind:this={locationListEl} class="space-y-2.5 pb-2">
-          {#each groupedOthers.floorGroups as group (`${selectedBuilding.id}:${group.floor}`)}
-            {@const key = `${selectedBuilding.id}:${group.floor}`}
-            {@const isOpen = Boolean(openFloors[key])}
-            <li>
-              <Collapsible.Root
-                open={isOpen}
-                onOpenChange={(open) => {
-                  openFloors = { ...openFloors, [key]: open };
-                  if (!open && highlightedLocationId && group.locations.some((loc) => loc.id === highlightedLocationId)) {
-                    onClearLocationHighlight?.();
-                  }
+      {#if partitionedLocations.others.length > 0}
+        {#if groupedOthers.floorGroups.length > 1}
+          <div role="group" aria-label="Filter locations by floor" class="mb-3 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onclick={() => {
+                selectedFloor = 'all';
+              }}
+              aria-pressed={selectedFloor === 'all'}
+              class={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+                selectedFloor === 'all'
+                  ? 'border-brand-crimson bg-brand-crimson text-white'
+                  : 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-border-strong hover:text-ink-primary'
+              }`}
+            >
+              All
+            </button>
+            {#each groupedOthers.floorGroups as group (group.floor)}
+              <button
+                type="button"
+                onclick={() => {
+                  selectedFloor = group.floor;
                 }}
-                class="overflow-hidden rounded-lg border border-border-subtle bg-canvas-paper"
+                aria-pressed={selectedFloor === group.floor}
+                class={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+                  selectedFloor === group.floor
+                    ? 'border-brand-crimson bg-brand-crimson text-white'
+                    : 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-border-strong hover:text-ink-primary'
+                }`}
               >
-              <Collapsible.Trigger
-                class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson"
-              >
-                <span>{group.floor}</span>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
-                  class={`h-4 w-4 shrink-0 text-ink-secondary motion-safe:transition-transform motion-safe:duration-150 ${
-                    isOpen ? 'rotate-180' : ''
-                  }`}
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
-                </svg>
-              </Collapsible.Trigger>
-              <Collapsible.Content class="geary-disclosure">
-                <ul class="space-y-2 border-t border-border-subtle bg-surface-card p-2.5">
-                  {#each group.locations as loc (loc.id)}
-                    {@const isHighlightedLoc = highlightedLocationId === loc.id}
-                    <li
-                      data-search-match={isHighlightedLoc ? 'true' : undefined}
-                      class={`rounded-lg border p-3 transition-colors ${
-                        isHighlightedLoc
-                          ? 'border-brand-crimson bg-brand-crimson-wash/50 ring-1 ring-brand-crimson'
-                          : 'border-border-subtle bg-canvas-paper'
-                      }`}
-                    >
-                      <p class="text-sm font-semibold text-ink-primary">{loc.name}</p>
-                      <p class="mt-0.5 text-xs font-medium text-ink-secondary">
-                        {getLocationType(loc)}
-                      </p>
-                    </li>
-                  {/each}
-                </ul>
-              </Collapsible.Content>
-              </Collapsible.Root>
+                {group.floor}
+              </button>
+            {/each}
+          </div>
+        {/if}
+
+        <ul bind:this={locationListEl} class="space-y-2 pb-2">
+          {#each filteredLocations as loc (loc.id)}
+            {@const isHighlightedLoc = highlightedLocationId === loc.id}
+            <li
+              data-search-match={isHighlightedLoc ? 'true' : undefined}
+              class={`rounded-lg border p-3 transition-colors ${
+                isHighlightedLoc
+                  ? 'border-brand-crimson bg-brand-crimson-wash/50 ring-1 ring-brand-crimson'
+                  : 'border-border-subtle bg-canvas-paper'
+              }`}
+            >
+              <p class="text-sm font-semibold text-ink-primary">{loc.name}</p>
+              <p class="mt-0.5 text-xs font-medium text-ink-secondary">
+                {getLocationType(loc)}
+              </p>
             </li>
           {/each}
         </ul>

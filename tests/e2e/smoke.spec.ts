@@ -747,7 +747,6 @@ Test body.
 
     await page.locator('[data-building-id="con-canteen"]').click();
     await expect(inspector.locator('h2')).toHaveText('CON Canteen');
-    await inspector.getByRole('button', { name: 'No Location' }).click();
     await expect(inspector).toContainText('Tindahan ni Ka Ekek');
 
     await page.locator('button[aria-label="Zoom in map"]').click();

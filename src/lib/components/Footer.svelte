@@ -5,6 +5,15 @@
 
       <ul class="flex flex-wrap items-center gap-4 sm:gap-6">
         <li>
+          <span
+            aria-disabled="true"
+            title="Coming soon"
+            class="cursor-not-allowed whitespace-nowrap text-xs sm:text-sm text-ink-muted"
+          >
+            Geary API
+          </span>
+        </li>
+        <li>
           <a
             href="/terms"
             class="whitespace-nowrap text-xs sm:text-sm text-ink-secondary hover:text-brand-crimson hover:underline underline-offset-2 transition-colors"
