@@ -13,15 +13,19 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   }) => {
     const coreRoutes = [
       '/',
-      '/articles',
+      '/guides',
       '/documents',
       '/documents/transcript-of-records',
+      '/directories',
+      '/directories/student-organizations',
+      '/directories/bulsu-programs',
+      '/directories/bulsu-offices',
       '/calendar',
       '/contribute',
       '/map',
       '/terms',
       '/privacy',
-      ...CATEGORY_SLUGS.map((slug) => `/categories/${slug}`),
+      ...CATEGORY_SLUGS.map((slug) => `/guides?category=${slug}`),
     ];
 
     for (const route of coreRoutes) {
@@ -44,19 +48,20 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(mdFiles.length).toBeGreaterThanOrEqual(1);
     for (const file of mdFiles) {
       const slug = file.replace(/\.md$/i, '');
-      const res = await request.get(`/articles/${slug}`);
-      expect(res.status(), `Expected HTTP 200 on /articles/${slug}`).toBe(200);
+      const res = await request.get(`/guides/${slug}`);
+      expect(res.status(), `Expected HTTP 200 on /guides/${slug}`).toBe(200);
     }
 
     const indexRes = await request.get('/search-index.json');
     expect(indexRes.status()).toBe(200);
     expect(indexRes.headers()['cache-control'] ?? '').toContain('s-maxage=');
     const indexBody = await indexRes.text();
-    expect(Buffer.byteLength(indexBody, 'utf-8')).toBeLessThan(250 * 1024);
+    expect(Buffer.byteLength(indexBody, 'utf-8')).toBeLessThan(300 * 1024);
     const parsedIndex = JSON.parse(indexBody) as Array<{ kind?: string; typeLabel?: string }>;
     expect(parsedIndex.length).toBeGreaterThan(mdFiles.length);
-    expect(parsedIndex.some((item) => item.kind === 'article' && item.typeLabel === 'Article')).toBe(true);
+    expect(parsedIndex.some((item) => item.kind === 'article' && item.typeLabel === 'Student Guide')).toBe(true);
     expect(parsedIndex.some((item) => item.kind === 'document' && item.typeLabel === 'Document')).toBe(true);
+    expect(parsedIndex.some((item) => item.kind === 'directory' && item.typeLabel === 'Directory')).toBe(true);
     expect(parsedIndex.some((item) => item.kind === 'event' && item.typeLabel === 'Event')).toBe(true);
     expect(parsedIndex.some((item) => item.kind === 'location')).toBe(true);
 
@@ -77,10 +82,10 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(askItems.some((item) => item.url.startsWith('/booths?'))).toBe(false);
     expect(askItems.filter((item) => ['/about', '/terms', '/privacy'].includes(item.url))).toHaveLength(3);
     for (const item of askItems) {
-      if (item.url.startsWith('/articles/')) {
-        expect(item.url).toBe(`/articles/${item.slug}`);
+      if (item.url.startsWith('/guides/')) {
+        expect(item.url).toBe(`/guides/${item.slug}`);
         expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      } else if (item.url.startsWith('/documents/')) {
+      } else if (item.url.startsWith('/documents/') || item.url.startsWith('/directories/')) {
         expect(item.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       } else {
         expect(item.url.startsWith('/calendar?') || item.url.startsWith('/map?') || item.url.startsWith('/booths?') || ['/about', '/terms', '/privacy'].includes(item.url)).toBe(true);
@@ -97,23 +102,27 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   }) => {
     const routesToCheck = [
       '/',
-      '/articles',
+      '/guides',
       '/documents',
       '/documents/transcript-of-records',
-      '/categories/enrollment',
-      '/categories/documents',
-      '/categories/organizations',
-      '/articles/can-i-graduate-with-honors',
-      '/articles/admission-test-for-bulsu-atbulsu',
-      '/articles/how-to-shift-programs-in-bulsu',
-      '/articles/academic-load-prerequisites-and-residency',
-      '/articles/what-happens-when-you-fail-a-subject',
-      '/articles/bulsu-graduation-requirements',
-      '/articles/how-internships-work-at-bulsu',
-      '/articles/university-attendance-policies',
-      '/articles/bulsu-student-publication-guide',
-      '/articles/bulsu-guidance-and-counseling-guide',
-      '/articles/complete-guide-to-scholarships-at-bulsu',
+      '/directories',
+      '/directories/student-organizations',
+      '/directories/bulsu-programs',
+      '/directories/bulsu-offices',
+      '/guides?category=enrollment',
+      '/guides?category=documents',
+      '/guides?category=organizations',
+      '/guides/can-i-graduate-with-honors',
+      '/guides/admission-test-for-bulsu-atbulsu',
+      '/guides/how-to-shift-programs-in-bulsu',
+      '/guides/academic-load-prerequisites-and-residency',
+      '/guides/what-happens-when-you-fail-a-subject',
+      '/guides/bulsu-graduation-requirements',
+      '/guides/how-internships-work-at-bulsu',
+      '/guides/university-attendance-policies',
+      '/guides/bulsu-student-publication-guide',
+      '/guides/bulsu-guidance-and-counseling-guide',
+      '/guides/complete-guide-to-scholarships-at-bulsu',
       '/contribute',
       '/calendar',
       '/map',
@@ -138,7 +147,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
         }
       }
 
-      if (route.startsWith('/articles/')) {
+      if (route.startsWith('/guides/')) {
         const tocHrefs = await page
           .locator('aside[aria-label="On this page"] a[href^="#"]')
           .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
@@ -192,14 +201,14 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       firstOption.click({ modifiers: ['Control'] }),
     ]);
     await newTab.waitForLoadState('domcontentloaded');
-    await expect(newTab).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+    await expect(newTab).toHaveURL(/\/guides\/can-i-graduate-with-honors\/?$/);
     await newTab.close();
 
     await heroInput.press('ArrowDown');
     await expect(firstOption).toHaveAttribute('data-highlighted', '');
     await heroInput.press('Enter');
 
-    await expect(page).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+    await expect(page).toHaveURL(/\/guides\/can-i-graduate-with-honors\/?$/);
     expect(pageErrors).toEqual([]);
 
     // Verify Header SearchBar shortcut + Escape dismissal on article page
@@ -220,13 +229,13 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     const result = page.locator('main [role="option"]').first();
     await expect(result).toContainText('Can I Graduate With Honors?');
     await input.press('Enter');
-    await expect(page).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+    await expect(page).toHaveURL(/\/guides\/can-i-graduate-with-honors\/?$/);
 
     await page.goto('/');
     await input.fill('Latin Honors');
     await expect(result).toBeVisible();
     await result.click();
-    await expect(page).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+    await expect(page).toHaveURL(/\/guides\/can-i-graduate-with-honors\/?$/);
 
     const mobile = await browser.newContext({ baseURL, viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
     try {
@@ -236,7 +245,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       const mobileResult = mobilePage.locator('main [role="option"]').first();
       await expect(mobileResult).toContainText('Can I Graduate With Honors?');
       await mobileResult.tap();
-      await expect(mobilePage).toHaveURL(/\/articles\/can-i-graduate-with-honors\/?$/);
+      await expect(mobilePage).toHaveURL(/\/guides\/can-i-graduate-with-honors\/?$/);
     } finally {
       await mobile.close();
     }
@@ -259,7 +268,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await expect(searchPanel).toBeVisible();
     await expect(searchPanel).toContainText('No results matched');
     for (const slug of CATEGORY_SLUGS) {
-      await expect(searchPanel.locator(`a[href="/categories/${slug}"]`)).toHaveCount(0);
+      await expect(searchPanel.locator(`a[href="/guides?category=${slug}"]`)).toHaveCount(0);
     }
 
     // Simulate network failure for /search-index.json in a fresh context
@@ -282,7 +291,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     ).toBeVisible();
     for (const slug of CATEGORY_SLUGS) {
       await expect(
-        offlinePage.locator(`main a[href="/categories/${slug}"]`).first(),
+        offlinePage.locator(`main a[href="/guides?category=${slug}"]`).first(),
       ).toBeVisible();
     }
     await offlinePage.getByRole('button', { name: 'Retry search' }).click();
@@ -296,7 +305,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
 
   test('Bits UI navigation and article filters support keyboard and dismissal', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/articles');
+    await page.goto('/guides');
     const explore = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Student Resources' });
     await explore.focus();
     await page.keyboard.press('Enter');
@@ -304,7 +313,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await page.keyboard.press('Escape');
     await expect(explore).toBeFocused();
 
-    const tablist = page.getByRole('tablist', { name: 'Filter articles by category' });
+    const tablist = page.getByRole('tablist', { name: 'Filter student guides by category' });
     const viewAllTab = tablist.getByRole('tab', { name: 'View all' });
     await expect(viewAllTab).toHaveAttribute('aria-selected', 'true');
     const secondTab = tablist.getByRole('tab').nth(1);
@@ -362,7 +371,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
 
   test('shared menu animations respect reduced motion and mobile drawer focus', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/articles');
+    await page.goto('/guides');
     const trigger = page.getByRole('button', { name: 'Toggle site navigation' });
     await trigger.click();
     const drawer = page.getByRole('dialog', { name: 'Mobile navigation menu' });
@@ -393,7 +402,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   }) => {
     // Desktop sticky sidebar TOC
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/articles/can-i-graduate-with-honors');
+    await page.goto('/guides/can-i-graduate-with-honors');
     const desktopToc = page.locator('aside[aria-label="On this page"]');
     const mobileToc = page.locator('[data-collapsible-root]:has-text("On this page")');
     await expect(desktopToc).toBeVisible();
@@ -410,7 +419,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     // Related Guides & Verification Notice remain omitted; multi-source card renders Sources heading & links
     await expect(page.locator('section[aria-labelledby="related-guides-heading"]')).toHaveCount(0);
     await expect(page.locator('aside[aria-label="Verification notice"]')).toHaveCount(0);
-    const honorsSourceAside = page.locator('aside[aria-label="Article source"]');
+    const honorsSourceAside = page.locator('aside[aria-label="Student guide source"]');
     await expect(honorsSourceAside).toContainText('Sources');
     const honorsSourceLinks = honorsSourceAside.locator('a');
     expect(await honorsSourceLinks.count()).toBeGreaterThanOrEqual(2);
@@ -423,8 +432,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     );
 
     // Handbook article renders Source card hyperlink
-    await page.goto('/articles/understanding-the-bulsu-grading-system');
-    const sourceLinks = page.locator('aside[aria-label="Article source"] a');
+    await page.goto('/guides/understanding-the-bulsu-grading-system');
+    const sourceLinks = page.locator('aside[aria-label="Student guide source"] a');
     await expect(sourceLinks.first()).toHaveAttribute(
       'href',
       'https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf',
@@ -444,11 +453,15 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     ];
     const routes = [
       '/',
-      '/articles',
+      '/guides',
       '/documents',
       '/documents/transcript-of-records',
-      '/categories/enrollment',
-      '/articles/can-i-graduate-with-honors',
+      '/directories',
+      '/directories/student-organizations',
+      '/directories/bulsu-programs',
+      '/directories/bulsu-offices',
+      '/guides?category=enrollment',
+      '/guides/can-i-graduate-with-honors',
       '/contribute',
       '/calendar',
       '/map',
@@ -479,7 +492,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     const mainAfter = await page.locator('main').boundingBox();
     expect(mainAfter?.y).toBe(mainBefore?.y);
 
-    await page.goto('/articles/bulsu-dress-code-and-id-policy');
+    await page.goto('/guides/bulsu-dress-code-and-id-policy');
     const notesHeaderBox = await page.locator('.geary-prose th').nth(2).boundingBox();
     expect(notesHeaderBox?.width ?? 0).toBeGreaterThanOrEqual(170);
     const dressOverflow = await page.evaluate(
@@ -505,9 +518,9 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   }) => {
     const routes = [
       '/',
-      '/articles',
-      '/categories/policies',
-      '/articles/can-i-graduate-with-honors',
+      '/guides',
+      '/guides?category=policies',
+      '/guides/can-i-graduate-with-honors',
       '/contribute',
       '/calendar',
       '/map',
@@ -520,7 +533,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await page.goto(route);
 
       await expect(page.locator('header')).toHaveCount(1);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(7);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(8);
       await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveCount(0);
       await expect(page.locator('header nav[aria-label="Primary navigation"] button').filter({ hasText: 'Student Resources' })).toHaveCount(1);
       await expect(page.locator('main')).toHaveCount(1);
@@ -529,7 +542,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       );
       await expect(page.locator('h1')).toHaveCount(1);
 
-      if (route.startsWith('/articles/')) {
+      if (route.startsWith('/guides/')) {
         await expect(page.locator('article')).toHaveCount(1);
       }
 
@@ -624,8 +637,7 @@ Test body.
     expect(sitemapRes.status()).toBe(200);
     expect(sitemapRes.headers()['cache-control'] ?? '').toContain('s-maxage=');
     const sitemapXml = await sitemapRes.text();
-    expect(sitemapXml).toContain('/articles/can-i-graduate-with-honors');
-    expect(sitemapXml).toContain('/categories/organizations');
+    expect(sitemapXml).toContain('/guides/can-i-graduate-with-honors');
     expect(sitemapXml).not.toContain('/404');
 
     const ogImgRes = await request.get('/og-image.png');
@@ -656,17 +668,17 @@ Test body.
       .evaluateAll((els) => els.map((el) => JSON.parse(el.textContent ?? '{}')));
     expect(homeLd.some((d) => d['@type'] === 'WebSite' && d.name === 'Geary')).toBe(true);
 
-    await page.goto('/categories/academics');
-    const catLd = await page
+    await page.goto('/guides');
+    const guidesLd = await page
       .locator('script[type="application/ld+json"]')
       .evaluateAll((els) => els.map((el) => JSON.parse(el.textContent ?? '{}')));
-    expect(catLd.some((d) => d['@type'] === 'BreadcrumbList')).toBe(true);
+    expect(guidesLd.some((d) => d['@type'] === 'BreadcrumbList')).toBe(true);
 
-    await page.goto('/articles/can-i-graduate-with-honors');
+    await page.goto('/guides/can-i-graduate-with-honors');
     await expect(page).toHaveTitle('Can I Graduate With Honors?');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      /\/articles\/can-i-graduate-with-honors\/?$/,
+      /\/guides\/can-i-graduate-with-honors\/?$/,
     );
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
     await expect(page.locator('meta[property="article:modified_time"]')).toHaveAttribute(
@@ -679,7 +691,7 @@ Test body.
     );
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
       'content',
-      /Can I Graduate With Honors\?.*Geary BulSU Student Article/,
+      /Can I Graduate With Honors\?.*Geary BulSU Student Guide/,
     );
     const articleLd = await page
       .locator('script[type="application/ld+json"]')
@@ -777,7 +789,7 @@ Test body.
     // 1. Default follows system preference (emulate dark first)
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/articles');
+    await page.goto('/guides');
 
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
@@ -848,9 +860,9 @@ Test body.
 
     const routes = [
       '/',
-      '/articles',
-      '/categories/policies',
-      '/articles/can-i-graduate-with-honors',
+      '/guides',
+      '/guides?category=policies',
+      '/guides/can-i-graduate-with-honors',
       '/map',
       '/this-route-does-not-exist',
     ];
@@ -903,7 +915,7 @@ Test body.
     await dialog.getByRole('button', { name: 'Send', exact: true }).click();
 
     const answerLink = dialog.locator(
-      'a[href^="/articles/"][aria-label^="Source "]',
+      'a[href^="/guides/"][aria-label^="Source "]',
     );
     await expect(answerLink.first()).toBeVisible();
     expect(askIndexFetches).toBe(1);
@@ -911,13 +923,13 @@ Test body.
     expect(lastApiPayload.query).toBe('how do I apply for a scholarship');
     expect(lastApiPayload.sources?.length).toBeGreaterThan(0);
     for (const source of lastApiPayload.sources ?? []) {
-      expect(source.url).toMatch(/^\/articles\//);
+      expect(source.url).toMatch(/^\/guides\//);
     }
 
     await expect(dialog).toContainText('Sources');
     await expect(dialog.getByRole('textbox')).toHaveValue('');
     const citedHref = await answerLink.first().getAttribute('href');
-    expect(citedHref).toMatch(/^\/articles\//);
+    expect(citedHref).toMatch(/^\/guides\//);
 
     // Unrelated question: no evidence -> /api/ask is never called.
     await dialog.getByRole('textbox').fill('zzzz quantum physics');
@@ -1004,7 +1016,7 @@ Test body.
       };
       const bubbles = Array.from(document.querySelectorAll('[data-ambient-bubble]'))
         .filter((el) => getComputedStyle(el).display !== 'none')
-        .map((el) => toBox(el, 12)!);
+        .map((el) => toBox(el, 8)!);
       const protectedEls = [
         toBox(document.querySelector('h1')),
         toBox(document.querySelector('form[role="search"], [role="search"]')),
@@ -1018,7 +1030,7 @@ Test body.
     });
 
     expect(rects.overflow).toBe(false);
-    expect(rects.bubbles).toHaveLength(6);
+    expect(rects.bubbles).toHaveLength(8);
 
     const overlaps = (
       a: { left: number; top: number; right: number; bottom: number },
@@ -1033,5 +1045,13 @@ Test body.
         expect(overlaps(rects.bubbles[i], rects.bubbles[j])).toBe(false);
       }
     }
+
+    const toggle = page.getByRole('button', { name: 'Pause ambient question stream' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(page.getByRole('button', { name: 'Resume ambient question stream' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });

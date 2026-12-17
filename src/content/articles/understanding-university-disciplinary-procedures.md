@@ -39,7 +39,7 @@ Transformative Experience hours are scheduled during your vacant periods so they
 
 ### Check plagiarism and AI similarity before submitting
 
-If you are preparing a thesis or major academic output and want guidance on plagiarism or AI checking, visit the **4th or 5th floor of the BulSU e-Library** to inquire with the assigned library staff. For full plagiarism-check steps, read the [BulSU Library Guide](/articles/bulsu-library-guide) article.
+If you are preparing a thesis or major academic output and want guidance on plagiarism or AI checking, visit the **4th or 5th floor of the BulSU e-Library** to inquire with the assigned library staff. For full plagiarism-check steps, read the [BulSU Library Guide](/guides/bulsu-library-guide) article.
 
 ## Formal hearing and appeal process
 
@@ -64,4 +64,4 @@ The university skips formal hearings when a respondent:
 
 Suspensions lasting at least 1 semester are recorded in your permanent file. After **3 years** from the date of the finding, you may petition the University President or their designee to expunge the record based on the severity of the violation, your overall standing, and proof of good conduct since. Once approved, the Registrar removes the suspension notation from your file.
 
-If you need to report unfair treatment, grade issues, or harassment directed at you, read [How to File a Student Complaint](/articles/how-to-file-a-student-complaint).
+If you need to report unfair treatment, grade issues, or harassment directed at you, read [How to File a Student Complaint](/guides/how-to-file-a-student-complaint).

@@ -209,11 +209,11 @@
         href="/admin/articles"
         class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
       >
-        ← Articles
+        ← Student Guides
       </a>
       <span aria-hidden="true" class="text-border-strong">/</span>
       <h1 class="truncate font-heading text-base font-bold text-ink-primary sm:text-lg">
-        {title.trim() || (mode === 'create' ? 'New Article' : 'Edit Article')}
+        {title.trim() || (mode === 'create' ? 'New Student Guide' : 'Edit Student Guide')}
       </h1>
     </div>
 
@@ -250,7 +250,7 @@
         type="submit"
         class="cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
       >
-        {mode === 'create' ? 'Create article' : 'Save changes'}
+        {mode === 'create' ? 'Create guide' : 'Save changes'}
       </button>
     </div>
   </div>

@@ -12,8 +12,8 @@
   ],
   "updatedDate": "2026-11-27",
   "summary": {
-    "fee": "PHP 50",
-    "processingTime": "Up to 8 working days",
+    "fee": "₱50",
+    "processingTime": "Up to 8 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -28,7 +28,7 @@
           "label": "Receiving school request form"
         },
         {
-          "label": "Official Receipt for PHP 50"
+          "label": "Official Receipt for ₱50"
         }
       ]
     },
@@ -71,7 +71,7 @@
     },
     {
       "title": "Pay processing fee",
-      "instructions": "Pay PHP 50 at the Cashier's Office and keep the Official Receipt.",
+      "instructions": "Pay ₱50 at the Cashier's Office and keep the Official Receipt.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

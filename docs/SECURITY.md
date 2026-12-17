@@ -8,7 +8,7 @@ Geary has three primary trust boundaries:
 
 | Boundary | Routes / Components | Trust & Access Model |
 | :--- | :--- | :--- |
-| **B1: Public Portal & JSON APIs** | `/`, `/articles/*`, `/calendar`, `/map`, `/api/v1/*`, `/search-index.json`, `/ask-index.json` | Unauthenticated, read-only, edge-cached (`Cache-Control`); `/contribute` accepts validated public submissions separately and uses `no-store`. |
+| **B1: Public Portal & JSON APIs** | `/`, `/guides/*`, `/calendar`, `/map`, `/api/v1/*`, `/search-index.json`, `/ask-index.json` | Unauthenticated, read-only, edge-cached (`Cache-Control`); `/contribute` accepts validated public submissions separately and uses `no-store`. |
 | **B2: Ask Geary AI Proxy** | `POST /api/ask` (`src/routes/api/ask/+server.ts`) | Unauthenticated public input forwarded to Cloudflare Workers AI; stateless (`no-store`). |
 | **B3: Admin Dashboard & Turso DB** | `/admin/*`, `src/hooks.server.ts`, `src/lib/server/auth.ts`, `src/lib/server/repositories/` | GitHub OAuth + HMAC-SHA256 cookie session + RBAC (`admin` / `editor`) + Turso/libSQL writes. |
 

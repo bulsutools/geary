@@ -50,7 +50,7 @@ For excused absences:
 
 If you accumulate **more than 20% unexcused absences** in a subject **before midterm examinations**, the university drops you automatically from that class and records **FDA (Failure Due to Absences)** or **UD (Unofficially Dropped)** on your grade sheet.
 
-An automatic FDA or UD counts against your academic standing under [What Happens When You Fail a Subject?](/articles/what-happens-when-you-fail-a-subject) and carries no fee refund under [How to Add, Change, or Drop Subjects](/articles/how-to-add-change-or-drop-subjects). If a serious illness or emergency will keep you out for weeks, notify the campus clinic early and review [How to File a Leave of Absence](/articles/how-to-file-a-leave-of-absence).
+An automatic FDA or UD counts against your academic standing under [What Happens When You Fail a Subject?](/guides/what-happens-when-you-fail-a-subject) and carries no fee refund under [How to Add, Change, or Drop Subjects](/guides/how-to-add-change-or-drop-subjects). If a serious illness or emergency will keep you out for weeks, notify the campus clinic early and review [How to File a Leave of Absence](/guides/how-to-file-a-leave-of-absence).
 
 ## Class suspensions, extreme heat, and online shifts
 
@@ -74,4 +74,4 @@ Asynchronous learning is common during prolonged Southwest Monsoon rains, widesp
 - Post review materials only.
 - Extend leniency to students dealing with floods or power outages.
 
-Student council petitions and Student Government advocacy posts calling for suspensions are requests, not official cancellations. Always wait for a signed university memorandum reposted on official BulSU or Student Government channels before skipping a scheduled session. If an instructor refuses academic consideration during an official flooding or weather advisory, report the issue through [How to File a Student Complaint](/articles/how-to-file-a-student-complaint).
+Student council petitions and Student Government advocacy posts calling for suspensions are requests, not official cancellations. Always wait for a signed university memorandum reposted on official BulSU or Student Government channels before skipping a scheduled session. If an instructor refuses academic consideration during an official flooding or weather advisory, report the issue through [How to File a Student Complaint](/guides/how-to-file-a-student-complaint).

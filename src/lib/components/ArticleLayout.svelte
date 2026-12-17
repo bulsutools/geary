@@ -202,8 +202,8 @@
     <Breadcrumbs
       items={[
         { label: 'Home', href: '/' },
-        { label: 'Articles', href: '/articles' },
-        { label: categoryMeta.title, href: `/categories/${categoryMeta.slug}` },
+        { label: 'Student Guides', href: '/guides' },
+        { label: categoryMeta.title, href: `/guides?category=${categoryMeta.slug}` },
         { label: title },
       ]}
     />
@@ -244,7 +244,7 @@
 
       <div
         role="group"
-        aria-label="Share this article"
+        aria-label="Share this student guide"
         class="flex items-center gap-0.5 text-ink-secondary opacity-80 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100"
       >
         <button
@@ -315,7 +315,7 @@
 
       {#if sources.length > 0}
         <aside
-          aria-label="Article source"
+          aria-label="Student guide source"
           class="mt-8 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5"
         >
           <p class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">

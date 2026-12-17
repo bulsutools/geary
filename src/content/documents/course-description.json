@@ -10,8 +10,8 @@
   ],
   "updatedDate": "2026-11-27",
   "summary": {
-    "fee": "PHP 100 per set",
-    "processingTime": "Up to 8 working days",
+    "fee": "₱100 per set",
+    "processingTime": "Up to 8 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -23,7 +23,7 @@
           "quantity": "1 original"
         },
         {
-          "label": "Official Receipt for PHP 100 per set"
+          "label": "Official Receipt for ₱100 per set"
         }
       ]
     },
@@ -61,7 +61,7 @@
     },
     {
       "title": "Pay processing fee",
-      "instructions": "Pay PHP 100 per set at the Cashier's Office and keep the Official Receipt.",
+      "instructions": "Pay ₱100 per set at the Cashier's Office and keep the Official Receipt.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

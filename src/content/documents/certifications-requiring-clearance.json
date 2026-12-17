@@ -14,8 +14,8 @@
   ],
   "updatedDate": "2026-11-29",
   "summary": {
-    "fee": "PHP 25 per copy",
-    "processingTime": "Up to 4 working days",
+    "fee": "₱25 per copy",
+    "processingTime": "Up to 4 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -31,7 +31,7 @@
           "note": "Signed by your College Dean's Office, E-Library, Accounting Office, OSAS, and Registrar"
         },
         {
-          "label": "Official Receipt for PHP 25 per copy"
+          "label": "Official Receipt for ₱25 per copy"
         }
       ]
     },
@@ -83,7 +83,7 @@
     },
     {
       "title": "Pay certification fee",
-      "instructions": "Pay PHP 25 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if requesting an English Proficiency certification.",
+      "instructions": "Pay ₱25 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if requesting an English Proficiency certification.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

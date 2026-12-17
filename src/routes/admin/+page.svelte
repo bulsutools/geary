@@ -5,7 +5,9 @@
 
   const stats = $derived([
     { label: 'New Contributions', value: data.newContributions, href: '/admin/contributions' },
-    { label: 'Articles', value: data.counts.articles, href: '/admin/articles' },
+    { label: 'Student Guides', value: data.counts.articles, href: '/admin/articles' },
+    { label: 'Documents', value: data.counts.documents, href: '/admin/documents' },
+    { label: 'Directories', value: data.counts.directories, href: '/admin/directories' },
     { label: 'Calendar Events', value: data.counts.events, href: '/admin/calendar' },
     { label: 'Map Buildings', value: data.counts.buildings, href: '/admin/map' },
     { label: 'Map Locations', value: data.counts.locations, href: '/admin/map' },

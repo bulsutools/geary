@@ -27,6 +27,7 @@
   <div class="space-y-6">
     <DocumentHeader
       name={doc.name}
+      shortDescription={doc.shortDescription}
       categoryMeta={data.categoryMeta}
       formattedDate={data.formattedDate}
       freshness={data.freshness}

@@ -11,8 +11,8 @@
   ],
   "updatedDate": "2026-11-27",
   "summary": {
-    "fee": "PHP 300",
-    "processingTime": "Up to 8 working days",
+    "fee": "₱300",
+    "processingTime": "Up to 8 days",
     "issuingOffice": "Office of the University Registrar"
   },
   "requirements": [
@@ -27,7 +27,7 @@
           "label": "Notarized Affidavit of Loss or damaged original diploma"
         },
         {
-          "label": "Official Receipt for PHP 300"
+          "label": "Official Receipt for ₱300"
         }
       ]
     },
@@ -57,7 +57,7 @@
     },
     {
       "title": "Pay replacement fee",
-      "instructions": "Pay PHP 300 at the Cashier's Office and keep the Official Receipt.",
+      "instructions": "Pay ₱300 at the Cashier's Office and keep the Official Receipt.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

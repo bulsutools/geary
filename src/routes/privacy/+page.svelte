@@ -37,7 +37,7 @@
   <article class="geary-prose">
     <h2>1. Overview</h2>
     <p>
-      Geary is a student-managed information portal. You do not need an account to read articles or submit a contribution. Geary stores public content and contributions in its database, and dashboard accounts are available to authorized team members.
+      Geary is a student-managed information portal. You do not need an account to read student guides or submit a contribution. Geary stores public content and contributions in its database, and dashboard accounts are available to authorized team members.
     </p>
 
     <h2>2. Information We Do Not Collect</h2>
@@ -54,13 +54,13 @@
 
     <h2>3. Client-Side Search, Campus Map, Daily Rotation &amp; Ask Geary</h2>
     <p>
-      When you use the search bar, your browser downloads a JSON search index containing article titles, headings, and summaries. Filtering and ranking run locally inside your browser. Search terms included in a page URL may be sent to Umami as part of a pageview.
+      When you use the search bar, your browser downloads a JSON search index containing student guide titles, headings, and summaries. Filtering and ranking run locally inside your browser. Search terms included in a page URL may be sent to Umami as part of a pageview.
     </p>
     <p>
-      The interactive Campus Map page and the Home page's daily rotating article spotlight also run locally in your browser using bundled data and your device's local calendar date. Geary never requests GPS or browser geolocation permissions.
+      The interactive Campus Map page and the Home page's daily rotating student guide spotlight also run locally in your browser using bundled data and your device's local calendar date. Geary never requests GPS or browser geolocation permissions.
     </p>
     <p>
-      When you use the Ask Geary chat widget, your browser first retrieves relevant article passages locally from a JSON ask corpus (<code>/ask-index.json</code>), so your question is not sent anywhere at that stage. When you submit a question, a request goes to Geary's <code>/api/ask</code> endpoint, which forwards the question and matched public article excerpts to Cloudflare Workers AI to generate a cited answer. That endpoint stores nothing, sets no cookies, and keeps no logs of your question.
+      When you use the Ask Geary chat widget, your browser first retrieves relevant student guide passages locally from a JSON ask corpus (<code>/ask-index.json</code>), so your question is not sent anywhere at that stage. When you submit a question, a request goes to Geary's <code>/api/ask</code> endpoint, which forwards the question and matched public student guide excerpts to Cloudflare Workers AI to generate a cited answer. That endpoint stores nothing, sets no cookies, and keeps no logs of your question.
     </p>
 
     <h2>4. Analytics</h2>
@@ -78,7 +78,7 @@
 
     <h2>6. External Links</h2>
     <p>
-      Articles frequently reference or link to official BulSU portals, university and student council Facebook pages, Google Forms, and external resources. Once you leave Geary, those third-party platforms operate under their own privacy practices and terms.
+      Student guides frequently reference or link to official BulSU portals, university and student council Facebook pages, Google Forms, and external resources. Once you leave Geary, those third-party platforms operate under their own privacy practices and terms.
     </p>
 
     <h2>7. Updates to This Policy</h2>

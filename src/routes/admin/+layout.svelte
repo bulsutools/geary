@@ -10,10 +10,17 @@
   const isSplitWorkspace = $derived(
     pathname === '/admin/articles/new' ||
       /^\/admin\/articles\/[^/]+$/.test(pathname) ||
+      pathname === '/admin/documents/new' ||
+      /^\/admin\/documents\/[^/]+$/.test(pathname) ||
       pathname === '/admin/calendar' ||
       pathname === '/admin/map',
   );
-  const isFixedContainer = $derived(pathname === '/admin' || pathname === '/admin/articles');
+  const isFixedContainer = $derived(
+    pathname === '/admin' ||
+      pathname === '/admin/articles' ||
+      pathname === '/admin/documents' ||
+      pathname === '/admin/directories',
+  );
   const isLockedViewport = $derived(isSplitWorkspace || isFixedContainer);
   const isNavigating = $derived(
     Boolean(navigating.to && (navigating.to.url.pathname.replace(/\/+$/, '') || '/admin') !== pathname),
@@ -22,7 +29,9 @@
   const navLinks = $derived.by(() => {
     const items = [
       { label: 'Overview', href: '/admin', icon: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' },
-      { label: 'Articles', href: '/admin/articles', icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7' },
+      { label: 'Student Guides', href: '/admin/articles', icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7' },
+      { label: 'Documents', href: '/admin/documents', icon: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M9 13h6 M9 17h6' },
+      { label: 'Directories', href: '/admin/directories', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' },
       { label: 'Calendar', href: '/admin/calendar', icon: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16' },
       { label: 'Campus Map', href: '/admin/map', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
       { label: 'Contributions', href: '/admin/contributions', icon: 'M4 4h16v13H8l-4 3z M8 9h8 M8 13h5' },

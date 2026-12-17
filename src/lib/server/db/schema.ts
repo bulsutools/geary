@@ -102,6 +102,47 @@ export const articles = sqliteTable('articles', {
   preview: text('preview').notNull(),
 });
 
+export const documents = sqliteTable('documents', {
+  slug: text('slug').primaryKey(),
+  name: text('name').notNull(),
+  category: text('category').notNull(),
+  shortDescription: text('short_description').notNull(),
+  aliasesJson: text('aliases_json').notNull(),
+  summaryJson: text('summary_json'),
+  requirementsJson: text('requirements_json').notNull(),
+  stepsJson: text('steps_json').notNull(),
+  resourcesJson: text('resources_json').notNull(),
+  issuingOfficeJson: text('issuing_office_json'),
+  noticesJson: text('notices_json').notNull(),
+  faqsJson: text('faqs_json').notNull(),
+  additionalNotesMarkdown: text('additional_notes_markdown'),
+  sourcesJson: text('sources_json').notNull(),
+  updatedDate: text('updated_date').notNull(),
+  verifiedBy: text('verified_by'),
+  legacyArticleSlug: text('legacy_article_slug'),
+});
+
+export const directoryCollections = sqliteTable('directory_collections', {
+  slug: text('slug').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  icon: text('icon').notNull(),
+  legacyArticleSlug: text('legacy_article_slug'),
+  updatedDate: text('updated_date').notNull(),
+  verifiedBy: text('verified_by'),
+  sourcesJson: text('sources_json').notNull(),
+});
+
+export const directoryRecords = sqliteTable('directory_records', {
+  id: text('id').primaryKey(),
+  directorySlug: text('directory_slug')
+    .notNull()
+    .references(() => directoryCollections.slug, { onDelete: 'cascade' }),
+  sortOrder: integer('sort_order').notNull(),
+  dataJson: text('data_json').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
 export const categorySettings = sqliteTable('category_settings', {
   slug: text('slug').primaryKey(),
   defaultFreshnessMode: text('default_freshness_mode').notNull().default('auto'),

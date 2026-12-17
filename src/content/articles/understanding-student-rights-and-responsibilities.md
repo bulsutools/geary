@@ -36,7 +36,7 @@ Under university student-feedback standards, you have specific academic transpar
 - Be informed of your final grades before they are encoded or posted, and receive a Certificate of Grades every semester.
 - Rely on posted grades staying final unless corrected for a clerical error with your College Dean's approval.
 
-If an instructor posts grades without consultation or refuses to explain a score, follow the escalation steps in [How to File a Student Complaint](/articles/how-to-file-a-student-complaint).
+If an instructor posts grades without consultation or refuses to explain a score, follow the escalation steps in [How to File a Student Complaint](/guides/how-to-file-a-student-complaint).
 
 ## Freedom of expression and its responsibilities
 
@@ -56,7 +56,7 @@ If someone files a formal disciplinary complaint against you, 5 due process prot
 
 ## Daily obligations and campus laws
 
-Along with wearing your ID and following the [BulSU Dress Code, Grooming, and ID Policy](/articles/bulsu-dress-code-and-id-policy), every BulSUan must abide by campus rules and national laws enforced inside the university:
+Along with wearing your ID and following the [BulSU Dress Code, Grooming, and ID Policy](/guides/bulsu-dress-code-and-id-policy), every BulSUan must abide by campus rules and national laws enforced inside the university:
 
 | Law | Coverage |
 | --- | --- |
@@ -68,4 +68,4 @@ Along with wearing your ID and following the [BulSU Dress Code, Grooming, and ID
 | RA 8293 | Intellectual Property Code, covering plagiarism and unauthorized copying |
 | RA 7610 and RA 8353 | Protections against abuse, exploitation, and sexual assault |
 
-To see how hearings and sanctions work when rules are broken, read [Understanding University Disciplinary Procedures](/articles/understanding-university-disciplinary-procedures).
+To see how hearings and sanctions work when rules are broken, read [Understanding University Disciplinary Procedures](/guides/understanding-university-disciplinary-procedures).

@@ -80,7 +80,7 @@
 {#if groups.length > 0}
   <div
     role="region"
-    aria-label="Suggested articles"
+    aria-label="Suggested student guides"
     class="mt-10 sm:mt-12 text-left"
     onmouseenter={() => {
       isHovered = true;
@@ -108,7 +108,7 @@
         >
           {#each group as item (item.slug)}
             <a
-              href={`/articles/${item.slug}`}
+              href={`/guides/${item.slug}`}
               tabindex={isActive ? undefined : -1}
               class="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-card/50 p-3.5 transition-colors duration-150 hover:border-brand-crimson"
             >

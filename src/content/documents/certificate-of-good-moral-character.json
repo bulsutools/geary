@@ -11,8 +11,8 @@
   ],
   "updatedDate": "2026-11-29",
   "summary": {
-    "fee": "PHP 25 per copy",
-    "processingTime": "~5 minutes (walk-in release after payment)",
+    "fee": "₱25 per copy",
+    "processingTime": "~5 mins",
     "issuingOffice": "Office of Student Affairs and Services (OSAS)"
   },
   "requirements": [
@@ -25,7 +25,7 @@
           "label": "No active or pending disciplinary case on record"
         },
         {
-          "label": "Official Receipt for PHP 25 per copy"
+          "label": "Official Receipt for ₱25 per copy"
         }
       ]
     }
@@ -38,7 +38,7 @@
     },
     {
       "title": "Pay processing fee",
-      "instructions": "Take the billing form from OSAS to the Cashier's Office and pay PHP 25 per copy.",
+      "instructions": "Take the billing form from OSAS to the Cashier's Office and pay ₱25 per copy.",
       "office": "Cashier's Office",
       "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
     },

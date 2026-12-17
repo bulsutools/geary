@@ -29,10 +29,13 @@
   <section aria-labelledby="doc-summary-heading">
     <h2 id="doc-summary-heading" class="inline-flex items-center gap-2 font-heading text-lg font-bold text-ink-primary">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5 shrink-0 text-brand-crimson">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-        <circle cx="12" cy="12" r="3" />
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+        <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        <path d="M10 9H8" />
+        <path d="M16 13H8" />
+        <path d="M16 17H8" />
       </svg>
-      <span>At a Glance</span>
+      <span>Document Details</span>
     </h2>
     <div class="mt-3 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
       <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">

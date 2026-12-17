@@ -90,4 +90,4 @@ For in-person questions about plagiarism or AI checking, visit the 4th or 5th fl
 | Theses and Dissertations | Room use only | Available inside for literature reviews |
 | Cartographic and Audio-Visual Materials | Room use or classroom use | Submit a written request letter at least 1 day ahead for classroom use |
 
-Return borrowed items and settle any library fees before the end of each semester. Pending library obligations will hold your clearance for [TOR and certificate requests](/documents/transcript-of-records) or [graduation](/articles/bulsu-graduation-requirements).
+Return borrowed items and settle any library fees before the end of each semester. Pending library obligations will hold your clearance for [TOR and certificate requests](/documents/transcript-of-records) or [graduation](/guides/bulsu-graduation-requirements).

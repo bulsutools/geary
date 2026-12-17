@@ -71,6 +71,13 @@
       "when": 1797473456716,
       "tag": "0009_clammy_dazzler",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797543668977,
+      "tag": "0010_strange_tyrannus",
+      "breakpoints": true
     }
   ]
 }
