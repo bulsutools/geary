@@ -198,6 +198,8 @@ flowchart TD
 
 Article records include nullable `verified_by` text. When an editor enables verification, the server stores a snapshot of the authenticated account's profile name (or an admin's GitHub username when no name is set); editor emails are never used as the public name. The public article renders that name beside its freshness indicator. Verification can be removed, is preserved by ordinary edits, and is separate from confirming freshness. Changes are audited and invalidate public caches.
 
+Campus map markers share the `map_gates` table. Its `kind` defaults to `gate` for existing markers and distinguishes `building-entrance` markers, which the map editor can place and the public map displays with a smaller blue marker.
+
 #### `src/data/categories.ts`
 
 Single source of truth imported by Zod schemas, routes, navigation components, and `buildSearchIndex()`:
@@ -312,7 +314,7 @@ Optional Cloudflare Worker (`mcp/worker.ts`, configured by `mcp/wrangler.toml`) 
 
 ### 5.3 External runtime integrations
 
-Geary's core information portal has no database, hosted search SaaS, authentication service, or third-party tracking scripts. The single runtime external call is `POST /api/ask`, a stateless SvelteKit server route that relays the question and retrieved public article excerpts to Cloudflare Workers AI (`platform.env.AI` binding on Cloudflare deployments; model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` or configured equivalent) and returns the answer text; it stores nothing, sets no cookies, and returns `503` when the `AI` binding is unconfigured. Retrieval itself is client-side literal-token matching over `/ask-index.json`, so no embeddings index, Vectorize database, or paid API plan is required. The optional `mcp/` Cloudflare Worker is a separate read-only deployable that serves only the `/corpus.json` endpoint; it is not part of the site route tree and holds no credentials. The `/contribute` page embeds a Google Form as an optional community submission surface; it is a documented governance exception that requires a team scope decision before expansion.
+Geary stores content and contributions in Turso and uses Umami for analytics. `POST /api/ask` is a stateless SvelteKit server route that relays the question and retrieved public article excerpts to Cloudflare Workers AI (`platform.env.AI` binding on Cloudflare deployments; model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` or configured equivalent) and returns the answer text; it stores nothing, sets no cookies, and returns `503` when the `AI` binding is unconfigured. Retrieval itself is client-side literal-token matching over `/ask-index.json`, so no embeddings index, Vectorize database, or paid API plan is required. The optional `mcp/` Cloudflare Worker is a separate read-only deployable that serves only the `/corpus.json` endpoint; it is not part of the site route tree and holds no credentials. The `/contribute` form accepts validated community submissions after server-side Cloudflare Turnstile verification. Records are stored privately in Turso and reviewed via `/admin/contributions` and private detail pages at `/admin/contributions/[id]`; only administrators may delete them.
 
 ## 6. Project directory structure
 
@@ -435,7 +437,7 @@ geary/
         │       └── +page.svelte     # Subcategory-grouped category directory page
         ├── contribute/
         │   ├── +page.server.ts
-        │   └── +page.svelte         # Community submission page with embedded Google Form
+        │   └── +page.svelte         # Community submission form and Turnstile verification
         ├── map/
         │   ├── +page.server.ts
         │   └── +page.svelte         # Full-viewport interactive 2D BulSU Malolos Campus Map

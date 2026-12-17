@@ -5,6 +5,9 @@ import { resolve } from 'node:path';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { ADMIN_TOOL_DEFINITIONS, handleAdminJsonRpc } from '../../scripts/mcp-admin';
 import { getDb } from '../../src/lib/server/db';
+import { upsertMapGate } from '../../src/lib/server/repositories/admin';
+import { mapGates } from '../../src/lib/server/db/schema';
+import { eq } from 'drizzle-orm';
 
 const TEST_DB_PATH = resolve(import.meta.dir, '.tmp-mcp-admin.db');
 const TEST_ENV = { TURSO_DATABASE_URL: `file:${TEST_DB_PATH}` };
@@ -220,6 +223,18 @@ describe('Local Admin MCP Server (scripts/mcp-admin.ts)', () => {
       TEST_ACTOR,
     );
     expect(parseToolPayload(delRes).data.deleted).toBe(true);
+  });
+
+  test('preserves entrance kind when existing markers are moved', async () => {
+    const id = await upsertMapGate({ name: 'Main entrance', x: 10, y: 20, kind: 'building-entrance' }, TEST_ACTOR, TEST_ENV);
+    await upsertMapGate({ id, name: 'Main entrance', x: 15, y: 25 }, TEST_ACTOR, TEST_ENV);
+    const db = await getDb(TEST_ENV);
+    const [entrance] = await db.select().from(mapGates).where(eq(mapGates.id, id));
+    expect(entrance?.kind).toBe('building-entrance');
+    expect(entrance?.x).toBe(15);
+    const gateId = await upsertMapGate({ name: 'Gate', x: 1, y: 2 }, TEST_ACTOR, TEST_ENV);
+    const [gate] = await db.select().from(mapGates).where(eq(mapGates.id, gateId));
+    expect(gate?.kind).toBe('gate');
   });
 
   test('runs campus map CRUD tools and records audit logs', async () => {

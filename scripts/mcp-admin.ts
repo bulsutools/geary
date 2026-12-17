@@ -330,11 +330,12 @@ export const ADMIN_TOOL_DEFINITIONS = [
   },
   {
     name: 'upsert_map_gate',
-    description: 'Create or update a campus gate marker.',
+    description: 'Create or update a campus gate or building entrance marker.',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'integer' },
+        kind: { type: 'string', enum: ['gate', 'building-entrance'] },
         name: { type: 'string' },
         x: { type: 'number' },
         y: { type: 'number' },

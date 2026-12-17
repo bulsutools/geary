@@ -8,7 +8,7 @@ Geary has three primary trust boundaries:
 
 | Boundary | Routes / Components | Trust & Access Model |
 | :--- | :--- | :--- |
-| **B1: Public Portal & JSON APIs** | `/`, `/articles/*`, `/calendar`, `/map`, `/api/v1/*`, `/search-index.json`, `/ask-index.json` | Unauthenticated, read-only, edge-cached (`Cache-Control`). |
+| **B1: Public Portal & JSON APIs** | `/`, `/articles/*`, `/calendar`, `/map`, `/api/v1/*`, `/search-index.json`, `/ask-index.json` | Unauthenticated, read-only, edge-cached (`Cache-Control`); `/contribute` accepts validated public submissions separately and uses `no-store`. |
 | **B2: Ask Geary AI Proxy** | `POST /api/ask` (`src/routes/api/ask/+server.ts`) | Unauthenticated public input forwarded to Cloudflare Workers AI; stateless (`no-store`). |
 | **B3: Admin Dashboard & Turso DB** | `/admin/*`, `src/hooks.server.ts`, `src/lib/server/auth.ts`, `src/lib/server/repositories/` | GitHub OAuth + HMAC-SHA256 cookie session + RBAC (`admin` / `editor`) + Turso/libSQL writes. |
 
@@ -40,7 +40,7 @@ Geary has three primary trust boundaries:
 | **V8: Authorization** | Fail-closed `/admin` guard in `src/hooks.server.ts`; `resolveAdminRole()` (admin-only) vs `resolveEditorUser()`; `admin` RBAC on `/admin/users`. | Pass | `tests/unit/security.test.ts`, `tests/e2e/security.spec.ts` |
 | **V9–V10: Tokens & OAuth** | HMAC-signed self-contained session token with `timingSafeEqual`; OAuth `state` parameter bound to `geary_oauth_state` cookie. | Pass | `tests/unit/security.test.ts`, `tests/e2e/security.spec.ts` |
 | **V11–V12: Crypto & TLS** | Web Crypto SHA-256 HMAC with `MIN_SESSION_SECRET_LENGTH = 32` (`isValidSessionSecret()`); HTTPS-only `secure` cookie flag when `url.protocol === 'https:'`; TLS terminated by Vercel/Cloudflare. | Pass | `src/lib/server/auth.ts`, `tests/unit/security.test.ts` |
-| **V13–V14: Config & Data Protection** | Secrets injected via env/bindings (`resolveAuthEnv()`); `no-store` on `/admin` and `/api/ask`; zero PII stored for public users. | Pass | `gitleaks` in `.github/workflows/ci.yml` |
+| **V13–V14: Config & Data Protection** | Secrets injected via env/bindings (`resolveAuthEnv()`); `no-store` on `/admin`, `/contribute`, and `/api/ask`; optional contributor contact details are stored privately and accessible to authorized reviewers. | Pass | `gitleaks` in `.github/workflows/ci.yml` |
 | **V15: Secure Coding & Dependencies** | `oxlint`, `svelte-check`, `bun audit --audit-level=high`, GitHub CodeQL SAST. | Pass | `.github/workflows/ci.yml`, `codeql.yml`, `dependency-review.yml` |
 | **V16: Logging & Error Handling** | `admin_audit_logs` tracks admin mutations; public errors return generic messages without stack traces. | Pass | `tests/unit/admin.test.ts` |
 
@@ -56,3 +56,7 @@ Geary has three primary trust boundaries:
 | `GITHUB_CLIENT_SECRET` | `/admin/login`, `/admin/auth/callback` | Breaks new OAuth logins until updated in Vercel/Cloudflare env vars; existing sessions remain valid. |
 | `TURSO_AUTH_TOKEN` | `src/lib/server/db/` | Breaks all DB reads/writes until updated in runtime environment secrets. |
 | `CLOUDFLARE_AI_API_TOKEN` | `POST /api/ask` (local dev fallback) | Local dev AI testing only; production Workers use the `AI` binding. |
+
+## Contribution form security
+
+The public contribution form validates bounded fields and HTTP(S) links, checks Cloudflare Turnstile on the server before storage, and uses process-local rate limiting as supplementary protection. A verification failure or outage fails closed. The Contributions dashboard is private and no-store; administrators and editors can review, while deletion requires the administrator role. Audit records omit submission content and contact details. Turnstile secrets remain server-side.

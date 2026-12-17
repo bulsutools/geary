@@ -231,6 +231,7 @@ export const actions: Actions = {
       const id = await upsertMapGate(
         {
           ...(rawId ? { id: Number(rawId) } : {}),
+          ...(form.has('kind') ? { kind: String(form.get('kind')) as 'gate' | 'building-entrance' } : {}),
           name: String(form.get('name') ?? ''),
           x: Number(form.get('x') ?? 0),
           y: Number(form.get('y') ?? 0),
@@ -301,8 +302,8 @@ export const actions: Actions = {
         createdParks?: Array<{ name: string; svgPath: string; centerX: number; centerY: number }>;
         updatedParks?: Array<{ id: number; name: string; svgPath: string; centerX: number; centerY: number }>;
         deletedParkIds?: number[];
-        createdGates?: Array<{ name: string; x: number; y: number }>;
-        updatedGates?: Array<{ id: number; name: string; x: number; y: number }>;
+        createdGates?: Array<{ name: string; x: number; y: number; kind?: 'gate' | 'building-entrance' }>;
+        updatedGates?: Array<{ id: number; name: string; x: number; y: number; kind?: 'gate' | 'building-entrance' }>;
         deletedGateIds?: number[];
         paths?: string[];
         campus2Paths?: string[];

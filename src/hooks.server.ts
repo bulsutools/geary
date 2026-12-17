@@ -56,7 +56,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   const response = applySecurityHeaders(await resolve(event));
-  if (isAdminRoute) {
+  if (isAdminRoute || pathname === '/contribute') {
     response.headers.set('cache-control', 'no-store');
   } else if (event.locals.adminUser) {
     response.headers.set('cache-control', 'private, no-store');

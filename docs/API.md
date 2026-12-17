@@ -82,10 +82,12 @@ interface MapApiResponse {
   paths: string[];
   campus2Paths: string[];
   parks: Array<{ name: string; svgPath: string; center: { x: number; y: number } }>;
-  gates: Array<{ name: string; x: number; y: number }>;
+  gates: Array<{ name: string; x: number; y: number; kind?: 'building-entrance' }>;
   buildings: CampusBuilding[];
 }
 ```
+
+Building entrance markers are included in `gates` with `kind: 'building-entrance'`; existing campus gates omit `kind`.
 
 ### Example
 

@@ -1,0 +1,1 @@
+ALTER TABLE `map_gates` ADD `kind` text DEFAULT 'gate' NOT NULL;

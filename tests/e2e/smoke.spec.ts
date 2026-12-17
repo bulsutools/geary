@@ -26,8 +26,12 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       const res = await request.get(route);
       expect(res.status(), `Expected HTTP 200 on ${route}`).toBe(200);
       const cacheControl = res.headers()['cache-control'] ?? '';
-      expect(cacheControl, `Missing CDN cache header on ${route}`).toContain('s-maxage=');
-      expect(cacheControl, `Missing SWR header on ${route}`).toContain('stale-while-revalidate=');
+      if (route === '/contribute') {
+        expect(cacheControl).toContain('no-store');
+      } else {
+        expect(cacheControl, `Missing CDN cache header on ${route}`).toContain('s-maxage=');
+        expect(cacheControl, `Missing SWR header on ${route}`).toContain('stale-while-revalidate=');
+      }
     }
 
     const boothsRes = await request.get('/booths');

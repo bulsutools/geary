@@ -30,14 +30,14 @@
     </h1>
 
     <p class="mt-4 text-xs font-medium text-ink-secondary">
-      Last updated: December 5, 2026
+      Last updated: December 17, 2026
     </p>
   </div>
 
   <article class="geary-prose">
     <h2>1. Overview</h2>
     <p>
-      Geary is a student-managed information portal with no user accounts or database storage. You do not need an account to read any article, and we design the site to collect as little data as technically possible.
+      Geary is a student-managed information portal. You do not need an account to read articles or submit a contribution. Geary stores public content and contributions in its database, and dashboard accounts are available to authorized team members.
     </p>
 
     <h2>2. Information We Do Not Collect</h2>
@@ -45,12 +45,11 @@
       Geary does not require personal information to browse the site. Specifically:
     </p>
     <ul>
-      <li>No user accounts, logins, or student number inputs.</li>
-      <li>No Geary-operated comment sections or submission databases.</li>
+      <li>No reader account, login, or student number is required.</li>
       <li>No Geary-set advertising trackers, behavioral profiling, or tracking cookies.</li>
     </ul>
     <p>
-      On the optional Contribute page, Geary embeds a third-party Google Form with email collection and sign-in limits turned off. Loading that <code>docs.google.com</code> form connects your browser directly to Google under Google's own privacy policy. Any contributor credit name or follow-up contact you voluntarily enter is reviewed solely by Geary maintainers to attribute credit or ask clarification questions, and is never sold or shared for marketing.
+      The optional Contribute form stores the type, message, any link, and the name and email you choose to provide. Geary maintainers can review and delete submissions. Submissions remain until a maintainer deletes them. Geary uses Cloudflare Turnstile to help prevent spam, so your browser connects to Cloudflare for verification. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Optional contact details may be used to follow up and are not sold or shared for marketing.
     </p>
 
     <h2>3. Client-Side Search, Campus Map, Daily Rotation &amp; Ask Geary</h2>

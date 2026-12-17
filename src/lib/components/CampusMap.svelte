@@ -356,11 +356,11 @@
       {/each}
     </g>
 
-    {#each map.gates as gate (gate.name)}
+    {#each map.gates as gate (gate.id ?? gate.name)}
       <g transform={`translate(${gate.x}, ${gate.y})`} style="pointer-events: none">
         <circle
-          r="6"
-          fill="var(--color-brand-crimson-solid)"
+          r={gate.kind === 'building-entrance' ? 4 : 6}
+          fill={gate.kind === 'building-entrance' ? '#2563eb' : 'var(--color-brand-crimson-solid)'}
           stroke="var(--color-surface-card)"
           stroke-width="2"
         />
@@ -511,6 +511,10 @@
     <span class="inline-flex items-center gap-1.5">
       <span class="h-2.5 w-2.5 rounded-full bg-brand-crimson-solid"></span>
       Campus Gate
+    </span>
+    <span class="inline-flex items-center gap-1.5">
+      <span class="h-2 w-2 rounded-full bg-blue-600"></span>
+      Building Entrance
     </span>
   </div>
 </section>

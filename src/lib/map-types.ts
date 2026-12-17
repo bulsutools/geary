@@ -53,6 +53,7 @@ export interface CampusPark {
 
 export interface CampusGate {
   id?: number;
+  kind?: 'gate' | 'building-entrance';
   name: string;
   x: number;
   y: number;

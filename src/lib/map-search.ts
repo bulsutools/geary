@@ -487,6 +487,8 @@ export function getLocationType(loc: CampusLocation): string {
 
   if (/^College of /i.test(name)) return 'College';
   if (/^Laboratory High School\b/i.test(name)) return 'High School';
+  if (loc.keywords?.some((keyword) => /^printing services$/i.test(keyword.trim()))) return 'Printing Services';
+  if (loc.keywords?.some((keyword) => /^sari-sari store$/i.test(keyword.trim()))) return 'Sari-sari Store';
   if (loc.category === 'food-housing') {
     return /cafeteria/i.test(name) ? 'Cafeteria' : 'Food Stall';
   }
