@@ -26,9 +26,6 @@
   <h1 class="font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
     Directories
   </h1>
-  <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-    Find recognized university organizations and official campus listings.
-  </p>
 
   <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
     {#each data.collections as collection (collection.slug)}
