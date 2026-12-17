@@ -142,7 +142,6 @@
           </div>
         </div>
         {#if BOOTH_DIRECTORY_ENABLED}<a href="/booths" aria-current={currentSection === 'booths' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'booths' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>ALABFest</a>{/if}
-        <span aria-disabled="true" title="Coming soon" class="cursor-not-allowed whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-ink-muted">Geary API</span>
         <a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>About Geary</a>
         <a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Contribute</a>
       </nav>
@@ -250,7 +249,6 @@
         </Collapsible.Root>
       </li>
       {#if BOOTH_DIRECTORY_ENABLED}<li><a href="/booths" aria-current={currentSection === 'booths' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'booths' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>ALABFest</a></li>{/if}
-      <li><span aria-disabled="true" class="flex min-h-[44px] cursor-not-allowed items-center rounded-lg px-3 text-sm font-medium text-ink-muted">Geary API</span></li>
       <li><a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>About Geary</a></li>
       <li><a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Contribute</a></li>
     </ul>
