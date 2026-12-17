@@ -1,14 +1,16 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { LEGACY_ARTICLE_TO_DOCUMENT_SLUG } from '../../../content/documents';
-import { LEGACY_ARTICLE_TO_DIRECTORY_SLUG } from '../../../content/directories';
+import { loadLegacyArticleToDocumentSlug } from '#lib/server/repositories/documents';
+import { loadLegacyArticleToDirectorySlug } from '#lib/server/repositories/directories';
 
-export const GET: RequestHandler = ({ params }) => {
-  const migratedDocumentSlug = LEGACY_ARTICLE_TO_DOCUMENT_SLUG.get(params.slug);
+export const GET: RequestHandler = async ({ params, platform }) => {
+  const [migratedDocumentSlug, migratedDirectorySlug] = await Promise.all([
+    loadLegacyArticleToDocumentSlug(params.slug, platform?.env),
+    loadLegacyArticleToDirectorySlug(params.slug, platform?.env),
+  ]);
   if (migratedDocumentSlug) {
     redirect(301, `/documents/${migratedDocumentSlug}`);
   }
-  const migratedDirectorySlug = LEGACY_ARTICLE_TO_DIRECTORY_SLUG.get(params.slug);
   if (migratedDirectorySlug) {
     redirect(301, `/directories/${migratedDirectorySlug}`);
   }

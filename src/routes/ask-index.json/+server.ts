@@ -11,8 +11,8 @@ import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
 import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
-import { loadAllDocuments } from '../../content/documents';
-import { loadAllDirectories } from '../../content/directories';
+import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';
+import { loadAllDirectoriesFromDb } from '#lib/server/repositories/directories';
 import { getDocumentCategoryMeta } from '#lib/documents';
 import { getCachedAskIndex, setCachedAskIndex } from '#lib/server/cache-purge';
 import type { DbEnv } from '#lib/server/db';
@@ -26,10 +26,12 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
     return existing;
   }
 
-  const [allArticles, calendarDataset, mapDataset] = await Promise.all([
+  const [allArticles, calendarDataset, mapDataset, allDocuments, allDirectories] = await Promise.all([
     loadAllArticles(runtimeEnv),
     loadCalendarDataset(runtimeEnv),
     loadMapDataset(runtimeEnv),
+    loadAllDocumentsFromDb(runtimeEnv),
+    loadAllDirectoriesFromDb(runtimeEnv),
   ]);
   const categoryBySlug = new Map(buildDynamicCategories(allArticles).map((c) => [c.slug, c]));
 
@@ -91,7 +93,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
     const text = `${booth.name} is an ALABFest: BulSUan’s Grand Bazaar booth at ${booth.area}. ${booth.description ? `Products or services: ${booth.description}. ` : ""}Category: ${booth.category}. The designated booth venue schedule is December 1–4, 2026.${booth.url ? ` Booth page: ${booth.url}` : ""}`;
     return { slug: `alabfest-booth-${index}`, title: booth.name, excerpt: text, category: 'geary', categoryLabel: 'ALABFest Booths', headings: ['ALABFest', 'Foundation Week', 'booths', booth.area, booth.category], updatedDate: '', url: `/booths?${new URLSearchParams({ q: booth.name })}`, chunks: buildAskChunks(text) };
   });
-  const documents: AskIndexItem[] = loadAllDocuments().map((doc) => {
+  const documents: AskIndexItem[] = allDocuments.map((doc) => {
     const reqText = (doc.requirements ?? [])
       .map((g) => `${g.group ? `${g.group}: ` : ''}${g.items.map((i) => i.label).join(', ')}`)
       .join(' ');
@@ -110,18 +112,41 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
       chunks: buildAskChunks(text),
     };
   });
-  const directories: AskIndexItem[] = loadAllDirectories().map((dir) => {
-    const recordsText = dir.records
-      .map((rec) => `${rec.name}${rec.acronym ? ` (${rec.acronym})` : ''} — ${rec.college ? rec.college.abbr : (rec.category ?? rec.scope)}`)
-      .join('; ');
-    const text = `${dir.title}. ${dir.description} Organizations: ${recordsText}`;
+  const directories: AskIndexItem[] = allDirectories.map((dir) => {
+    const recordsText =
+      'isCustom' in dir
+        ? dir.records.map((rec) => `${rec.name}${rec.details ? ` (${rec.details})` : ''}`).join('; ')
+        : dir.slug === 'student-organizations'
+        ? dir.records
+            .map(
+              (rec) =>
+                `${rec.name}${rec.acronym ? ` (${rec.acronym})` : ''} — ${rec.college ? rec.college.abbr : (rec.category ?? rec.scope)}`,
+            )
+            .join('; ')
+        : dir.slug === 'bulsu-programs'
+          ? dir.records
+              .map(
+                (rec) =>
+                  `${rec.name} (${rec.campus}${rec.college ? `, ${rec.college.abbr}` : ''}, ${rec.examType === 'board' ? 'Board' : 'Non-Board'}, min GWA ${rec.minGwa}${rec.isNew ? ', New Program' : ''})`,
+              )
+              .join('; ')
+          : dir.records
+              .map(
+                (rec) =>
+                  `${rec.name} (${rec.campus}, ${rec.location}${rec.emails.length > 0 ? `, ${rec.emails.join(', ')}` : ''}${rec.phone ? `, ${rec.phone}` : ''})`,
+              )
+              .join('; ');
+    const text = `${dir.title}. ${dir.description} Entries: ${recordsText}`;
     return {
       slug: `dir-${dir.slug}`,
       title: dir.title,
       excerpt: dir.description,
-      category: 'organizations',
+      category: dir.slug === 'bulsu-programs' ? 'academics' : dir.slug === 'bulsu-offices' ? 'campus' : 'organizations',
       categoryLabel: 'Directory',
-      headings: dir.records.flatMap((r) => (r.acronym ? [r.name, r.acronym] : [r.name])).slice(0, 30),
+      headings:
+        !('isCustom' in dir) && dir.slug === 'student-organizations'
+          ? dir.records.flatMap((r) => (r.acronym ? [r.name, r.acronym] : [r.name])).slice(0, 30)
+          : dir.records.map((r) => r.name).slice(0, 30),
       updatedDate: dir.updatedDate.toISOString().slice(0, 10),
       url: `/directories/${dir.slug}`,
       chunks: buildAskChunks(text),

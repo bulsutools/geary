@@ -5,15 +5,17 @@ import { getArticleFreshness } from '#lib/freshness';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { loadArticleBySlug, loadDynamicCategoryBySlug } from '#lib/server/repositories/articles';
-import { LEGACY_ARTICLE_TO_DOCUMENT_SLUG } from '../../../content/documents';
-import { LEGACY_ARTICLE_TO_DIRECTORY_SLUG } from '../../../content/directories';
+import { loadLegacyArticleToDocumentSlug } from '#lib/server/repositories/documents';
+import { loadLegacyArticleToDirectorySlug } from '#lib/server/repositories/directories';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const migratedDocumentSlug = LEGACY_ARTICLE_TO_DOCUMENT_SLUG.get(params.slug);
+  const [migratedDocumentSlug, migratedDirectorySlug] = await Promise.all([
+    loadLegacyArticleToDocumentSlug(params.slug, platform?.env),
+    loadLegacyArticleToDirectorySlug(params.slug, platform?.env),
+  ]);
   if (migratedDocumentSlug) {
     redirect(301, `/documents/${migratedDocumentSlug}`);
   }
-  const migratedDirectorySlug = LEGACY_ARTICLE_TO_DIRECTORY_SLUG.get(params.slug);
   if (migratedDirectorySlug) {
     redirect(301, `/directories/${migratedDirectorySlug}`);
   }

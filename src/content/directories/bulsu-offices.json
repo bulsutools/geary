@@ -1,0 +1,619 @@
+{
+  "slug": "bulsu-offices",
+  "title": "BulSU Offices",
+  "description": "University administrative and student service offices across Main and external campuses.",
+  "icon": "campus",
+  "updatedDate": "2026-12-18",
+  "sources": [
+    {
+      "label": "BulSU Citizen's Charter (2026, 1st Edition)",
+      "url": "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
+    }
+  ],
+  "records": [
+    {
+      "id": "main-campus-office-of-the-chief-administrative-officer-for-administration",
+      "name": "Office of the Chief Administrative Officer for Administration",
+      "campus": "Main Campus",
+      "location": "4th Floor, Alvarado Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1031",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-asset-management-office",
+      "name": "Asset Management Office",
+      "campus": "Main Campus",
+      "location": "Building near Gate 4",
+      "emails": [],
+      "phone": "919-7800 loc. 1055",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-human-resource-management-office",
+      "name": "Human Resource Management Office",
+      "campus": "Main Campus",
+      "location": "4th Floor, Alvarado Hall Building",
+      "emails": [
+        "hrmo@bulsu.edu.ph",
+        "chrmo.recruitment@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1033",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/CentralHRMO",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-procurement-office",
+      "name": "Procurement Office",
+      "campus": "Main Campus",
+      "location": "2nd Floor, beside the College of Social Sciences and Philosophy near Gate 4",
+      "emails": [
+        "svp.procurement@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1053",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-records-management-office",
+      "name": "Records Management Office",
+      "campus": "Main Campus",
+      "location": "2nd Floor, Flores Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1032",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-university-health-services",
+      "name": "University Health Services",
+      "campus": "Main Campus",
+      "location": "Ground Floor, Flores Hall Building",
+      "emails": [
+        "infirmary@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1013",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuclinicmain",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-accounting-office",
+      "name": "Accounting Office",
+      "campus": "Main Campus",
+      "location": "Ground Floor, Flores Hall Building",
+      "emails": [
+        "accounting.main@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1006",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-budget-office",
+      "name": "Budget Office",
+      "campus": "Main Campus",
+      "location": "Ground Floor, Flores Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1010",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-cashiers-office",
+      "name": "Cashier's Office",
+      "campus": "Main Campus",
+      "location": "Ground Floor, Flores Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1115",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-university-admissions-office",
+      "name": "University Admissions Office",
+      "campus": "Main Campus",
+      "location": "Beside the College of Law Building",
+      "emails": [
+        "admissions@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1087",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUAdmissionsOffice",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-office-of-the-university-library",
+      "name": "Office of the University Library",
+      "campus": "Main Campus",
+      "location": "E-library",
+      "emails": [
+        "library@bulsu.edu.ph"
+      ],
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUeLibrary",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-office-of-the-university-registrar",
+      "name": "Office of the University Registrar",
+      "campus": "Main Campus",
+      "location": "Ground Floor, Flores Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1001",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=100084548907241",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-office-of-the-student-affairs-and-services-external-campus",
+      "name": "Office of the Student Affairs and Services – External Campus",
+      "campus": "Main Campus",
+      "location": "2nd Floor, Flores Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1025",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-office-of-the-student-affairs-and-services-main-campus",
+      "name": "Office of the Student Affairs and Services – Main Campus",
+      "campus": "Main Campus",
+      "location": "Office No. 5, 2nd Floor, Flores Hall Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1024",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulsuOSAMain",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-office-of-the-student-organization-and-activities",
+      "name": "Office of the Student Organization and Activities",
+      "campus": "Main Campus",
+      "location": "Ground Floor, College of Education Building",
+      "emails": [
+        "studentorg@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1077",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/osobulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-office-of-the-student-welfare-and-development-main-campus",
+      "name": "Office of the Student Welfare and Development – Main Campus",
+      "campus": "Main Campus",
+      "location": "Ground Floor, College of Education Building",
+      "emails": [],
+      "phone": "919-7800 loc. 1077",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/officeofthestudentwelfaremaincampus",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "main-campus-gender-and-development-center",
+      "name": "Gender and Development Center",
+      "campus": "Main Campus",
+      "location": "2nd Floor, Athletes Building",
+      "emails": [
+        "gadc.eso.rde@bulsu.edu.ph"
+      ],
+      "phone": "919-7800 loc. 1105",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/gadcbulsu",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bustos-campus-accounting-office",
+      "name": "Accounting Office",
+      "campus": "Bustos Campus",
+      "location": "Bustos, Bulacan",
+      "emails": [],
+      "phone": "(044) 761-8303",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "bustos-campus-cashiers-office",
+      "name": "Cashier's Office",
+      "campus": "Bustos Campus",
+      "location": "Bustos, Bulacan",
+      "emails": [],
+      "phone": "(044) 761-8303",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "bustos-campus-admissions-office",
+      "name": "Admission's Office",
+      "campus": "Bustos Campus",
+      "location": "Bustos, Bulacan",
+      "emails": [
+        "admissions.bustos@bulsu.edu.ph"
+      ],
+      "phone": "(044) 761-8303",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUbustosAdmissions",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bustos-campus-library",
+      "name": "Library",
+      "campus": "Bustos Campus",
+      "location": "Bustos, Bulacan",
+      "emails": [
+        "library.bustos@bulsu.edu.ph"
+      ],
+      "phone": "(044) 761-8303",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUBustosLibrary",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "bustos-campus-health-services",
+      "name": "Health Services",
+      "campus": "Bustos Campus",
+      "location": "Bustos, Bulacan",
+      "emails": [],
+      "phone": "(044) 761-8303",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "bustos-campus-registrars-office",
+      "name": "Registrar's Office",
+      "campus": "Bustos Campus",
+      "location": "Bustos, Bulacan",
+      "emails": [],
+      "phone": "(044) 761-8303",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/109018547545903/",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "hagonoy-campus-deans-office",
+      "name": "Dean's Office",
+      "campus": "Hagonoy Campus",
+      "location": "Hagonoy, Bulacan",
+      "emails": [],
+      "phone": "(044) 896-0383",
+      "links": [],
+      "aliases": []
+    },
+    {
+      "id": "hagonoy-campus-library",
+      "name": "Library",
+      "campus": "Hagonoy Campus",
+      "location": "Hagonoy, Bulacan",
+      "emails": [
+        "library.hagonoy@bulsu.edu.ph"
+      ],
+      "phone": "(044) 896-0383",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUHagonoyCampusLibrary",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "hagonoy-campus-health-services",
+      "name": "Health Services",
+      "campus": "Hagonoy Campus",
+      "location": "Hagonoy, Bulacan",
+      "emails": [
+        "infirmary.hagonoy@bulsu.edu.ph"
+      ],
+      "phone": "(044) 896-0383",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BULSUHCINFIRMARY",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "hagonoy-campus-registrars-office",
+      "name": "Registrar's Office",
+      "campus": "Hagonoy Campus",
+      "location": "Hagonoy, Bulacan",
+      "emails": [],
+      "phone": "(044) 896-0383",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BSUHC",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "meneses-campus-admissions-office",
+      "name": "Admission's Office",
+      "campus": "Meneses Campus",
+      "location": "Bulakan, Bulacan",
+      "emails": [],
+      "phone": "(044) 792-2661",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUMC",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "meneses-campus-library",
+      "name": "Library",
+      "campus": "Meneses Campus",
+      "location": "Bulakan, Bulacan",
+      "emails": [
+        "library.meneses@bulsu.edu.ph"
+      ],
+      "phone": "(044) 792-2661",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUMCLibrary",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "meneses-campus-health-services",
+      "name": "Health Services",
+      "campus": "Meneses Campus",
+      "location": "Bulakan, Bulacan",
+      "emails": [],
+      "phone": "(044) 792-2661",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuhsumenesescampus",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "meneses-campus-registrars-office",
+      "name": "Registrar's Office",
+      "campus": "Meneses Campus",
+      "location": "Bulakan, Bulacan",
+      "emails": [
+        "registrar.meneses@bulsu.edu.ph"
+      ],
+      "phone": "(044) 792-2661",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsumclocalregistrar",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sarmiento-campus-cashiers-office",
+      "name": "Cashier's Office",
+      "campus": "Sarmiento Campus",
+      "location": "San Jose del Monte, Bulacan",
+      "emails": [],
+      "phone": "(044) 815-4089",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/sarmiento.cashier",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sarmiento-campus-admissions-office",
+      "name": "Admission's Office",
+      "campus": "Sarmiento Campus",
+      "location": "San Jose del Monte, Bulacan",
+      "emails": [
+        "admissions.sarmiento@bulsu.edu.ph"
+      ],
+      "phone": "(044) 815-4089",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUSarmientoAdmissions",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sarmiento-campus-library",
+      "name": "Library",
+      "campus": "Sarmiento Campus",
+      "location": "San Jose del Monte, Bulacan",
+      "emails": [],
+      "phone": "(044) 815-4089",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUSarmientoLibrary",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sarmiento-campus-health-services",
+      "name": "Health Services",
+      "campus": "Sarmiento Campus",
+      "location": "San Jose del Monte, Bulacan",
+      "emails": [],
+      "phone": "(044) 815-4089",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/profile.php?id=100057332385234",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "sarmiento-campus-registrars-office",
+      "name": "Registrar's Office",
+      "campus": "Sarmiento Campus",
+      "location": "San Jose del Monte, Bulacan",
+      "emails": [
+        "registrar.sarmiento@bulsu.edu.ph"
+      ],
+      "phone": "(044) 815-4089",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUSCRegistrar",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "san-rafael-campus-admissions-office",
+      "name": "Admission's Office",
+      "campus": "San Rafael Campus",
+      "location": "San Rafael, Bulacan",
+      "emails": [],
+      "phone": "(044) 816-3264",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuSRC",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "san-rafael-campus-library",
+      "name": "Library",
+      "campus": "San Rafael Campus",
+      "location": "San Rafael, Bulacan",
+      "emails": [
+        "library.sanrafael@bulsu.edu.ph"
+      ],
+      "phone": "(044) 816-3264",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/BulSUSRCLibrary",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "san-rafael-campus-health-services",
+      "name": "Health Services",
+      "campus": "San Rafael Campus",
+      "location": "San Rafael, Bulacan",
+      "emails": [],
+      "phone": "(044) 816-3264",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuSRC",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "id": "san-rafael-campus-registrars-office",
+      "name": "Registrar's Office",
+      "campus": "San Rafael Campus",
+      "location": "San Rafael, Bulacan",
+      "emails": [
+        "registrar.sanrafael@bulsu.edu.ph"
+      ],
+      "phone": "(044) 816-3264",
+      "links": [
+        {
+          "label": "Facebook",
+          "url": "https://www.facebook.com/bulsuSRC",
+          "kind": "facebook"
+        }
+      ],
+      "aliases": []
+    }
+  ]
+}

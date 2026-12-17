@@ -20,6 +20,9 @@ import {
   categorySettings,
   editorInvites,
   editorUsers,
+  documents,
+  directoryCollections,
+  directoryRecords,
   mapBuildings,
   mapColleges,
   mapConfig,
@@ -27,6 +30,20 @@ import {
   mapLocations,
   mapParks,
 } from '#lib/server/db/schema';
+import {
+  documentSchema,
+  type DocumentFrontmatter,
+} from '#lib/document-schema';
+import {
+  customRecordSchema,
+  directorySourceSchema,
+  officeRecordSchema,
+  programRecordSchema,
+  studentOrgRecordSchema,
+  type DirectorySource,
+} from '#lib/directory-schema';
+import { ensureDocumentsSeeded } from '#lib/server/repositories/documents';
+import { ensureDirectoriesSeeded } from '#lib/server/repositories/directories';
 import { compileArticle } from '#lib/server/markdown';
 
 export type AdminRuntimeEnv = DbEnv & CachePurgeEnv;
@@ -40,6 +57,9 @@ async function recordAudit(
     action: 'create' | 'update' | 'delete';
     entityType:
       | 'article'
+      | 'document'
+      | 'directory_collection'
+      | 'directory_record'
       | 'calendar_event'
       | 'calendar_meta'
       | 'map_building'
@@ -63,6 +83,9 @@ async function recordAudit(
 
 const CONTENT_ENTITY_TYPES = [
   'article',
+  'document',
+  'directory_collection',
+  'directory_record',
   'calendar_event',
   'calendar_meta',
   'map_building',
@@ -88,19 +111,31 @@ export async function getAdminOverview(
         .limit(25)
     : db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.id)).limit(25);
 
-  const [[articleCount], [eventCount], [buildingCount], [locationCount], [userCount], logs] =
-    await Promise.all([
-      db.select({ value: count() }).from(articles),
-      db.select({ value: count() }).from(calendarEvents),
-      db.select({ value: count() }).from(mapBuildings),
-      db.select({ value: count() }).from(mapLocations),
-      contentOnly ? Promise.resolve([{ value: 0 }]) : db.select({ value: count() }).from(adminUsers),
-      logsQuery,
-    ]);
+  const [
+    [articleCount],
+    [documentCount],
+    [directoryCount],
+    [eventCount],
+    [buildingCount],
+    [locationCount],
+    [userCount],
+    logs,
+  ] = await Promise.all([
+    db.select({ value: count() }).from(articles),
+    db.select({ value: count() }).from(documents).catch(() => [{ value: 0 }]),
+    db.select({ value: count() }).from(directoryCollections).catch(() => [{ value: 0 }]),
+    db.select({ value: count() }).from(calendarEvents),
+    db.select({ value: count() }).from(mapBuildings),
+    db.select({ value: count() }).from(mapLocations),
+    contentOnly ? Promise.resolve([{ value: 0 }]) : db.select({ value: count() }).from(adminUsers),
+    logsQuery,
+  ]);
 
   return {
     counts: {
       articles: articleCount?.value ?? 0,
+      documents: documentCount?.value ?? 0,
+      directories: directoryCount?.value ?? 0,
       events: eventCount?.value ?? 0,
       buildings: buildingCount?.value ?? 0,
       locations: locationCount?.value ?? 0,
@@ -1262,4 +1297,361 @@ export async function updateAccountProfile(
   });
 
   return data;
+}
+
+export async function upsertDocument(
+  input: DocumentFrontmatter,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const parsed = documentSchema.parse(input);
+  if (!slugPattern.test(parsed.slug)) {
+    throw new Error('Slug must use lowercase letters, numbers, and hyphens only.');
+  }
+
+  const db = await getDb(runtimeEnv);
+  await ensureDocumentsSeeded(db);
+
+  const existing = await db
+    .select({ slug: documents.slug })
+    .from(documents)
+    .where(eq(documents.slug, parsed.slug))
+    .limit(1);
+
+  const values = {
+    slug: parsed.slug,
+    name: parsed.name,
+    category: parsed.category,
+    shortDescription: parsed.shortDescription,
+    aliasesJson: JSON.stringify(parsed.aliases ?? []),
+    summaryJson: parsed.summary ? JSON.stringify(parsed.summary) : null,
+    requirementsJson: JSON.stringify(parsed.requirements ?? []),
+    stepsJson: JSON.stringify(parsed.steps ?? []),
+    resourcesJson: JSON.stringify(parsed.resources ?? []),
+    issuingOfficeJson: parsed.issuingOffice ? JSON.stringify(parsed.issuingOffice) : null,
+    noticesJson: JSON.stringify(parsed.notices ?? []),
+    faqsJson: JSON.stringify(parsed.faqs ?? []),
+    additionalNotesMarkdown: parsed.additionalNotesMarkdown ?? null,
+    sourcesJson: JSON.stringify(parsed.sources),
+    updatedDate: parsed.updatedDate,
+    verifiedBy: parsed.verifiedBy ?? null,
+    legacyArticleSlug: parsed.legacyArticleSlug ?? null,
+  };
+
+  await db
+    .insert(documents)
+    .values(values)
+    .onConflictDoUpdate({
+      target: documents.slug,
+      set: values,
+    });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: existing.length > 0 ? 'update' : 'create',
+    entityType: 'document',
+    entityId: parsed.slug,
+    summary: `${existing.length > 0 ? 'Updated' : 'Created'} document "${parsed.name}" (${parsed.slug})`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+  return parsed;
+}
+
+export async function verifyDocumentToday(
+  slug: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const db = await getDb(runtimeEnv);
+  await ensureDocumentsSeeded(db);
+  const rows = await db.select().from(documents).where(eq(documents.slug, slug)).limit(1);
+  if (rows.length === 0) {
+    throw new Error(`Document "${slug}" not found`);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  await db.update(documents).set({ updatedDate: today }).where(eq(documents.slug, slug));
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'document',
+    entityId: slug,
+    summary: `Confirmed document "${rows[0].name}" (${slug}) updated (${today})`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+  return today;
+}
+
+export async function deleteDocument(
+  slug: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const db = await getDb(runtimeEnv);
+  await ensureDocumentsSeeded(db);
+  const deleted = await db
+    .delete(documents)
+    .where(eq(documents.slug, slug))
+    .returning({ slug: documents.slug, name: documents.name });
+
+  if (deleted.length === 0) {
+    throw new Error(`Document "${slug}" not found`);
+  }
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'document',
+    entityId: slug,
+    summary: `Deleted document "${deleted[0].name}" (${slug})`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+export async function createDirectoryCollection(
+  input: {
+    slug: string;
+    title: string;
+    description: string;
+    icon: CategoryIcon;
+    sources: DirectorySource[];
+  },
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const slug = input.slug.trim();
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!slugPattern.test(slug)) {
+    throw new Error('Slug must use lowercase letters, numbers, and hyphens only.');
+  }
+  if (!title || !description) {
+    throw new Error('Title and description are required.');
+  }
+  const sources = z.array(directorySourceSchema).min(1).parse(input.sources);
+  const icon = CATEGORY_ICONS.includes(input.icon) ? input.icon : 'document';
+
+  const db = await getDb(runtimeEnv);
+  await ensureDirectoriesSeeded(db);
+
+  const existing = await db
+    .select({ slug: directoryCollections.slug })
+    .from(directoryCollections)
+    .where(eq(directoryCollections.slug, slug))
+    .limit(1);
+  if (existing.length > 0) {
+    throw new Error(`Directory "${slug}" already exists.`);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  await db.insert(directoryCollections).values({
+    slug,
+    title,
+    description,
+    icon,
+    updatedDate: today,
+    sourcesJson: JSON.stringify(sources),
+  });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'create',
+    entityType: 'directory_collection',
+    entityId: slug,
+    summary: `Created directory "${title}" (${slug})`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+  return slug;
+}
+
+export async function updateDirectoryCollection(
+  input: {
+    slug: string;
+    title: string;
+    description: string;
+    updatedDate: string;
+    verifiedBy?: string | null;
+    sources: DirectorySource[];
+  },
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!title || !description) {
+    throw new Error('Title and description are required.');
+  }
+  const sources = z.array(directorySourceSchema).min(1).parse(input.sources);
+  const updatedDate = /^\d{4}-\d{2}-\d{2}$/.test(input.updatedDate.trim())
+    ? input.updatedDate.trim()
+    : new Date().toISOString().slice(0, 10);
+
+  const db = await getDb(runtimeEnv);
+  await ensureDirectoriesSeeded(db);
+
+  const updated = await db
+    .update(directoryCollections)
+    .set({
+      title,
+      description,
+      updatedDate,
+      verifiedBy: input.verifiedBy?.trim() || null,
+      sourcesJson: JSON.stringify(sources),
+    })
+    .where(eq(directoryCollections.slug, input.slug))
+    .returning({ slug: directoryCollections.slug });
+
+  if (updated.length === 0) {
+    throw new Error(`Directory "${input.slug}" not found`);
+  }
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'directory_collection',
+    entityId: input.slug,
+    summary: `Updated directory "${title}" (${input.slug})`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+export async function verifyDirectoryToday(
+  slug: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const db = await getDb(runtimeEnv);
+  await ensureDirectoriesSeeded(db);
+  const rows = await db
+    .select()
+    .from(directoryCollections)
+    .where(eq(directoryCollections.slug, slug))
+    .limit(1);
+  if (rows.length === 0) {
+    throw new Error(`Directory "${slug}" not found`);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  await db
+    .update(directoryCollections)
+    .set({ updatedDate: today })
+    .where(eq(directoryCollections.slug, slug));
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'directory_collection',
+    entityId: slug,
+    summary: `Confirmed directory "${rows[0].title}" (${slug}) updated (${today})`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+  return today;
+}
+
+export async function upsertDirectoryRecord(
+  directorySlug: string,
+  rawRecord: unknown,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const parsed =
+    directorySlug === 'student-organizations'
+      ? studentOrgRecordSchema.parse(rawRecord)
+      : directorySlug === 'bulsu-programs'
+        ? programRecordSchema.parse(rawRecord)
+        : directorySlug === 'bulsu-offices'
+          ? officeRecordSchema.parse(rawRecord)
+          : customRecordSchema.parse(rawRecord);
+
+  const db = await getDb(runtimeEnv);
+  await ensureDirectoriesSeeded(db);
+
+  const compositeId = `${directorySlug}:${parsed.id}`;
+  const existing = await db
+    .select({ id: directoryRecords.id, sortOrder: directoryRecords.sortOrder })
+    .from(directoryRecords)
+    .where(eq(directoryRecords.id, compositeId))
+    .limit(1);
+
+  let sortOrder = existing[0]?.sortOrder;
+  if (sortOrder === undefined) {
+    const [maxRow] = await db
+      .select({ maxSort: sql<number>`coalesce(max(${directoryRecords.sortOrder}), -1)` })
+      .from(directoryRecords)
+      .where(eq(directoryRecords.directorySlug, directorySlug));
+    sortOrder = (maxRow?.maxSort ?? -1) + 1;
+  }
+
+  const now = new Date().toISOString();
+  await db
+    .insert(directoryRecords)
+    .values({
+      id: compositeId,
+      directorySlug,
+      sortOrder,
+      dataJson: JSON.stringify(parsed),
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: directoryRecords.id,
+      set: {
+        dataJson: JSON.stringify(parsed),
+        updatedAt: now,
+      },
+    });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: existing.length > 0 ? 'update' : 'create',
+    entityType: 'directory_record',
+    entityId: compositeId,
+    summary: `${existing.length > 0 ? 'Updated' : 'Added'} record "${parsed.name}" in ${directorySlug}`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
+  return parsed;
+}
+
+export async function deleteDirectoryRecord(
+  directorySlug: string,
+  recordId: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const db = await getDb(runtimeEnv);
+  await ensureDirectoriesSeeded(db);
+
+  const compositeId = `${directorySlug}:${recordId}`;
+  const deleted = await db
+    .delete(directoryRecords)
+    .where(and(eq(directoryRecords.id, compositeId), eq(directoryRecords.directorySlug, directorySlug)))
+    .returning({ id: directoryRecords.id, dataJson: directoryRecords.dataJson });
+
+  if (deleted.length === 0) {
+    throw new Error(`Record "${recordId}" not found in ${directorySlug}`);
+  }
+
+  let label = recordId;
+  try {
+    label = (JSON.parse(deleted[0].dataJson) as { name?: string }).name ?? recordId;
+  } catch {
+    // fallback to id
+  }
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'directory_record',
+    entityId: compositeId,
+    summary: `Deleted record "${label}" from ${directorySlug}`,
+  });
+
+  await invalidatePublicCaches(runtimeEnv);
 }

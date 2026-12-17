@@ -46,6 +46,10 @@
       : sortedArticles.filter((article) => article.category === activeCategory),
   );
 
+  const categoryIconBySlug = $derived(
+    new Map(data.categories.map((category) => [category.slug, category.icon])),
+  );
+
   const canonicalUrl = $derived(new URL('/guides', data.siteOrigin).href);
   const ogImageUrl = $derived(new URL('/og-image.png', data.siteOrigin).href);
   const breadcrumbJsonLd = $derived(buildBreadcrumbJsonLd([
@@ -153,7 +157,7 @@
 
     <div class="min-w-0 flex-1 grid grid-cols-1 gap-4 md:grid-cols-2">
       {#each filteredArticles as article (article.slug)}
-        <ArticleCard {article} />
+        <ArticleCard {article} icon={categoryIconBySlug.get(article.category)} />
       {/each}
     </div>
   </Tabs.Root>

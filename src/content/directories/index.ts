@@ -1,7 +1,9 @@
 import { directoryCollectionSchema, type DirectoryCollection } from '#lib/directory-schema';
 import studentOrganizations from './student-organizations.json';
+import bulsuPrograms from './bulsu-programs.json';
+import bulsuOffices from './bulsu-offices.json';
 
-const RAW_DIRECTORIES: readonly unknown[] = [studentOrganizations];
+const RAW_DIRECTORIES: readonly unknown[] = [studentOrganizations, bulsuPrograms, bulsuOffices];
 
 function compileDirectories(rawItems: readonly unknown[]): DirectoryCollection[] {
   const seenSlugs = new Set<string>();

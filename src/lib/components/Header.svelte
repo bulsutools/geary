@@ -24,11 +24,11 @@
   const { activeCategory, activeNav, headerSearchShortcut = true, adminUser = null }: Props = $props();
 
   const EXPLORE_LINKS = [
-    { label: 'Student Guides', href: '/guides', key: 'articles' as const },
-    { label: 'Documents', href: '/documents', key: 'documents' as const },
-    { label: 'Directories', href: '/directories', key: 'directories' as const },
-    { label: 'Academic Calendar', href: '/calendar', key: 'calendar' as const },
-    { label: 'Campus Map', href: '/map', key: 'map' as const },
+    { label: 'Student Guides', href: '/guides', key: 'articles' as const, icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7' },
+    { label: 'Documents', href: '/documents', key: 'documents' as const, icon: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M9 13h6 M9 17h6' },
+    { label: 'Directories', href: '/directories', key: 'directories' as const, icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' },
+    { label: 'Academic Calendar', href: '/calendar', key: 'calendar' as const, icon: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16' },
+    { label: 'Campus Map', href: '/map', key: 'map' as const, icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
   ];
 
   const currentSection = $derived(activeNav ?? (activeCategory ? 'articles' : undefined));
@@ -132,7 +132,12 @@
             }`}
           >
             {#each EXPLORE_LINKS as item (item.key)}
-              <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`block rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>{item.label}</a>
+              <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
+                  <path d={item.icon} />
+                </svg>
+                <span>{item.label}</span>
+              </a>
             {/each}
           </div>
         </div>
@@ -231,7 +236,14 @@
           <Collapsible.Content class="geary-disclosure">
           <ul class="ml-3 origin-top border-l border-border-subtle pl-2">
             {#each EXPLORE_LINKS as item (item.key)}
-              <li><a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>{item.label}</a></li>
+              <li>
+                <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
+                    <path d={item.icon} />
+                  </svg>
+                  <span>{item.label}</span>
+                </a>
+              </li>
             {/each}
           </ul>
           </Collapsible.Content>

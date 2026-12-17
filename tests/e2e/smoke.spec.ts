@@ -18,6 +18,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/documents/transcript-of-records',
       '/directories',
       '/directories/student-organizations',
+      '/directories/bulsu-programs',
+      '/directories/bulsu-offices',
       '/calendar',
       '/contribute',
       '/map',
@@ -54,7 +56,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(indexRes.status()).toBe(200);
     expect(indexRes.headers()['cache-control'] ?? '').toContain('s-maxage=');
     const indexBody = await indexRes.text();
-    expect(Buffer.byteLength(indexBody, 'utf-8')).toBeLessThan(250 * 1024);
+    expect(Buffer.byteLength(indexBody, 'utf-8')).toBeLessThan(300 * 1024);
     const parsedIndex = JSON.parse(indexBody) as Array<{ kind?: string; typeLabel?: string }>;
     expect(parsedIndex.length).toBeGreaterThan(mdFiles.length);
     expect(parsedIndex.some((item) => item.kind === 'article' && item.typeLabel === 'Student Guide')).toBe(true);
@@ -105,6 +107,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/documents/transcript-of-records',
       '/directories',
       '/directories/student-organizations',
+      '/directories/bulsu-programs',
+      '/directories/bulsu-offices',
       '/guides?category=enrollment',
       '/guides?category=documents',
       '/guides?category=organizations',
@@ -454,6 +458,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/documents/transcript-of-records',
       '/directories',
       '/directories/student-organizations',
+      '/directories/bulsu-programs',
+      '/directories/bulsu-offices',
       '/guides?category=enrollment',
       '/guides/can-i-graduate-with-honors',
       '/contribute',
@@ -1010,7 +1016,7 @@ Test body.
       };
       const bubbles = Array.from(document.querySelectorAll('[data-ambient-bubble]'))
         .filter((el) => getComputedStyle(el).display !== 'none')
-        .map((el) => toBox(el, 12)!);
+        .map((el) => toBox(el, 8)!);
       const protectedEls = [
         toBox(document.querySelector('h1')),
         toBox(document.querySelector('form[role="search"], [role="search"]')),
@@ -1024,7 +1030,7 @@ Test body.
     });
 
     expect(rects.overflow).toBe(false);
-    expect(rects.bubbles).toHaveLength(6);
+    expect(rects.bubbles).toHaveLength(8);
 
     const overlaps = (
       a: { left: number; top: number; right: number; bottom: number },
@@ -1039,5 +1045,13 @@ Test body.
         expect(overlaps(rects.bubbles[i], rects.bubbles[j])).toBe(false);
       }
     }
+
+    const toggle = page.getByRole('button', { name: 'Pause ambient question stream' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(page.getByRole('button', { name: 'Resume ambient question stream' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });

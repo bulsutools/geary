@@ -1,0 +1,1522 @@
+{
+  "slug": "bulsu-programs",
+  "title": "BulSU Programs (A.Y. 27-28)",
+  "description": "Undergraduate degree programs offered across Malolos and external campuses for A.Y. 2027–2028.",
+  "icon": "academics",
+  "updatedDate": "2026-12-18",
+  "sources": [
+    {
+      "label": "BulSU Admissions Office - University Programs Offered for Academic Year 2027-2028 (Malolos & External Campuses)",
+      "url": "https://www.facebook.com/share/p/1CvpjMP1rB/"
+    }
+  ],
+  "records": [
+    {
+      "id": "malolos-bs-architecture",
+      "name": "BS Architecture",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAFA",
+        "name": "College of Architecture and Fine Arts"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BS Arch",
+        "BSA",
+        "Architecture"
+      ]
+    },
+    {
+      "id": "malolos-b-fine-arts-major-in-visual-communication",
+      "name": "B Fine Arts Major in Visual Communication",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAFA",
+        "name": "College of Architecture and Fine Arts"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BFA",
+        "Fine Arts"
+      ]
+    },
+    {
+      "id": "malolos-b-landscape-architecture",
+      "name": "B Landscape Architecture",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAFA",
+        "name": "College of Architecture and Fine Arts"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BLA",
+        "Landscape Architecture"
+      ]
+    },
+    {
+      "id": "malolos-bs-environmental-planning",
+      "name": "BS Environmental Planning",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAFA",
+        "name": "College of Architecture and Fine Arts"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": true,
+      "aliases": [
+        "BSEP",
+        "Environmental Planning"
+      ]
+    },
+    {
+      "id": "malolos-ba-broadcasting",
+      "name": "BA Broadcasting",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAL",
+        "name": "College of Arts and Letters"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BAB",
+        "Broadcasting"
+      ]
+    },
+    {
+      "id": "malolos-ba-journalism",
+      "name": "BA Journalism",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAL",
+        "name": "College of Arts and Letters"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BAJ",
+        "Journalism"
+      ]
+    },
+    {
+      "id": "malolos-b-performing-arts-theater-track",
+      "name": "B Performing Arts (Theater Track)",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAL",
+        "name": "College of Arts and Letters"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BPeA",
+        "Theater"
+      ]
+    },
+    {
+      "id": "malolos-ba-english-language-studies",
+      "name": "BA English Language Studies",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAL",
+        "name": "College of Arts and Letters"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BAELS",
+        "English"
+      ]
+    },
+    {
+      "id": "malolos-ba-malikhaing-pagsulat",
+      "name": "BA Malikhaing Pagsulat",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CAL",
+        "name": "College of Arts and Letters"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BAMP",
+        "Creative Writing"
+      ]
+    },
+    {
+      "id": "malolos-bs-accountancy",
+      "name": "BS Accountancy",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CBEA",
+        "name": "College of Business Education and Accountancy"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSA",
+        "Accountancy"
+      ]
+    },
+    {
+      "id": "malolos-bs-business-administration",
+      "name": "BS Business Administration",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CBEA",
+        "name": "College of Business Education and Accountancy"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSBA",
+        "Business Administration"
+      ]
+    },
+    {
+      "id": "malolos-bs-entrepreneurship",
+      "name": "BS Entrepreneurship",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CBEA",
+        "name": "College of Business Education and Accountancy"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSEntrep",
+        "Entrepreneurship"
+      ]
+    },
+    {
+      "id": "malolos-bs-legal-management",
+      "name": "BS Legal Management",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CCJE",
+        "name": "College of Criminal Justice Education"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSLM",
+        "Legal Management"
+      ]
+    },
+    {
+      "id": "malolos-bs-civil-engineering",
+      "name": "BS Civil Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSCE",
+        "Civil Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-computer-engineering",
+      "name": "BS Computer Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSCpE",
+        "Computer Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-electrical-engineering",
+      "name": "BS Electrical Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEE",
+        "Electrical Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-electronics-engineering",
+      "name": "BS Electronics Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSECE",
+        "ECE",
+        "Electronics Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-industrial-engineering",
+      "name": "BS Industrial Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIE",
+        "Industrial Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-manufacturing-engineering",
+      "name": "BS Manufacturing Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSMfgE",
+        "Manufacturing Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-mechanical-engineering",
+      "name": "BS Mechanical Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSME",
+        "Mechanical Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-mechatronics-engineering",
+      "name": "BS Mechatronics Engineering",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "COE",
+        "name": "College of Engineering"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSMecE",
+        "Mechatronics Engineering"
+      ]
+    },
+    {
+      "id": "malolos-bs-hospitality-management",
+      "name": "BS Hospitality Management",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CHTM",
+        "name": "College of Hospitality & Tourism Management"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSHM",
+        "HRM",
+        "Hospitality Management"
+      ]
+    },
+    {
+      "id": "malolos-bs-in-tourism-management-major-in-travel-operations",
+      "name": "BS in Tourism Management (Major in Travel Operations)",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CHTM",
+        "name": "College of Hospitality & Tourism Management"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": true,
+      "aliases": [
+        "BSTM",
+        "Tourism Management"
+      ]
+    },
+    {
+      "id": "malolos-bs-in-tourism-management-major-in-airport-operations",
+      "name": "BS in Tourism Management (Major in Airport Operations)",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CHTM",
+        "name": "College of Hospitality & Tourism Management"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": true,
+      "aliases": [
+        "BSTM",
+        "Tourism Management"
+      ]
+    },
+    {
+      "id": "malolos-bit-architectural-drafting-and-digital-graphics-technology",
+      "name": "BIT Architectural Drafting and Digital Graphics Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Drafting"
+      ]
+    },
+    {
+      "id": "malolos-bit-automotive-technology",
+      "name": "BIT Automotive Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Automotive"
+      ]
+    },
+    {
+      "id": "malolos-bit-climate-control-technology-hvac",
+      "name": "BIT Climate Control Technology (HVAC)",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "HVAC"
+      ]
+    },
+    {
+      "id": "malolos-bit-computer-technology",
+      "name": "BIT Computer Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Computer Technology"
+      ]
+    },
+    {
+      "id": "malolos-bit-culinary-and-food-processing-technology",
+      "name": "BIT Culinary and Food Processing Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Culinary"
+      ]
+    },
+    {
+      "id": "malolos-bit-electrical-technology",
+      "name": "BIT Electrical Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Electrical"
+      ]
+    },
+    {
+      "id": "malolos-bit-electronics-communication-technology",
+      "name": "BIT Electronics & Communication Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Electronics"
+      ]
+    },
+    {
+      "id": "malolos-bit-electronics-technology",
+      "name": "BIT Electronics Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Electronics"
+      ]
+    },
+    {
+      "id": "malolos-bit-mechanical-technology",
+      "name": "BIT Mechanical Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Mechanical"
+      ]
+    },
+    {
+      "id": "malolos-bit-mechatronics-technology",
+      "name": "BIT Mechatronics Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Mechatronics"
+      ]
+    },
+    {
+      "id": "malolos-bit-advanced-fabrication-and-welding-technology",
+      "name": "BIT Advanced Fabrication and Welding Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CIT",
+        "name": "College of Industrial Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT",
+        "Welding"
+      ]
+    },
+    {
+      "id": "malolos-bs-information-technology",
+      "name": "BS Information Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CICT",
+        "name": "College of Information & Communications Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIT",
+        "IT"
+      ]
+    },
+    {
+      "id": "malolos-bs-information-systems",
+      "name": "BS Information Systems",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CICT",
+        "name": "College of Information & Communications Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIS",
+        "IS"
+      ]
+    },
+    {
+      "id": "malolos-bs-cybersecurity",
+      "name": "BS Cybersecurity",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CICT",
+        "name": "College of Information & Communications Technology"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": true,
+      "aliases": [
+        "BSCyber",
+        "Cybersecurity"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-early-childhood-education",
+      "name": "Bachelor of Early Childhood Education",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BECEd",
+        "Early Childhood"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-elementary-education",
+      "name": "Bachelor of Elementary Education",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BEEd",
+        "Elementary Education"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-secondary-education-major-in-english-minor-in-mandarin",
+      "name": "Bachelor of Secondary Education Major in English Minor in Mandarin",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd English"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-secondary-education-major-in-filipino",
+      "name": "Bachelor of Secondary Education Major in Filipino",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Filipino"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-secondary-education-major-in-mathematics",
+      "name": "Bachelor of Secondary Education Major in Mathematics",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Math"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-secondary-education-major-in-sciences",
+      "name": "Bachelor of Secondary Education Major in Sciences",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Science"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-secondary-education-major-in-social-studies",
+      "name": "Bachelor of Secondary Education Major in Social Studies",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Social Studies"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-secondary-education-major-in-values-education",
+      "name": "Bachelor of Secondary Education Major in Values Education",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Values"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-physical-education",
+      "name": "Bachelor of Physical Education",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BPEd",
+        "Physical Education"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-technical-vocational-teacher-education-major-in-food-service-management",
+      "name": "Bachelor of Technical Vocational Teacher Education, Major in Food Service Management",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CPTEd",
+        "name": "College of Professional Teacher Education"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BTVTEd",
+        "Food Service Management"
+      ]
+    },
+    {
+      "id": "malolos-bs-biology",
+      "name": "BS Biology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BS Bio",
+        "Biology"
+      ]
+    },
+    {
+      "id": "malolos-bs-in-environmental-science-specialization-in-climate-change-and-disaster-management",
+      "name": "BS in Environmental Science (Specialization in Climate Change and Disaster Management)",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": true,
+      "aliases": [
+        "BSES",
+        "Environmental Science"
+      ]
+    },
+    {
+      "id": "malolos-bs-in-environmental-science-specialization-in-pollution-control-management",
+      "name": "BS in Environmental Science (Specialization in Pollution Control Management)",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": true,
+      "aliases": [
+        "BSES",
+        "Environmental Science"
+      ]
+    },
+    {
+      "id": "malolos-bs-food-technology",
+      "name": "BS Food Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSFT",
+        "Food Technology"
+      ]
+    },
+    {
+      "id": "malolos-bs-medical-technology",
+      "name": "BS Medical Technology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSMT",
+        "MedTech",
+        "Medical Technology"
+      ]
+    },
+    {
+      "id": "malolos-bs-math-with-specialization-in-applied-statistics",
+      "name": "BS Math with Specialization in Applied Statistics",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BS Math",
+        "Applied Statistics"
+      ]
+    },
+    {
+      "id": "malolos-bs-math-with-specialization-in-business-application",
+      "name": "BS Math with Specialization in Business Application",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BS Math",
+        "Business Application"
+      ]
+    },
+    {
+      "id": "malolos-bs-math-with-specialization-in-computer-science",
+      "name": "BS Math with Specialization in Computer Science",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CS",
+        "name": "College of Science"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BS Math",
+        "BSCS",
+        "Computer Science"
+      ]
+    },
+    {
+      "id": "malolos-bs-psychology",
+      "name": "BS Psychology",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CSSP",
+        "name": "College of Social Science and Philosophy"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSPsych",
+        "Psychology"
+      ]
+    },
+    {
+      "id": "malolos-bs-social-work",
+      "name": "BS Social Work",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CSSP",
+        "name": "College of Social Science and Philosophy"
+      },
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSSW",
+        "Social Work"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-in-public-administration",
+      "name": "Bachelor in Public Administration",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CSSP",
+        "name": "College of Social Science and Philosophy"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BPA",
+        "Public Administration"
+      ]
+    },
+    {
+      "id": "malolos-ba-in-development-studies",
+      "name": "BA in Development Studies",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CSSP",
+        "name": "College of Social Science and Philosophy"
+      },
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BADS",
+        "Development Studies"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-science-in-exercise-and-sports-sciences-major-in-fitness-and-sports-coaching",
+      "name": "Bachelor of Science in Exercise and Sports Sciences Major in Fitness and Sports Coaching",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CSER",
+        "name": "College of Sports, Exercise, & Recreation"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BSESS",
+        "Sports Coaching"
+      ]
+    },
+    {
+      "id": "malolos-bachelor-of-science-in-exercise-and-sports-sciences-major-in-fitness-and-sports-management",
+      "name": "Bachelor of Science in Exercise and Sports Sciences Major in Fitness and Sports Management",
+      "campus": "Malolos",
+      "college": {
+        "abbr": "CSER",
+        "name": "College of Sports, Exercise, & Recreation"
+      },
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BSESS",
+        "Sports Management"
+      ]
+    },
+    {
+      "id": "bustos-bs-information-technology",
+      "name": "BS Information Technology",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIT"
+      ]
+    },
+    {
+      "id": "bustos-bs-in-business-administration",
+      "name": "BS in Business Administration",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSBA"
+      ]
+    },
+    {
+      "id": "bustos-bs-entrepreneurship",
+      "name": "BS Entrepreneurship",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSEntrep"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-secondary-education-major-in-english-minor-in-mandarin",
+      "name": "Bachelor of Secondary Education Major in English Minor in Mandarin",
+      "campus": "Bustos",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd English"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-secondary-education-major-in-mathematics",
+      "name": "Bachelor of Secondary Education Major in Mathematics",
+      "campus": "Bustos",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Math"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-secondary-education-major-in-sciences",
+      "name": "Bachelor of Secondary Education Major in Sciences",
+      "campus": "Bustos",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Science"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-secondary-education-major-in-social-studies",
+      "name": "Bachelor of Secondary Education Major in Social Studies",
+      "campus": "Bustos",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Social Studies"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-industrial-technology-major-in-architectural-drafting-and-digital-graphics-technology",
+      "name": "Bachelor of Industrial Technology, Major in Architectural Drafting and Digital Graphics Technology",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-industrial-technology-major-in-automotive-technology",
+      "name": "Bachelor of Industrial Technology, Major in Automotive Technology",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-industrial-technology-major-in-computer-technology",
+      "name": "Bachelor of Industrial Technology, Major in Computer Technology",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-industrial-technology-major-in-culinary-and-food-processing-technology",
+      "name": "Bachelor of Industrial Technology, Major in Culinary and Food Processing Technology",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "bustos-bachelor-of-industrial-technology-major-in-electrical-technology",
+      "name": "Bachelor of Industrial Technology, Major in Electrical Technology",
+      "campus": "Bustos",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "sarmiento-bs-information-technology",
+      "name": "BS Information Technology",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIT"
+      ]
+    },
+    {
+      "id": "sarmiento-bs-data-science",
+      "name": "BS Data Science",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSDS",
+        "Data Science"
+      ]
+    },
+    {
+      "id": "sarmiento-bs-in-hospitality-management",
+      "name": "BS in Hospitality Management",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSHM"
+      ]
+    },
+    {
+      "id": "sarmiento-bs-in-tourism-management",
+      "name": "BS in Tourism Management",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSTM"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-elementary-education",
+      "name": "Bachelor of Elementary Education",
+      "campus": "Sarmiento",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BEEd"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-secondary-education-major-in-filipino",
+      "name": "Bachelor of Secondary Education, Major in Filipino",
+      "campus": "Sarmiento",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Filipino"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-secondary-education-major-in-english-minor-in-mandarin",
+      "name": "Bachelor of Secondary Education, Major in English Minor in Mandarin",
+      "campus": "Sarmiento",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd English"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-secondary-education-major-in-mathematics",
+      "name": "Bachelor of Secondary Education, Major in Mathematics",
+      "campus": "Sarmiento",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Math"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-secondary-education-major-in-sciences",
+      "name": "Bachelor of Secondary Education, Major in Sciences",
+      "campus": "Sarmiento",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Science"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-secondary-education-major-in-social-studies",
+      "name": "Bachelor of Secondary Education, Major in Social Studies",
+      "campus": "Sarmiento",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSEd",
+        "BSEd Social Studies"
+      ]
+    },
+    {
+      "id": "sarmiento-bs-in-business-administration",
+      "name": "BS in Business Administration",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSBA"
+      ]
+    },
+    {
+      "id": "sarmiento-bs-entrepreneurship",
+      "name": "BS Entrepreneurship",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSEntrep"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-industrial-technology-major-in-architectural-drafting-and-digital-graphics-technology",
+      "name": "Bachelor of Industrial Technology, Major in Architectural Drafting and Digital Graphics Technology",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-industrial-technology-major-in-computer-technology",
+      "name": "Bachelor of Industrial Technology, Major in Computer Technology",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-industrial-technology-major-in-electronics-technology",
+      "name": "Bachelor of Industrial Technology, Major in Electronics Technology",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "sarmiento-bachelor-of-industrial-technology-major-in-culinary-and-food-processing-technology",
+      "name": "Bachelor of Industrial Technology, Major in Culinary and Food Processing Technology",
+      "campus": "Sarmiento",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "hagonoy-bs-information-technology",
+      "name": "BS Information Technology",
+      "campus": "Hagonoy",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIT"
+      ]
+    },
+    {
+      "id": "hagonoy-bs-in-hospitality-management",
+      "name": "BS in Hospitality Management",
+      "campus": "Hagonoy",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSHM"
+      ]
+    },
+    {
+      "id": "hagonoy-bs-tourism-management",
+      "name": "BS Tourism Management",
+      "campus": "Hagonoy",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSTM"
+      ]
+    },
+    {
+      "id": "hagonoy-bachelor-of-industrial-technology-major-in-computer-technology",
+      "name": "Bachelor of Industrial Technology, Major in Computer Technology",
+      "campus": "Hagonoy",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "hagonoy-bachelor-of-industrial-technology-major-in-culinary-and-food-processing-technology",
+      "name": "Bachelor of Industrial Technology, Major in Culinary and Food Processing Technology",
+      "campus": "Hagonoy",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "hagonoy-bs-in-criminology",
+      "name": "BS in Criminology",
+      "campus": "Hagonoy",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": true,
+      "aliases": [
+        "BSCrim",
+        "Criminology"
+      ]
+    },
+    {
+      "id": "meneses-bs-information-technology",
+      "name": "BS Information Technology",
+      "campus": "Meneses",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSIT"
+      ]
+    },
+    {
+      "id": "meneses-bachelor-of-industrial-technology-major-in-computer-technology",
+      "name": "Bachelor of Industrial Technology, Major in Computer Technology",
+      "campus": "Meneses",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "meneses-bachelor-of-industrial-technology-major-in-culinary-and-food-processing-technology",
+      "name": "Bachelor of Industrial Technology, Major in Culinary and Food Processing Technology",
+      "campus": "Meneses",
+      "examType": "non-board",
+      "minGwa": "No GWA req.",
+      "isNew": false,
+      "aliases": [
+        "BIT"
+      ]
+    },
+    {
+      "id": "meneses-bs-in-hospitality-management",
+      "name": "BS in Hospitality Management",
+      "campus": "Meneses",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSHM"
+      ]
+    },
+    {
+      "id": "meneses-bs-in-business-administration",
+      "name": "BS in Business Administration",
+      "campus": "Meneses",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSBA"
+      ]
+    },
+    {
+      "id": "san-rafael-bs-nursing",
+      "name": "BS Nursing",
+      "campus": "San Rafael",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSN",
+        "Nursing"
+      ]
+    },
+    {
+      "id": "san-rafael-bs-medical-technology",
+      "name": "BS Medical Technology",
+      "campus": "San Rafael",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSMT",
+        "MedTech"
+      ]
+    },
+    {
+      "id": "san-rafael-bs-psychology",
+      "name": "BS Psychology",
+      "campus": "San Rafael",
+      "examType": "board",
+      "minGwa": "87%",
+      "isNew": false,
+      "aliases": [
+        "BSPsych",
+        "Psychology"
+      ]
+    },
+    {
+      "id": "san-rafael-bs-biology",
+      "name": "BS Biology",
+      "campus": "San Rafael",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BS Bio",
+        "Biology"
+      ]
+    },
+    {
+      "id": "plaridel-extension-bs-in-tourism-management-major-in-travel-operations",
+      "name": "BS in Tourism Management (Major in Travel Operations)",
+      "campus": "Plaridel Extension",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSTM"
+      ]
+    },
+    {
+      "id": "plaridel-extension-bs-in-tourism-management-major-in-airport-operations",
+      "name": "BS in Tourism Management (Major in Airport Operations)",
+      "campus": "Plaridel Extension",
+      "examType": "non-board",
+      "minGwa": "85%",
+      "isNew": false,
+      "aliases": [
+        "BSTM"
+      ]
+    }
+  ]
+}

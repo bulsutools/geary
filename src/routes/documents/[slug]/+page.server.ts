@@ -5,10 +5,10 @@ import { getDocumentCategoryMeta } from '#lib/documents';
 import { getArticleFreshness } from '#lib/freshness';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
-import { loadDocumentBySlug } from '../../../content/documents';
+import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 
-export const load: PageServerLoad = async ({ params, url }) => {
-  const doc = loadDocumentBySlug(params.slug);
+export const load: PageServerLoad = async ({ params, url, platform }) => {
+  const doc = await loadDocumentBySlugFromDb(params.slug, platform?.env);
   if (!doc) {
     error(404, 'Document not found');
   }
