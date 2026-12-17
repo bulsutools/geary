@@ -57,6 +57,20 @@
       "when": 1797435918423,
       "tag": "0007_huge_excalibur",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797470924216,
+      "tag": "0008_aromatic_brood",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797473456716,
+      "tag": "0009_clammy_dazzler",
+      "breakpoints": true
     }
   ]
 }

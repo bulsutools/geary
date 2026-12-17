@@ -44,6 +44,7 @@ export const mapGates = sqliteTable('map_gates', {
   name: text('name').notNull(),
   x: real('x').notNull(),
   y: real('y').notNull(),
+  kind: text('kind').notNull().default('gate'),
   sortOrder: integer('sort_order').notNull(),
 });
 
@@ -145,4 +146,16 @@ export const adminAuditLogs = sqliteTable('admin_audit_logs', {
   entityId: text('entity_id').notNull(),
   summary: text('summary').notNull(),
   createdAt: text('created_at').notNull(),
+});
+
+export const contributions = sqliteTable('contributions', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  message: text('message').notNull(),
+  sourceUrl: text('source_url'),
+  name: text('name'),
+  email: text('email'),
+  status: text('status').notNull().default('new'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
 });

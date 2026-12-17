@@ -14,7 +14,7 @@
   } from '#lib/map-editor';
   import { createMapViewport } from '#lib/components/campus-map/viewport.svelte';
 
-  type ToolMode = 'select' | 'rect' | 'polygon' | 'path' | 'gate';
+  type ToolMode = 'select' | 'rect' | 'polygon' | 'path' | 'gate' | 'building-entrance';
   type Selection =
     | { type: 'building'; id: string }
     | { type: 'park'; index: number }
@@ -23,7 +23,7 @@
     | null;
 
   interface PendingShape {
-    kind: 'closed' | 'gate';
+    kind: 'closed' | 'gate' | 'building-entrance';
     svgPath?: string;
     x: number;
     y: number;
@@ -112,6 +112,8 @@
   let deletedBuildingIds = $state<string[]>([]);
   let deletedParkIds = $state<number[]>([]);
   let deletedGateIds = $state<number[]>([]);
+  let newEntrances = $state<Array<{ id: number; name: string; x: number; y: number; kind: 'building-entrance' }>>([]);
+  let nextEntranceId = -1;
   let buildingEdits = $state<
     Record<
       string,
@@ -138,6 +140,8 @@
     deletedBuildingIds = [];
     deletedParkIds = [];
     deletedGateIds = [];
+    newEntrances = [];
+    nextEntranceId = -1;
     buildingEdits = {};
     parkEdits = {};
     gateEdits = {};
@@ -190,7 +194,7 @@
   );
 
   const visibleGates = $derived(
-    data.gates
+    [...data.gates, ...newEntrances]
       .filter((g) => !g.id || !deletedGateIds.includes(g.id))
       .map((g) => {
         const e = g.id ? gateEdits[g.id] : undefined;
@@ -353,6 +357,7 @@
       deletedBuildingIds.length > 0 ||
       deletedParkIds.length > 0 ||
       deletedGateIds.length > 0 ||
+      newEntrances.length > 0 ||
       Object.keys(buildingEdits).length > 0 ||
       Object.keys(parkEdits).length > 0 ||
       Object.keys(gateEdits).length > 0,
@@ -395,8 +400,12 @@
         .filter(([id]) => !deletedParkIds.includes(Number(id)))
         .map(([id, p]) => ({ id: Number(id), ...p })),
       deletedParkIds,
+      createdGates: newEntrances.map((entrance) => {
+        const edit = mergedGates[entrance.id];
+        return { name: edit?.name ?? entrance.name, x: edit?.x ?? entrance.x, y: edit?.y ?? entrance.y, kind: entrance.kind };
+      }),
       updatedGates: Object.entries(mergedGates)
-        .filter(([id]) => !deletedGateIds.includes(Number(id)))
+        .filter(([id]) => Number(id) > 0 && !deletedGateIds.includes(Number(id)))
         .map(([id, g]) => ({ id: Number(id), ...g })),
       deletedGateIds,
       ...(isPathsDirty ? { paths: stagedPaths } : {}),
@@ -415,6 +424,8 @@
     deletedBuildingIds = [];
     deletedParkIds = [];
     deletedGateIds = [];
+    newEntrances = [];
+    nextEntranceId = -1;
     buildingEdits = {};
     parkEdits = {};
     gateEdits = {};
@@ -628,9 +639,10 @@
       polyPoints = [...polyPoints, pt];
       return;
     }
-    if (tool === 'gate') {
+    if (tool === 'gate' || tool === 'building-entrance') {
+      commitActiveEditsToMap();
       selection = null;
-      pendingShape = { kind: 'gate', x: pt.x, y: pt.y };
+      pendingShape = { kind: tool, x: pt.x, y: pt.y };
       newName = '';
       tool = 'select';
       return;
@@ -665,7 +677,7 @@
       return;
     }
 
-    if (dragKind === 'pending-gate' && pt && pendingShape?.kind === 'gate') {
+    if (dragKind === 'pending-gate' && pt && pendingShape && pendingShape.kind !== 'closed') {
       pendingShape = { ...pendingShape, x: pt.x, y: pt.y };
       return;
     }
@@ -841,6 +853,7 @@
         { id: 'polygon', label: 'Draw Polygon' },
         { id: 'path', label: 'Draw Walkway' },
         { id: 'gate', label: 'Add Gate' },
+        { id: 'building-entrance', label: 'Add Building Entrance' },
       ] as item (item.id)}
         <button
           type="button"
@@ -886,7 +899,8 @@
         <button
           type="button"
           onclick={saveStagedChanges}
-          class="cursor-pointer rounded-lg bg-brand-crimson-solid px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+          disabled={pendingShape?.kind === 'building-entrance'}
+          class="cursor-pointer rounded-lg bg-brand-crimson-solid px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Save
         </button>
@@ -904,13 +918,31 @@
     </p>
   {/if}
 
-  <div class="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[440px_minmax(0,1fr)] xl:grid-cols-[470px_minmax(0,1fr)]">
-    <aside class="space-y-4 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+  <div class="relative min-h-[600px] flex-1 overflow-hidden rounded-xl border border-border-subtle bg-surface-subtle lg:min-h-0">
+    <div class="pointer-events-none absolute inset-x-3 top-3 bottom-3 z-20 flex flex-col gap-2.5 sm:right-auto sm:w-[360px] lg:w-[400px]">
+      <div class="pointer-events-auto shrink-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md">
+        <div class="relative flex items-center">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+          <input type="search" bind:value={directoryQuery} disabled={Boolean(pendingShape)} aria-label="Filter buildings" placeholder="Search buildings..." class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson/30 disabled:cursor-not-allowed disabled:opacity-60" />
+        </div>
+        {#if selection && directoryQuery.trim()}
+          <div aria-label="Matching buildings" class="max-h-40 overflow-y-auto border-t border-border-subtle p-1">
+            {#each filteredBuildings as b (b.id)}
+              <button type="button" onclick={() => { selectBuilding(b.id); directoryQuery = ''; }} class="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary">
+                <span class="truncate">{b.name}</span><span class="shrink-0 text-xs text-ink-muted">{b.locations.length}</span>
+              </button>
+            {:else}
+              <p class="px-3 py-2 text-sm text-ink-secondary">No matching buildings.</p>
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <aside aria-label="Map editor details" class="pointer-events-auto min-h-0 max-h-[42vh] space-y-4 overflow-y-auto rounded-2xl shadow-md [scrollbar-width:thin] lg:max-h-full">
       {#if pendingShape}
         <section class="rounded-xl border border-brand-crimson/40 bg-surface-card p-4 sm:p-5">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-brand-crimson">
-              {pendingShape.kind === 'gate' ? 'New Gate' : 'New Map Shape'}
+              {pendingShape.kind === 'gate' ? 'New Gate' : pendingShape.kind === 'building-entrance' ? 'New Building Entrance' : 'New Map Shape'}
             </h2>
             <button
               type="button"
@@ -921,11 +953,29 @@
             </button>
           </div>
 
-          {#if pendingShape.kind === 'gate'}
-            <form method="POST" action="?/saveGate" class="mt-3 grid grid-cols-2 gap-3">
+          {#if pendingShape.kind !== 'closed'}
+            <form method="POST" action="?/saveGate" class="mt-3 grid grid-cols-2 gap-3" onsubmit={(event) => {
+              if (pendingShape?.kind !== 'building-entrance') return;
+              event.preventDefault();
+              const fields = new FormData(event.currentTarget);
+              const name = String(fields.get('name') ?? '').trim();
+              const x = Number(fields.get('x'));
+              const y = Number(fields.get('y'));
+              if (!name || !Number.isFinite(x) || !Number.isFinite(y)) return;
+              const index = visibleGates.length;
+              newEntrances = [...newEntrances, { id: nextEntranceId--, name, x, y, kind: 'building-entrance' }];
+              pendingShape = null;
+              selection = { type: 'gate', index };
+              stagedName = name;
+              stagedX = x;
+              stagedY = y;
+              stagedPath = '';
+              clearHistory();
+            }}>
+              <input type="hidden" name="kind" value={pendingShape.kind} />
               <label class="col-span-2 block text-sm">
-                <span class="font-medium text-ink-primary">Gate Name</span>
-                <input name="name" bind:value={newName} required placeholder="e.g. Gate 5" class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
+                <span class="font-medium text-ink-primary">{pendingShape.kind === 'gate' ? 'Gate Name' : 'Entrance Name'}</span>
+                <input name="name" bind:value={newName} required placeholder={pendingShape.kind === 'gate' ? 'e.g. Gate 5' : 'e.g. Main Entrance'} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
               </label>
               <label class="block text-sm">
                 <span class="font-medium text-ink-primary">X</span>
@@ -936,7 +986,7 @@
                 <input name="y" type="number" step="0.1" value={pendingShape.y} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
               </label>
               <button type="submit" class="col-span-2 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white">
-                Create gate
+                Create {pendingShape.kind === 'gate' ? 'gate' : 'building entrance'}
               </button>
             </form>
           {:else}
@@ -1203,11 +1253,12 @@
       {:else if selection?.type === 'gate' && selectedGate}
         <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Gate</h2>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">{selectedGate.kind === 'building-entrance' ? 'Building Entrance' : 'Gate'}</h2>
             <button type="button" onclick={() => { commitActiveEditsToMap(); selection = null; }} class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline">Deselect</button>
           </div>
-          <form id="save-gate-form" method="POST" action="?/saveGate" class="mt-3 grid grid-cols-2 gap-3">
+          <form id="save-gate-form" method="POST" action="?/saveGate" onsubmit={(event) => event.preventDefault()} class="mt-3 grid grid-cols-2 gap-3">
             <input type="hidden" name="id" value={selectedGate.id ?? ''} />
+            <input type="hidden" name="kind" value={selectedGate.kind ?? 'gate'} />
             <label class="col-span-2 block text-sm">
               <span class="font-medium text-ink-primary">Name</span>
               <input name="name" bind:value={stagedName} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
@@ -1226,12 +1277,19 @@
               <button
                 type="button"
                 onclick={() => {
-                  deletedGateIds = [...deletedGateIds, selectedGate.id!];
+                  const id = selectedGate.id!;
+                  if (id < 0) {
+                    newEntrances = newEntrances.filter((entrance) => entrance.id !== id);
+                    const { [id]: _removed, ...remaining } = gateEdits;
+                    gateEdits = remaining;
+                  } else {
+                    deletedGateIds = [...deletedGateIds, id];
+                  }
                   selection = null;
                 }}
                 class="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
               >
-                Delete gate
+                Delete {selectedGate.kind === 'building-entrance' ? 'building entrance' : 'gate'}
               </button>
             {/if}
           </div>
@@ -1278,15 +1336,6 @@
       {:else}
         <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5 space-y-4">
           <div>
-            <input
-              type="search"
-              bind:value={directoryQuery}
-              placeholder="Filter buildings..."
-              class="h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm"
-            />
-          </div>
-
-          <div>
             <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Buildings ({filteredBuildings.length})
             </p>
@@ -1294,7 +1343,7 @@
               {#each filteredBuildings as b (b.id)}
                 <button
                   type="button"
-                  onclick={() => selectBuilding(b.id)}
+                  onclick={() => { selectBuilding(b.id); directoryQuery = ''; }}
                   class="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
                 >
                   <span class="truncate">{b.name}</span>
@@ -1306,7 +1355,7 @@
 
           <div>
             <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Parks ({visibleParks.length}) · Gates ({visibleGates.length}) · Walkways ({stagedPaths.length})
+              Parks ({visibleParks.length}) · Gates ({visibleGates.filter((g) => g.kind !== 'building-entrance').length}) · Entrances ({visibleGates.filter((g) => g.kind === 'building-entrance').length}) · Walkways ({stagedPaths.length})
             </p>
             <div class="flex flex-wrap gap-1.5">
               {#each visibleParks as p, i (p.id ?? p.name)}
@@ -1323,10 +1372,11 @@
           </div>
         </section>
       {/if}
-    </aside>
+      </aside>
+    </div>
 
-    <section class="relative flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-subtle lg:h-full lg:min-h-0">
-      <div class="pointer-events-none absolute top-3 right-3 z-20 flex items-center gap-1.5">
+    <section class="absolute inset-0 flex min-h-0 flex-col overflow-hidden" aria-label="Campus map canvas">
+      <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex items-center gap-1.5">
         <button type="button" onclick={viewport.zoomIn} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">+</button>
         <button type="button" onclick={viewport.zoomOut} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">−</button>
         <button type="button" onclick={viewport.resetView} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">Reset</button>
@@ -1506,7 +1556,7 @@
           <g
             role="button"
             tabindex="-1"
-            aria-label={`Select gate ${gate.name}`}
+            aria-label={`Select ${gate.kind === 'building-entrance' ? 'building entrance' : 'gate'} ${gate.name}`}
             class={tool === 'select' ? `group ${active ? 'cursor-move' : 'cursor-pointer'}` : ''}
             onpointerdown={(e) => {
               if (tool === 'select' && active) {
@@ -1528,8 +1578,8 @@
             <circle
               cx={gx}
               cy={gy}
-              r={active ? 8 : 6}
-              fill={active ? 'var(--color-brand-crimson)' : 'var(--color-brand-gold)'}
+              r={gate.kind === 'building-entrance' ? (active ? 6 : 4) : (active ? 8 : 6)}
+              fill={active ? 'var(--color-brand-crimson)' : gate.kind === 'building-entrance' ? '#2563eb' : 'var(--color-brand-gold)'}
               stroke="#fff"
               stroke-width="2"
               class={tool === 'select' ? 'transition-colors group-hover:fill-brand-crimson' : ''}
@@ -1689,13 +1739,13 @@
               />
             {/each}
           {/if}
-        {:else if pendingShape?.kind === 'gate'}
+        {:else if pendingShape && pendingShape.kind !== 'closed'}
           <circle
             role="presentation"
             cx={pendingShape.x}
             cy={pendingShape.y}
-            r="8"
-            fill="var(--color-brand-crimson)"
+            r={pendingShape.kind === 'building-entrance' ? 6 : 8}
+            fill={pendingShape.kind === 'building-entrance' ? '#2563eb' : 'var(--color-brand-crimson)'}
             stroke="#fff"
             stroke-width="2"
             class="cursor-move"
@@ -1713,7 +1763,7 @@
             fill="var(--color-brand-crimson)"
             class="pointer-events-none select-none"
           >
-            {newName || 'New Gate'}
+            {newName || (pendingShape.kind === 'building-entrance' ? 'New Building Entrance' : 'New Gate')}
           </text>
         {/if}
 

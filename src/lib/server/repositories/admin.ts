@@ -656,6 +656,7 @@ export async function deleteMapPark(id: number, actorLogin: string, runtimeEnv?:
 
 const mapGateSchema = z.object({
   id: z.number().int().positive().optional(),
+  kind: z.enum(['gate', 'building-entrance']).optional(),
   name: z.string().trim().min(1),
   x: z.number().finite(),
   y: z.number().finite(),
@@ -674,14 +675,14 @@ export async function upsertMapGate(
     if (!existing) throw new Error('Gate not found.');
     await db
       .update(mapGates)
-      .set({ name: data.name, x: data.x, y: data.y })
+      .set({ name: data.name, x: data.x, y: data.y, ...(data.kind ? { kind: data.kind } : {}) })
       .where(eq(mapGates.id, data.id));
     await recordAudit(db, {
       actorLogin,
       action: 'update',
       entityType: 'map_gate',
       entityId: String(data.id),
-      summary: `Updated gate "${data.name}"`,
+      summary: `Updated ${((data.kind ?? existing.kind) === 'building-entrance') ? 'building entrance' : 'gate'} "${data.name}"`,
     });
     await invalidatePublicCaches(runtimeEnv);
     return data.id;
@@ -693,7 +694,7 @@ export async function upsertMapGate(
   const sortOrder = (maxRow?.maxSort ?? -1) + 1;
   const [inserted] = await db
     .insert(mapGates)
-    .values({ name: data.name, x: data.x, y: data.y, sortOrder })
+    .values({ name: data.name, x: data.x, y: data.y, kind: data.kind ?? 'gate', sortOrder })
     .returning({ id: mapGates.id });
 
   const newId = inserted?.id ?? 0;
@@ -702,7 +703,7 @@ export async function upsertMapGate(
     action: 'create',
     entityType: 'map_gate',
     entityId: String(newId),
-    summary: `Created gate "${data.name}"`,
+    summary: `Created ${data.kind === 'building-entrance' ? 'building entrance' : 'gate'} "${data.name}"`,
   });
   await invalidatePublicCaches(runtimeEnv);
   return newId;
@@ -718,7 +719,7 @@ export async function deleteMapGate(id: number, actorLogin: string, runtimeEnv?:
     action: 'delete',
     entityType: 'map_gate',
     entityId: String(id),
-    summary: `Deleted gate "${existing.name}"`,
+    summary: `Deleted ${existing.kind === 'building-entrance' ? 'building entrance' : 'gate'} "${existing.name}"`,
   });
   await invalidatePublicCaches(runtimeEnv);
 }

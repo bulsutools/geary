@@ -37,6 +37,12 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 
 ## 3. Test suites and test case specifications (`TC-*`)
 
+#### Contribution form and review
+
+- Verify anonymous and identified submissions, server validation, Turnstile success and failure, and retained input after a failed attempt.
+- Verify administrators and editors can review and change statuses, only administrators can delete, counts update, and private data is neither publicly cached nor included in audit summaries.
+- Test the form and dashboard for keyboard, mobile, and accessible error handling. Use Cloudflare test keys or a mocked verification response; never bypass verification in production.
+
 #### Article verifier identity and visibility
 
 - Verify an authenticated account can enable or remove the public `Verified by` chip and preview it before saving.

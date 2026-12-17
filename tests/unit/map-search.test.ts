@@ -157,6 +157,9 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
   });
 
   test('getLocationType infers expected location type labels', () => {
+    expect(getLocationType({ id: 'tindahan-ni-ka-ekek', name: 'Tindahan ni Ka Ekek', category: 'food-housing', keywords: ['Sari-sari Store'] })).toBe('Sari-sari Store');
+    expect(getLocationType({ id: 'cnet-centronet', name: 'Cnet Centronet', category: 'student-services', keywords: ['Printing Services'] })).toBe('Printing Services');
+    expect(getLocationType({ id: 'office-depot', name: 'Office Depot', category: 'student-services', keywords: ['Printing Services'] })).toBe('Printing Services');
     expect(
       getLocationType({
         id: 'pimentel-a1',

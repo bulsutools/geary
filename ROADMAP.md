@@ -4,6 +4,10 @@ Planned and shipped work for Geary. Unshipped items are ideas whose scope, order
 
 ## Remaining
 
+### Interactive article components
+
+Explore embedding approved interactive components, such as checklists or calculators, within Markdown articles. Define an authoring format that works with the Milkdown editor, renders accessible components in Geary’s style, and preserves article security. Consider how existing stored article HTML would be updated to support the format.
+
 ### Official verification
 
 Explore a way for people from BulSU, reputable figures, or student councils to verify information in articles, academic calendar events, and campus map locations. Show verification in a way that helps readers understand who verified information and what was reviewed. Decide the verification process and how it stays current during planning.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createClient } from '@libsql/client';
 
 const SESSION_COOKIE = 'geary_admin_session';
 const OAUTH_STATE_COOKIE = 'geary_oauth_state';
@@ -34,6 +35,162 @@ async function signSessionCookie(
 }
 
 test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
+  test('contributions stay private and can be reviewed and deleted', async ({ page, request, baseURL }) => {
+    const url = process.env.TURSO_DATABASE_URL ?? 'file:local.db';
+    if (!url.startsWith('file:')) throw new Error('Contribution E2E tests require an isolated local database.');
+    const db = createClient({ url });
+    const id = crypto.randomUUID();
+    const message = `Private contribution ${id} ${'Long contribution text. '.repeat(120)} <script>alert(1)</script>`;
+    const now = new Date().toISOString();
+    try {
+      await db.execute({ sql: 'INSERT INTO contributions (id, type, message, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', args: [id, 'correction', message, 'new', now, now] });
+      const anonymous = await request.get('/admin/contributions', { maxRedirects: 0 });
+      expect(anonymous.status()).toBe(303);
+      const anonymousDetail = await request.get(`/admin/contributions/${id}`, { maxRedirects: 0 });
+      expect(anonymousDetail.status()).toBe(303);
+      const form = await request.get('/contribute');
+      expect(form.headers()['cache-control']).toContain('no-store');
+      expect(await form.text()).not.toContain(message);
+      const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+      await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+      await page.goto('/admin/contributions');
+      const card = page.locator(`a[href="/admin/contributions/${id}"]`);
+      await expect(card).toBeVisible();
+      await expect(card).toContainText(`Private contribution ${id}`);
+      await card.click();
+      await expect(page).toHaveURL(new RegExp(`/admin/contributions/${id}$`));
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      await expect(page.locator('article script')).toHaveCount(0);
+      await page.getByLabel('Review status').selectOption('resolved');
+      await page.getByRole('button', { name: 'Save status' }).click();
+      await expect(page.getByRole('status')).toHaveText('Status updated.');
+      await page.reload();
+      await expect(page.getByLabel('Review status')).toHaveValue('resolved');
+      page.once('dialog', (dialog) => dialog.dismiss());
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      page.once('dialog', (dialog) => dialog.accept());
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(page).toHaveURL(/\/admin\/contributions\?deleted=1$/);
+      await expect(page.getByRole('status')).toHaveText('Contribution deleted.');
+      await expect(card).toHaveCount(0);
+    } finally {
+      await db.execute({ sql: 'DELETE FROM contributions WHERE id = ?', args: [id] });
+      db.close();
+    }
+  });
+
+  test('admin navigation adapts to desktop and mobile layouts', async ({ page, baseURL }) => {
+    const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+    await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/admin');
+    const sidebar = page.getByRole('navigation', { name: 'Admin navigation', exact: true });
+    await expect(sidebar).toBeVisible();
+    await expect(page.locator('header')).toBeHidden();
+    const account = page.getByRole('button', { name: 'Account menu' });
+    const theme = page.getByRole('button', { name: 'Choose color theme' });
+    await expect(account).toBeVisible();
+    await expect(theme).toBeVisible();
+    const accountBounds = await account.boundingBox();
+    const themeBounds = await theme.boundingBox();
+    expect(Math.abs(accountBounds!.y - themeBounds!.y)).toBeLessThan(5);
+    expect(accountBounds!.y).toBeGreaterThan(800);
+    await account.click();
+    await expect(page.getByRole('link', { name: 'Account Settings' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sidebar.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    await sidebar.getByRole('link', { name: 'Campus Map' }).click();
+    await expect(page.getByRole('heading', { name: 'Campus Map Editor' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Campus Map' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+    const canvas = page.getByRole('region', { name: 'Campus map canvas' });
+    const search = page.getByRole('searchbox', { name: 'Filter buildings' });
+    const canvasBounds = await canvas.boundingBox();
+    const searchBounds = await search.boundingBox();
+    expect(searchBounds!.x).toBeGreaterThan(canvasBounds!.x);
+    expect(searchBounds!.x).toBeLessThan(canvasBounds!.x + canvasBounds!.width);
+    await search.fill('Pimentel');
+    await page.getByRole('complementary', { name: 'Map editor details' }).getByRole('button', { name: /Pimentel Hall/ }).click();
+    await expect(page.getByRole('complementary', { name: 'Map editor details' }).getByRole('button', { name: 'Deselect' })).toBeVisible();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(sidebar).toBeHidden();
+    await expect(search).toBeVisible();
+    const mobileCanvasBounds = await canvas.boundingBox();
+    const mobileSearchBounds = await search.boundingBox();
+    expect(mobileSearchBounds!.x).toBeGreaterThan(mobileCanvasBounds!.x);
+    expect(mobileSearchBounds!.x + mobileSearchBounds!.width).toBeLessThanOrEqual(mobileCanvasBounds!.x + mobileCanvasBounds!.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const mobileNav = page.getByRole('navigation', { name: 'Admin mobile navigation' });
+    await expect(mobileNav).toBeVisible();
+    await mobileNav.getByRole('link', { name: 'Articles' }).click();
+    await expect(page).toHaveURL(/\/admin\/articles\/?$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('an admin can create and move a building entrance', async ({ page, request, baseURL }) => {
+    const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+    await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+    const name = `Test entrance ${Date.now()}`;
+    let entranceId: number | undefined;
+    const findEntrance = async () => {
+      const response = await request.get('/api/v1/map');
+      const map = await response.json();
+      return (map.gates as Array<{ id: number; name: string; kind?: string; x: number }>).find((gate) => gate.name === name);
+    };
+    try {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto('/admin/map');
+      const canvas = page.getByRole('application', { name: 'Interactive campus map editor' });
+      const placeEntrance = async (entranceName = name) => {
+        await page.getByRole('button', { name: 'Add Building Entrance' }).click();
+        const canvasBounds = await canvas.boundingBox();
+        await canvas.click({ position: { x: canvasBounds!.width - 80, y: 100 } });
+        await page.getByLabel('Entrance Name').fill(entranceName);
+        await page.getByRole('button', { name: 'Create building entrance' }).click();
+      };
+      await placeEntrance();
+      expect(await findEntrance()).toBeUndefined();
+      await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Discard', exact: true }).click();
+      await expect(page.getByRole('button', { name: `Select building entrance ${name}` })).toHaveCount(0);
+      expect(await findEntrance()).toBeUndefined();
+
+      await placeEntrance();
+      expect(await findEntrance()).toBeUndefined();
+      const x = page.locator('#save-gate-form input[name="x"]');
+      await x.fill('123');
+      await x.press('Enter');
+      expect(await findEntrance()).toBeUndefined();
+      await placeEntrance(`${name} second`);
+      await page.getByRole('button', { name: 'Delete building entrance' }).click();
+      await expect(page.getByRole('button', { name: `Select building entrance ${name} second` })).toHaveCount(0);
+      await page.getByRole('button', { name, exact: true }).click();
+      await expect(page.locator('#save-gate-form input[name="x"]')).toHaveValue('123');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect.poll(async () => (await findEntrance())?.kind).toBe('building-entrance');
+      entranceId = (await findEntrance())!.id;
+      expect((await findEntrance())?.x).toBe(123);
+      await page.reload();
+      const marker = page.getByRole('button', { name: `Select building entrance ${name}` });
+      await expect(marker.locator('circle')).toHaveAttribute('r', '4');
+      await page.getByRole('button', { name, exact: true }).click();
+      await page.locator('#save-gate-form input[name="x"]').fill('456');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect.poll(async () => (await findEntrance())?.x).toBe(456);
+      expect((await findEntrance())?.kind).toBe('building-entrance');
+      await page.goto('/map');
+      await expect(page.locator('svg text').filter({ hasText: name })).toBeVisible();
+      await expect(page.locator('svg text').filter({ hasText: name }).locator('..').locator('circle')).toHaveAttribute('r', '4');
+    } finally {
+      if (entranceId) await request.post('/admin/map?/deleteGate', {
+        headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` },
+        form: { id: String(entranceId) },
+      });
+    }
+  });
+
   test('an admin can preview, publish, and remove article verification', async ({ page, request, baseURL }) => {
     const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
     await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);

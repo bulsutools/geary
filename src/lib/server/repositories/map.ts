@@ -110,6 +110,7 @@ export async function loadMapDataset(runtimeEnv?: DbEnv): Promise<MapApiResponse
     name: row.name,
     x: row.x,
     y: row.y,
+    ...(row.kind === 'building-entrance' ? { kind: 'building-entrance' as const } : {}),
   }));
 
   const buildings: CampusBuilding[] = buildingRows.map((row) =>

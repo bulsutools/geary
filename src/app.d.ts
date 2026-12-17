@@ -18,6 +18,8 @@ declare global {
         AI?: {
           run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
         };
+        PUBLIC_TURNSTILE_SITE_KEY?: string;
+        TURNSTILE_SECRET_KEY?: string;
         TURSO_DATABASE_URL?: string;
         TURSO_AUTH_TOKEN?: string;
         GITHUB_CLIENT_ID?: string;
