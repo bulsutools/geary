@@ -3,6 +3,7 @@ import { requestOrigin } from '#lib/seo-runtime';
 import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
 import { buildDynamicCategories } from '../../data/categories';
 import { loadAllArticles } from '#lib/server/repositories/articles';
+import { loadAllDocuments } from '../../content/documents';
 
 function escapeXml(value: string): string {
   return value
@@ -17,7 +18,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
   const origin = requestOrigin(url);
   const articles = await loadAllArticles(platform?.env);
 
-  const staticPaths = ['/', '/articles', '/calendar', '/map', '/about', '/contribute', '/terms', '/privacy'];
+  const staticPaths = ['/', '/articles', '/documents', '/calendar', '/map', '/about', '/contribute', '/terms', '/privacy'];
   const entries: Array<{ loc: string; lastmod?: string }> = [];
 
   for (const path of staticPaths) {
@@ -26,6 +27,13 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 
   for (const category of buildDynamicCategories(articles)) {
     entries.push({ loc: new URL(`/categories/${category.slug}`, origin).href });
+  }
+
+  for (const doc of loadAllDocuments()) {
+    entries.push({
+      loc: new URL(`/documents/${doc.slug}`, origin).href,
+      lastmod: new Date(doc.updatedDate).toISOString(),
+    });
   }
 
   for (const article of articles) {

@@ -52,7 +52,9 @@
 />
 
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-  <h1 class="sr-only">Articles</h1>
+  <h1 class="mb-6 font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
+    Articles
+  </h1>
 
   <div class="mb-5 lg:hidden">
     <Select.Root type="single" bind:value={activeCategory}>

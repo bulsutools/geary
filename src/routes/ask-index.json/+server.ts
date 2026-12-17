@@ -11,6 +11,8 @@ import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
 import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
+import { loadAllDocuments } from '../../content/documents';
+import { getDocumentCategoryMeta } from '#lib/documents';
 import { getCachedAskIndex, setCachedAskIndex } from '#lib/server/cache-purge';
 import type { DbEnv } from '#lib/server/db';
 import { booths } from '../../data/foundation-booths';
@@ -88,7 +90,26 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
     const text = `${booth.name} is an ALABFest: BulSUan’s Grand Bazaar booth at ${booth.area}. ${booth.description ? `Products or services: ${booth.description}. ` : ""}Category: ${booth.category}. The designated booth venue schedule is December 1–4, 2026.${booth.url ? ` Booth page: ${booth.url}` : ""}`;
     return { slug: `alabfest-booth-${index}`, title: booth.name, excerpt: text, category: 'geary', categoryLabel: 'ALABFest Booths', headings: ['ALABFest', 'Foundation Week', 'booths', booth.area, booth.category], updatedDate: '', url: `/booths?${new URLSearchParams({ q: booth.name })}`, chunks: buildAskChunks(text) };
   });
-  const combined = [...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
+  const documents: AskIndexItem[] = loadAllDocuments().map((doc) => {
+    const reqText = (doc.requirements ?? [])
+      .map((g) => `${g.group ? `${g.group}: ` : ''}${g.items.map((i) => i.label).join(', ')}`)
+      .join(' ');
+    const stepsText = (doc.steps ?? []).map((s, idx) => `${idx + 1}. ${s.title}: ${s.instructions}`).join(' ');
+    const faqsText = (doc.faqs ?? []).map((f) => `${f.question} ${f.answer}`).join(' ');
+    const text = `${doc.name}. ${doc.shortDescription} ${doc.summary?.fee ? `Fee: ${doc.summary.fee}. ` : ''}${doc.summary?.processingTime ? `Processing time: ${doc.summary.processingTime}. ` : ''}${reqText} ${stepsText} ${faqsText}`.trim();
+    return {
+      slug: `doc-${doc.slug}`,
+      title: doc.name,
+      excerpt: doc.shortDescription,
+      category: 'documents',
+      categoryLabel: `Document · ${getDocumentCategoryMeta(doc.category).title}`,
+      headings: [...doc.aliases, ...(doc.issuingOffice ? [doc.issuingOffice.name] : [])],
+      updatedDate: doc.updatedDate,
+      url: `/documents/${doc.slug}`,
+      chunks: buildAskChunks(text),
+    };
+  });
+  const combined = [...documents, ...articles, ...staticPages, ...calendar, ...map, ...(BOOTH_DIRECTORY_ENABLED ? boothSources : [])];
   setCachedAskIndex(combined);
   return combined;
 }

@@ -83,11 +83,6 @@ const DEFAULT_CATEGORY_META: Record<string, { icon: CategoryIcon; description: s
     description:
       'Grades, INC completion, GWA & Latin honors, retention/probation rules, and thesis/OJT articles.',
   },
-  documents: {
-    icon: 'document',
-    description:
-      'Requesting TOR, COG, Good Moral certificates, ID replacement, clearances, and certifications.',
-  },
   scholarships: {
     icon: 'scholarship',
     description:
@@ -132,11 +127,6 @@ const DEFAULT_CATEGORY_META: Record<string, { icon: CategoryIcon; description: s
     icon: 'graduation',
     description:
       'Graduation requirements, clearances, and Latin honors.',
-  },
-  certifications: {
-    icon: 'certifications',
-    description:
-      'Good moral, grade, CAV, RLE, and registrar certifications.',
   },
 };
 

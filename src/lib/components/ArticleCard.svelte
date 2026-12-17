@@ -5,6 +5,7 @@
     slug: string;
     title: string;
     preview: string;
+    categoryLabel?: string;
     updatedDate?: string;
   }
 
@@ -19,9 +20,16 @@
   href={`/articles/${article.slug}`}
   class="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-card p-5 transition-colors duration-150 hover:border-brand-crimson"
 >
-  <h3 class="font-heading text-base font-semibold leading-snug text-ink-primary group-hover:text-brand-crimson transition-colors duration-150">
-    {article.title}
-  </h3>
+  <div class="flex items-start justify-between gap-2">
+    <h3 class="font-heading text-base font-semibold leading-snug text-ink-primary group-hover:text-brand-crimson transition-colors duration-150">
+      {article.title}
+    </h3>
+    {#if article.categoryLabel}
+      <span class="shrink-0 text-xs font-medium text-ink-muted">
+        {article.categoryLabel}
+      </span>
+    {/if}
+  </div>
 
   <div class="mt-1.5 flex items-end justify-between gap-3">
     <p class="line-clamp-2 flex-1 text-sm leading-relaxed text-ink-secondary">

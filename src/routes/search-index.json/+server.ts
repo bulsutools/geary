@@ -1,11 +1,13 @@
 import type { RequestHandler } from './$types';
 import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
+import { getDocumentCategoryMeta } from '#lib/documents';
 import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
 import { getLocationTypeLabel, type UnifiedSearchItem } from '#lib/search';
 import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
 import { loadSearchIndex } from '#lib/server/repositories/articles';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
+import { loadAllDocuments } from '../../content/documents';
 
 export const GET: RequestHandler = async ({ platform }) => {
   const [articleItems, calendarDataset, mapDataset] = await Promise.all([
@@ -13,6 +15,20 @@ export const GET: RequestHandler = async ({ platform }) => {
     loadCalendarDataset(platform?.env),
     loadMapDataset(platform?.env),
   ]);
+
+  const documents: UnifiedSearchItem[] = loadAllDocuments().map((doc) => ({
+    slug: doc.slug,
+    kind: 'document',
+    typeLabel: 'Document',
+    title: doc.name,
+    preview: doc.shortDescription,
+    href: `/documents/${doc.slug}`,
+    categoryLabel: getDocumentCategoryMeta(doc.category).title,
+    headings: [
+      ...doc.aliases,
+      ...(doc.issuingOffice ? [doc.issuingOffice.name] : []),
+    ],
+  }));
 
   const articles: UnifiedSearchItem[] = articleItems.map((item) => ({
     slug: item.slug,
@@ -99,7 +115,7 @@ export const GET: RequestHandler = async ({ platform }) => {
     headings: ['park', 'grounds', 'campus area'],
   }));
 
-  const items: UnifiedSearchItem[] = [...articles, ...events, ...locations, ...parks];
+  const items: UnifiedSearchItem[] = [...documents, ...articles, ...events, ...locations, ...parks];
 
   return new Response(JSON.stringify(items), {
     headers: {

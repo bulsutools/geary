@@ -1,0 +1,117 @@
+{
+  "slug": "student-id-replacement",
+  "legacyArticleSlug": "how-to-replace-a-lost-student-id",
+  "name": "Student ID Replacement",
+  "shortDescription": "Duplicate student identification card issued after an original BulSU ID is lost.",
+  "category": "ids-credentials",
+  "aliases": [
+    "lost ID",
+    "lost student ID",
+    "duplicate ID",
+    "ID replacement"
+  ],
+  "updatedDate": "2026-11-27",
+  "summary": {
+    "fee": "PHP 150",
+    "processingTime": "~2 working days",
+    "issuingOffice": "Office of the University Registrar (logged with OSAS)"
+  },
+  "requirements": [
+    {
+      "group": "Base requirements",
+      "items": [
+        {
+          "label": "Active enrollment for the current term"
+        },
+        {
+          "label": "Valid ID",
+          "quantity": "1 original"
+        },
+        {
+          "label": "Notarized Affidavit of Loss",
+          "quantity": "1 original"
+        },
+        {
+          "label": "Official Receipt for PHP 150"
+        }
+      ]
+    },
+    {
+      "group": "If filing or claiming through a representative",
+      "items": [
+        {
+          "label": "Signed authorization letter or Special Power of Attorney"
+        },
+        {
+          "label": "Photocopy of your ID",
+          "quantity": "1 photocopy"
+        },
+        {
+          "label": "Photocopy of your representative's ID",
+          "quantity": "1 photocopy"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Report your missing ID",
+      "instructions": "Report your missing ID to OSAS and the Office of the University Registrar so the loss is logged.",
+      "office": "OSAS & Office of the University Registrar"
+    },
+    {
+      "title": "Prepare a notarized Affidavit of Loss",
+      "instructions": "Have a notary public prepare and notarize an Affidavit of Loss stating how and when the ID went missing."
+    },
+    {
+      "title": "Verify enrollment and get payment slip",
+      "instructions": "Present your valid ID at the Registrar's window to verify your enrollment and get a payment slip.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Pay duplicate ID fee",
+      "instructions": "Pay PHP 150 at the Cashier's Office and keep the Official Receipt.",
+      "office": "Cashier's Office",
+      "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
+    },
+    {
+      "title": "Submit Affidavit of Loss and Official Receipt",
+      "instructions": "Submit your Affidavit of Loss, Official Receipt, and valid ID at the Registrar's window to receive your claim stub.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Claim your duplicate ID",
+      "instructions": "Return on the scheduled release date with your claim stub and valid ID to pick up your duplicate ID.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    }
+  ],
+  "issuingOffice": {
+    "id": "registrar",
+    "name": "Office of the University Registrar",
+    "campus": "Main Campus (with loss report at OSAS)",
+    "mapHref": "/map?building=flores-hall&location=registrar"
+  },
+  "faqs": [
+    {
+      "question": "How can I enter campus while waiting for my replacement ID?",
+      "answer": "BulSU enforces a strict No ID, No Entry policy at every campus gate. Security accepts your notarized Affidavit of Loss as a temporary gate pass for 3 days only. If you left your ID at home, present your current Certificate of Registration (COR) to the gate guard for a signed remark on the back."
+    },
+    {
+      "question": "What if I find my original ID after reporting it lost?",
+      "answer": "Visit OSAS to cancel the loss report on your file."
+    },
+    {
+      "question": "What happens if someone tampers with or lends a student ID?",
+      "answer": "Never alter ID details, swap photos, or lend your card to someone else. If security catches a tampered ID at the gate, the guard confiscates it on the spot and escorts you to your College Dean for disciplinary action."
+    }
+  ],
+  "sources": [
+    {
+      "label": "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Registrar",
+      "url": "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
+    }
+  ]
+}

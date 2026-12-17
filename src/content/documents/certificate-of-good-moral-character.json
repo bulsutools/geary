@@ -1,0 +1,62 @@
+{
+  "slug": "certificate-of-good-moral-character",
+  "legacyArticleSlug": "certificate-of-good-moral-character",
+  "name": "Certificate of Good Moral Character",
+  "shortDescription": "University certification confirming a student's disciplinary standing.",
+  "category": "certifications",
+  "aliases": [
+    "Good Moral",
+    "GMC",
+    "moral character certificate"
+  ],
+  "updatedDate": "2026-11-29",
+  "summary": {
+    "fee": "PHP 25 per copy",
+    "processingTime": "~5 minutes (walk-in release after payment)",
+    "issuingOffice": "Office of Student Affairs and Services (OSAS)"
+  },
+  "requirements": [
+    {
+      "items": [
+        {
+          "label": "Accomplished Good Moral Character request form"
+        },
+        {
+          "label": "No active or pending disciplinary case on record"
+        },
+        {
+          "label": "Official Receipt for PHP 25 per copy"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Submit request form for disciplinary check",
+      "instructions": "Fill out the Good Moral Character request form at the OSAS counter so staff can check your name against the university disciplinary database.",
+      "office": "Office of Student Affairs and Services (OSAS)"
+    },
+    {
+      "title": "Pay processing fee",
+      "instructions": "Take the billing form from OSAS to the Cashier's Office and pay PHP 25 per copy.",
+      "office": "Cashier's Office",
+      "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
+    },
+    {
+      "title": "Claim signed certificate",
+      "instructions": "Return to OSAS with your Official Receipt and wait for the Dean's signature to claim your certificate.",
+      "office": "Office of Student Affairs and Services (OSAS)"
+    }
+  ],
+  "issuingOffice": {
+    "id": "osas",
+    "name": "Office of Student Affairs and Services (OSAS)",
+    "campus": "Main Campus or external campus OSAS office"
+  },
+  "sources": [
+    {
+      "label": "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Registrar & OSAS",
+      "url": "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
+    }
+  ]
+}

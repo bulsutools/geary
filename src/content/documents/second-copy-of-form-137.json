@@ -1,0 +1,103 @@
+{
+  "slug": "second-copy-of-form-137",
+  "legacyArticleSlug": "second-copy-of-form-137",
+  "name": "Second Copy of Form 137 (Laboratory High School)",
+  "shortDescription": "Replacement copy of a Laboratory High School student's permanent academic record (Form 137).",
+  "category": "academic-records",
+  "aliases": [
+    "Form 137",
+    "SF-10",
+    "LHS Form 137",
+    "high school permanent record"
+  ],
+  "updatedDate": "2026-11-27",
+  "summary": {
+    "fee": "PHP 50",
+    "processingTime": "Up to 8 working days",
+    "issuingOffice": "Office of the University Registrar"
+  },
+  "requirements": [
+    {
+      "group": "Base requirements",
+      "items": [
+        {
+          "label": "Valid ID",
+          "quantity": "1 original"
+        },
+        {
+          "label": "Receiving school request form"
+        },
+        {
+          "label": "Official Receipt for PHP 50"
+        }
+      ]
+    },
+    {
+      "group": "For the first copy",
+      "items": [
+        {
+          "label": "Laboratory High School (LHS) Clearance Form"
+        }
+      ]
+    },
+    {
+      "group": "If filing or claiming through a representative",
+      "items": [
+        {
+          "label": "Signed authorization letter or Special Power of Attorney"
+        },
+        {
+          "label": "Photocopy of your ID",
+          "quantity": "1 photocopy"
+        },
+        {
+          "label": "Photocopy of your representative's ID",
+          "quantity": "1 photocopy"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Complete LHS Clearance Form (first copy only)",
+      "instructions": "Complete the LHS Clearance Form first if this is your first copy.",
+      "office": "Laboratory High School"
+    },
+    {
+      "title": "Present ID and receiving school request form",
+      "instructions": "Present your valid ID and the receiving school request form at the Registrar's window to get a payment slip.",
+      "office": "Office of the University Registrar (Main Campus)",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Pay processing fee",
+      "instructions": "Pay PHP 50 at the Cashier's Office and keep the Official Receipt.",
+      "office": "Cashier's Office",
+      "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
+    },
+    {
+      "title": "Submit Official Receipt and documents",
+      "instructions": "Submit your Official Receipt, LHS Clearance Form (if applicable), and receiving school request form at the Registrar's window to receive your claim stub.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Claim Form 137",
+      "instructions": "Return on the release date stamped on your claim stub with your stub and valid ID, then sign the release logbook.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    }
+  ],
+  "issuingOffice": {
+    "id": "registrar",
+    "name": "Office of the University Registrar",
+    "campus": "Main Campus",
+    "mapHref": "/map?building=flores-hall&location=registrar"
+  },
+  "sources": [
+    {
+      "label": "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Registrar & OSAS",
+      "url": "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
+    }
+  ]
+}
