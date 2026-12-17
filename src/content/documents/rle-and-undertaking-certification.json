@@ -1,0 +1,91 @@
+{
+  "slug": "rle-and-undertaking-certification",
+  "legacyArticleSlug": "rle-and-undertaking-certification",
+  "name": "RLE and Undertaking Certification",
+  "shortDescription": "Registrar certification verifying Related Learning Experience (RLE) and an undertaking.",
+  "category": "certifications",
+  "aliases": [
+    "RLE certification",
+    "Related Learning Experience",
+    "Undertaking certification"
+  ],
+  "updatedDate": "2026-11-29",
+  "summary": {
+    "fee": "PHP 25 per copy",
+    "processingTime": "Up to 8 working days",
+    "issuingOffice": "Office of the University Registrar"
+  },
+  "requirements": [
+    {
+      "group": "Base requirements",
+      "items": [
+        {
+          "label": "Valid ID",
+          "quantity": "1 original"
+        },
+        {
+          "label": "Documentary stamp",
+          "quantity": "1 stamp",
+          "note": "Buy at the Cashier's Office if available"
+        },
+        {
+          "label": "Official Receipt for PHP 25 per copy"
+        }
+      ]
+    },
+    {
+      "group": "If filing or claiming through a representative",
+      "items": [
+        {
+          "label": "Signed authorization letter or Special Power of Attorney"
+        },
+        {
+          "label": "Photocopy of your ID",
+          "quantity": "1 photocopy"
+        },
+        {
+          "label": "Photocopy of your representative's ID",
+          "quantity": "1 photocopy"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Verify record and get payment slip",
+      "instructions": "Present your valid ID at the Registrar's window to verify your record and receive a payment slip.",
+      "office": "Office of the University Registrar (Main Campus)",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Pay certification fee and buy stamp",
+      "instructions": "Pay PHP 25 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available.",
+      "office": "Cashier's Office",
+      "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
+    },
+    {
+      "title": "Submit Official Receipt and documentary stamp",
+      "instructions": "Submit your Official Receipt and documentary stamp at the Registrar's window to receive your claim stub.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Claim your certification",
+      "instructions": "Return on the release date stamped on your claim stub with your stub and valid ID, then sign the release logbook.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    }
+  ],
+  "issuingOffice": {
+    "id": "registrar",
+    "name": "Office of the University Registrar",
+    "campus": "Main Campus",
+    "mapHref": "/map?building=flores-hall&location=registrar"
+  },
+  "sources": [
+    {
+      "label": "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Registrar & OSAS",
+      "url": "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
+    }
+  ]
+}

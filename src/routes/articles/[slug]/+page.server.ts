@@ -1,12 +1,18 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate, resolveArticleSources } from '#lib/articles';
 import { getArticleFreshness } from '#lib/freshness';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { loadArticleBySlug, loadDynamicCategoryBySlug } from '#lib/server/repositories/articles';
+import { LEGACY_ARTICLE_TO_DOCUMENT_SLUG } from '../../../content/documents';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
+  const migratedDocumentSlug = LEGACY_ARTICLE_TO_DOCUMENT_SLUG.get(params.slug);
+  if (migratedDocumentSlug) {
+    redirect(301, `/documents/${migratedDocumentSlug}`);
+  }
+
   const article = await loadArticleBySlug(params.slug, platform?.env);
   if (!article) {
     error(404, 'Article not found');

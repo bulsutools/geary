@@ -33,6 +33,7 @@
     if (isError) return undefined;
     if (pathname === '/') return 'home';
     if (pathname === '/articles' || pathname.startsWith('/articles/')) return 'articles';
+    if (pathname === '/documents' || pathname.startsWith('/documents/')) return 'documents';
     if (pathname === '/calendar') return 'calendar';
     if (pathname === '/map') return 'map';
     if (pathname === '/booths') return 'booths';

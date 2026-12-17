@@ -1107,7 +1107,19 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         ]
       }
     ],
-    "locations": []
+    "locations": [
+      {
+        "id": "chtm-rgo",
+        "name": "Resource Generation Office (RGO)",
+        "floor": "1st Floor",
+        "category": "administration",
+        "keywords": [
+          "RGO",
+          "Resource Generation Office",
+          "CHTM Building"
+        ]
+      }
+    ]
   },
   {
     "id": "bulsu-hostel",
@@ -1346,6 +1358,59 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "keywords": [
           "Lactation",
           "GAD",
+          "Flores Hall"
+        ]
+      },
+      {
+        "id": "flores-cashier",
+        "name": "Cashier's Office",
+        "floor": "1st Floor",
+        "category": "administration",
+        "keywords": [
+          "Cashier",
+          "Cashier's Office",
+          "Payment",
+          "Official Receipt",
+          "Flores Hall"
+        ]
+      },
+      {
+        "id": "flores-cnet-centronet",
+        "name": "Cnet Centronet",
+        "floor": "Near Natividad",
+        "category": "student-services",
+        "notes": "Printing Services",
+        "keywords": [
+          "Cnet",
+          "Centronet",
+          "Printing",
+          "Printing Services",
+          "Photocopy",
+          "Flores Hall"
+        ]
+      },
+      {
+        "id": "flores-office-depot",
+        "name": "Office Depot",
+        "floor": "Near Natividad",
+        "category": "student-services",
+        "notes": "Printing Services",
+        "keywords": [
+          "Office Depot",
+          "Printing",
+          "Printing Services",
+          "Photocopy",
+          "Flores Hall"
+        ]
+      },
+      {
+        "id": "flores-alumni-office",
+        "name": "Alumni Office",
+        "floor": "Near Natividad",
+        "category": "administration",
+        "keywords": [
+          "Alumni",
+          "Alumni Office",
           "Flores Hall"
         ]
       }
@@ -1816,6 +1881,30 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
           "Classroom",
           "Pimentel Hall"
         ]
+      },
+      {
+        "id": "pimentel-media-relations",
+        "name": "Media Relations Office",
+        "floor": "2nd Floor",
+        "category": "administration",
+        "keywords": [
+          "Media Relations",
+          "Media Relations Office",
+          "MRO",
+          "Pimentel Hall"
+        ]
+      },
+      {
+        "id": "pimentel-planning-development",
+        "name": "Planning and Development Office",
+        "floor": "2nd Floor",
+        "category": "administration",
+        "keywords": [
+          "Planning and Development",
+          "Planning",
+          "PDO",
+          "Pimentel Hall"
+        ]
       }
     ]
   },
@@ -1845,6 +1934,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-lsc-student-center",
         "name": "CICT LSC Office",
+        "floor": "1st Floor",
         "category": "student-services",
         "keywords": [
           "LSC",
@@ -1856,6 +1946,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-2",
         "name": "ACAD 2",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD2",
@@ -1868,6 +1959,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-3",
         "name": "ACAD 3",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD3",
@@ -1880,6 +1972,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-4",
         "name": "ACAD 4",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD4",
@@ -1892,6 +1985,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-5",
         "name": "ACAD 5",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD5",
@@ -1904,6 +1998,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-6",
         "name": "ACAD 6",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD6",
@@ -1916,6 +2011,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-7",
         "name": "ACAD 7",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD7",
@@ -1928,12 +2024,24 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "nstp-acad-8",
         "name": "ACAD 8",
+        "floor": "1st Floor",
         "category": "academic",
         "keywords": [
           "ACAD8",
           "CICT ACAD 8",
           "CICT",
           "Classroom",
+          "NSTP Building"
+        ]
+      },
+      {
+        "id": "nstp-dost-office",
+        "name": "DOST Office",
+        "floor": "2nd Floor",
+        "category": "administration",
+        "keywords": [
+          "DOST",
+          "DOST Office",
           "NSTP Building"
         ]
       }
@@ -1955,10 +2063,12 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "tindahan-ni-ka-ekek",
         "name": "Tindahan ni Ka Ekek",
         "category": "food-housing",
+        "notes": "Sari-sari Store",
         "keywords": [
           "Tindahan ni Ka Ekek",
           "Ka Ekek",
           "Tindahan",
+          "Sari-sari Store",
           "Store",
           "CON Canteen",
           "Food",
@@ -1969,13 +2079,134 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "campus-chicken",
         "name": "Campus Chicken",
         "category": "food-housing",
+        "notes": "Food Stall",
         "keywords": [
           "Campus Chicken",
           "Chicken",
           "CON Canteen",
+          "Food Stall",
           "Food",
           "Meals"
         ]
+      },
+      {
+        "id": "merienda-place",
+        "name": "Merienda Place",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Merienda Place", "CON Canteen", "Food Stall", "Food", "Snacks"]
+      },
+      {
+        "id": "prinzjer-variety-store",
+        "name": "Prinzjer Variety Store",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Prinzjer Variety Store", "CON Canteen", "Food Stall", "Food", "Snacks"]
+      },
+      {
+        "id": "goto-my-love",
+        "name": "Goto My Love",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Goto My Love", "Goto", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "bench-warmer-cafe",
+        "name": "Bench Warmer Cafe",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Bench Warmer Cafe", "Cafe", "CON Canteen", "Food Stall", "Food", "Drinks"]
+      },
+      {
+        "id": "mother-and-son-food-hub",
+        "name": "Mother & Son Food Hub",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Mother & Son Food Hub", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "hwai-ting-k-mart",
+        "name": "Hwai Ting K-Mart",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Hwai Ting K-Mart", "K-Mart", "CON Canteen", "Food Stall", "Food", "Snacks"]
+      },
+      {
+        "id": "dongs-sizzling-sizzler-food-house",
+        "name": "Dong's Sizzling Sizzler Food House",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Dong's Sizzling Sizzler Food House", "Sizzler", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "jerelles",
+        "name": "Jerelle's",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Jerelle's", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "wells-sulog",
+        "name": "Wells Sulog",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Wells Sulog", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "corita-food-hub",
+        "name": "Corita Food Hub",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Corita Food Hub", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "kuya-rollys-bj-buko-juice-stall",
+        "name": "Kuya Rolly's BJ Buko Juice Stall",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Kuya Rolly's BJ Buko Juice Stall", "Buko Juice", "CON Canteen", "Food Stall", "Food", "Drinks"]
+      },
+      {
+        "id": "end-diner",
+        "name": "E.N.D. Diner",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["E.N.D. Diner", "Diner", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "wok-n-run",
+        "name": "Wok-N-Run",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Wok-N-Run", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "mommy-ali-snack-kiosk",
+        "name": "Mommy Ali Snack Kiosk",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Mommy Ali Snack Kiosk", "CON Canteen", "Food Stall", "Food", "Snacks"]
+      },
+      {
+        "id": "nengs-food-stall",
+        "name": "Neng's Food Stall",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Neng's Food Stall", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "sonny-and-mila-cuisine",
+        "name": "Sonny & Mila Cuisine",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Sonny & Mila Cuisine", "CON Canteen", "Food Stall", "Food", "Meals"]
+      },
+      {
+        "id": "senor-caroluna-lutong-bahay",
+        "name": "Señor Caroluna Lutong Bahay",
+        "category": "food-housing",
+        "notes": "Food Stall",
+        "keywords": ["Señor Caroluna Lutong Bahay", "Lutong Bahay", "CON Canteen", "Food Stall", "Food", "Meals"]
       }
     ]
   },
@@ -2246,6 +2477,17 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "keywords": [
           "QAO",
           "Quality Assurance",
+          "Natividad Hall"
+        ]
+      },
+      {
+        "id": "natividad-legal-affairs",
+        "name": "Office of the Legal Affairs",
+        "floor": "1st Floor",
+        "category": "administration",
+        "keywords": [
+          "Legal Affairs",
+          "Office of the Legal Affairs",
           "Natividad Hall"
         ]
       },

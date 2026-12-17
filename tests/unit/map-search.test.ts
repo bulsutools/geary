@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { LEGACY_ARTICLE_TO_DOCUMENT_SLUG, loadDocumentBySlug } from '../../src/content/documents';
 import { CAMPUS_BUILDINGS } from '../../src/lib/server/data/campus-map';
 import {
   clampViewBox,
@@ -50,13 +51,16 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
     expect(foodLocations.every((m) => m.category === 'food-housing')).toBe(true);
   });
 
-  test('every location articleSlug in CAMPUS_BUILDINGS points to an existing article markdown file', () => {
+  test('every location articleSlug in CAMPUS_BUILDINGS points to an existing article or migrated document', () => {
     const missing: string[] = [];
     for (const building of CAMPUS_BUILDINGS) {
       for (const loc of building.locations) {
         if (!loc.articleSlug) continue;
         const filePath = resolve(ARTICLES_DIR, `${loc.articleSlug}.md`);
-        if (!existsSync(filePath)) {
+        const hasDocument =
+          Boolean(loadDocumentBySlug(loc.articleSlug)) ||
+          LEGACY_ARTICLE_TO_DOCUMENT_SLUG.has(loc.articleSlug);
+        if (!existsSync(filePath) && !hasDocument) {
           missing.push(`${building.id}/${loc.id} -> ${loc.articleSlug}.md`);
         }
       }

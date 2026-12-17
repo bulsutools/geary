@@ -1,0 +1,107 @@
+{
+  "slug": "certification-authentication-and-verification",
+  "legacyArticleSlug": "certification-authentication-and-verification",
+  "name": "Certification, Authentication, and Verification (CAV)",
+  "shortDescription": "Official process for certifying, authenticating, and verifying BulSU academic documents.",
+  "category": "academic-records",
+  "aliases": [
+    "CAV",
+    "DFA CAV",
+    "CHED CAV",
+    "document authentication"
+  ],
+  "updatedDate": "2026-11-29",
+  "summary": {
+    "fee": "PHP 50 per copy",
+    "processingTime": "~2 working days",
+    "issuingOffice": "Office of the University Registrar"
+  },
+  "requirements": [
+    {
+      "group": "Base requirements",
+      "items": [
+        {
+          "label": "Valid ID",
+          "quantity": "1 original"
+        },
+        {
+          "label": "Documentary stamp",
+          "quantity": "1 stamp",
+          "note": "Buy at the Cashier's Office if available"
+        },
+        {
+          "label": "Official Receipt for PHP 50 per copy"
+        }
+      ]
+    },
+    {
+      "group": "If you have graduated",
+      "items": [
+        {
+          "label": "Photocopy of your Transcript of Records"
+        },
+        {
+          "label": "Photocopy of your diploma"
+        }
+      ]
+    },
+    {
+      "group": "If filing or claiming through a representative",
+      "items": [
+        {
+          "label": "Signed authorization letter or Special Power of Attorney"
+        },
+        {
+          "label": "Photocopy of your ID",
+          "quantity": "1 photocopy"
+        },
+        {
+          "label": "Photocopy of your representative's ID",
+          "quantity": "1 photocopy"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Verify record and get payment slip",
+      "instructions": "Present your valid ID and supporting photocopies at the Registrar's window to verify your record and receive a payment slip.",
+      "office": "Office of the University Registrar (Main Campus)",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Pay CAV fee and buy documentary stamp",
+      "instructions": "Pay PHP 50 per copy at the Cashier's Office, keep the Official Receipt, and buy a documentary stamp if available.",
+      "office": "Cashier's Office",
+      "officeMapHref": "/map?building=flores-hall&location=flores-cashier"
+    },
+    {
+      "title": "Submit Official Receipt, stamp, and photocopies",
+      "instructions": "Submit your Official Receipt, documentary stamp, and photocopies at the Registrar's window to get your claim stub.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    },
+    {
+      "title": "Claim CAV documents",
+      "instructions": "Return on the release date stamped on your claim stub with your stub and valid ID, then sign the release logbook.",
+      "office": "Office of the University Registrar",
+      "officeMapHref": "/map?building=flores-hall&location=registrar"
+    }
+  ],
+  "issuingOffice": {
+    "id": "registrar",
+    "name": "Office of the University Registrar",
+    "campus": "Main Campus",
+    "mapHref": "/map?building=flores-hall&location=registrar"
+  },
+  "sources": [
+    {
+      "label": "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Registrar & OSAS",
+      "url": "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
+    },
+    {
+      "label": "BulSU Joint Memorandum No. 14, Series of 2025 - Registrar Processing Turnarounds (Jul 22, 2025)",
+      "url": "https://www.facebook.com/BulSUMC/posts/pfbid02yeaYqk5xZLwY92hMWuNts3bTE27HtA2CtxADKjDqCBTgsLs71Tj8po8Yxcig9wKrl"
+    }
+  ]
+}
