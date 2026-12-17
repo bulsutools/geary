@@ -21,11 +21,17 @@
     selectedBuilding: CampusBuilding | null;
     highlightedLocationId: string | null;
     onClearSelection: () => void;
+    onClearLocationHighlight?: () => void;
     containerEl: HTMLElement | undefined;
   }
 
-  const { selectedBuilding, highlightedLocationId, onClearSelection, containerEl }: Props =
-    $props();
+  const {
+    selectedBuilding,
+    highlightedLocationId,
+    onClearSelection,
+    onClearLocationHighlight,
+    containerEl,
+  }: Props = $props();
 
   let openFloors = $state<Record<string, boolean>>({});
   let isDesktop = $state(false);
@@ -330,7 +336,16 @@
             {@const key = `${selectedBuilding.id}:${group.floor}`}
             {@const isOpen = Boolean(openFloors[key])}
             <li>
-              <Collapsible.Root open={isOpen} onOpenChange={(open) => openFloors = { ...openFloors, [key]: open }} class="overflow-hidden rounded-lg border border-border-subtle bg-canvas-paper">
+              <Collapsible.Root
+                open={isOpen}
+                onOpenChange={(open) => {
+                  openFloors = { ...openFloors, [key]: open };
+                  if (!open && highlightedLocationId && group.locations.some((loc) => loc.id === highlightedLocationId)) {
+                    onClearLocationHighlight?.();
+                  }
+                }}
+                class="overflow-hidden rounded-lg border border-border-subtle bg-canvas-paper"
+              >
               <Collapsible.Trigger
                 class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson"
               >

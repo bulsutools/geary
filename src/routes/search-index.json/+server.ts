@@ -1,9 +1,105 @@
 import type { RequestHandler } from './$types';
+import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
+import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
+import { getLocationTypeLabel, type UnifiedSearchItem } from '#lib/search';
 import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
 import { loadSearchIndex } from '#lib/server/repositories/articles';
+import { loadCalendarDataset } from '#lib/server/repositories/calendar';
+import { loadMapDataset } from '#lib/server/repositories/map';
 
 export const GET: RequestHandler = async ({ platform }) => {
-  const items = await loadSearchIndex(platform?.env);
+  const [articleItems, calendarDataset, mapDataset] = await Promise.all([
+    loadSearchIndex(platform?.env),
+    loadCalendarDataset(platform?.env),
+    loadMapDataset(platform?.env),
+  ]);
+
+  const articles: UnifiedSearchItem[] = articleItems.map((item) => ({
+    slug: item.slug,
+    kind: 'article',
+    typeLabel: 'Article',
+    title: item.title,
+    preview: item.preview,
+    href: `/articles/${item.slug}`,
+    categoryLabel: item.categoryLabel,
+    headings: item.headings,
+  }));
+
+  const events: UnifiedSearchItem[] = calendarDataset.events.map((event) => {
+    const categoryLabel = CALENDAR_CATEGORY_MAP[event.category].label;
+    return {
+      slug: `calendar-${event.id}`,
+      kind: 'event',
+      typeLabel: 'Event',
+      title: event.title,
+      preview: `${event.monthLabel} ${event.dateText} · ${categoryLabel}`,
+      href: `/calendar?${new URLSearchParams({ month: event.month, event: event.id })}`,
+      categoryLabel,
+      headings: [event.monthLabel, event.dateText, categoryLabel, calendarDataset.meta.academicYear],
+    };
+  });
+
+  const locations: UnifiedSearchItem[] = mapDataset.buildings
+    .filter((building) => building.interactive !== false)
+    .flatMap((building) => {
+      const buildingEntry: UnifiedSearchItem = {
+        slug: `map-${building.id}`,
+        kind: 'location',
+        typeLabel: 'Building',
+        title: building.name,
+        preview: building.summary,
+        href: `/map?${new URLSearchParams({ building: building.id })}`,
+        categoryLabel: 'Building',
+        headings: [building.shortLabel],
+      };
+
+      const collegeEntries: UnifiedSearchItem[] = (building.colleges ?? []).map((college) => ({
+        slug: `map-${building.id}-${college.id}`,
+        kind: 'location',
+        typeLabel: 'College',
+        title: college.name,
+        preview: `Located in ${building.name}`,
+        href: `/map?${new URLSearchParams({ building: building.id, location: college.id })}`,
+        categoryLabel: 'College',
+        headings: [building.name, building.shortLabel, ...(college.keywords ?? [])],
+      }));
+
+      const locationEntries: UnifiedSearchItem[] = building.locations.map((location) => {
+        const typeLabel = getLocationTypeLabel(location);
+        const categoryLabel = LOCATION_CATEGORY_LABELS[location.category];
+        const floorText = location.floor ? ` · ${location.floor}` : '';
+        const notesText = location.notes ? ` — ${location.notes}` : '';
+        return {
+          slug: `map-${building.id}-${location.id}`,
+          kind: 'location',
+          typeLabel,
+          title: location.name,
+          preview: `${building.name}${floorText}${notesText}`,
+          href: `/map?${new URLSearchParams({ building: building.id, location: location.id })}`,
+          categoryLabel,
+          headings: [
+            building.name,
+            building.shortLabel,
+            ...(location.keywords ?? []),
+          ],
+        };
+      });
+
+      return [buildingEntry, ...collegeEntries, ...locationEntries];
+    });
+
+  const parks: UnifiedSearchItem[] = mapDataset.parks.map((park) => ({
+    slug: `map-park-${park.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    kind: 'location',
+    typeLabel: 'Park',
+    title: park.name,
+    preview: 'Campus park & open area',
+    href: park.name.toLowerCase().includes('lover') ? '/map?area=lovers-lane' : '/map',
+    categoryLabel: 'Park',
+    headings: ['park', 'grounds', 'campus area'],
+  }));
+
+  const items: UnifiedSearchItem[] = [...articles, ...events, ...locations, ...parks];
 
   return new Response(JSON.stringify(items), {
     headers: {

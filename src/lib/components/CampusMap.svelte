@@ -423,6 +423,7 @@
       {selectedBuilding}
       {highlightedLocationId}
       onClearSelection={handleClearSelection}
+      onClearLocationHighlight={() => (highlightedLocationId = null)}
       containerEl={mapContainerEl}
     />
   </div>

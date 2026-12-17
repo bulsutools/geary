@@ -8,7 +8,7 @@ import { CATEGORY_SLUGS } from '../../src/data/categories';
 const ARTICLES_DIR = resolve(process.cwd(), 'src/content/articles');
 
 test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', () => {
-  test('TC-BLD-03: verifies SSR routes, CDN Cache-Control headers, and < 100 KB /search-index.json', async ({
+  test('TC-BLD-03: verifies SSR routes, CDN Cache-Control headers, and < 250 KB /search-index.json', async ({
     request,
   }) => {
     const coreRoutes = [
@@ -50,9 +50,12 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     expect(indexRes.status()).toBe(200);
     expect(indexRes.headers()['cache-control'] ?? '').toContain('s-maxage=');
     const indexBody = await indexRes.text();
-    expect(Buffer.byteLength(indexBody, 'utf-8')).toBeLessThan(100 * 1024);
-    const parsedIndex = JSON.parse(indexBody) as unknown[];
-    expect(parsedIndex.length).toBe(mdFiles.length);
+    expect(Buffer.byteLength(indexBody, 'utf-8')).toBeLessThan(250 * 1024);
+    const parsedIndex = JSON.parse(indexBody) as Array<{ kind?: string; typeLabel?: string }>;
+    expect(parsedIndex.length).toBeGreaterThan(mdFiles.length);
+    expect(parsedIndex.some((item) => item.kind === 'article' && item.typeLabel === 'Article')).toBe(true);
+    expect(parsedIndex.some((item) => item.kind === 'event' && item.typeLabel === 'Event')).toBe(true);
+    expect(parsedIndex.some((item) => item.kind === 'location')).toBe(true);
 
     const askIndexRes = await request.get('/ask-index.json');
     expect(askIndexRes.status()).toBe(200);
@@ -956,5 +959,70 @@ Test body.
     await dialog.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(dialog).toContainText('Ask Geary is unavailable at the moment');
     expect(pageErrors).toEqual([]);
+  });
+
+  test('TC-E2E-10: ambient question bubbles respect responsive visibility, overflow, and collision bounds', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    const mobileVisible = await page
+      .locator('[data-ambient-bubble]')
+      .evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== 'none').length);
+    expect(mobileVisible).toBe(4);
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(mobileOverflow).toBe(false);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const containerHidden = await page
+      .locator('.ambient-bubbles')
+      .getAttribute('aria-hidden');
+    expect(containerHidden).toBe('true');
+
+    const rects = await page.evaluate(() => {
+      const toBox = (el: Element | null, pad = 0) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left - pad,
+          top: r.top - pad,
+          right: r.right + pad,
+          bottom: r.bottom + pad,
+        };
+      };
+      const bubbles = Array.from(document.querySelectorAll('[data-ambient-bubble]'))
+        .filter((el) => getComputedStyle(el).display !== 'none')
+        .map((el) => toBox(el, 12)!);
+      const protectedEls = [
+        toBox(document.querySelector('h1')),
+        toBox(document.querySelector('form[role="search"], [role="search"]')),
+        toBox(document.querySelector('nav[aria-label="Quick links"]')),
+      ].filter((b): b is NonNullable<typeof b> => b !== null);
+      return {
+        bubbles,
+        protectedEls,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+
+    expect(rects.overflow).toBe(false);
+    expect(rects.bubbles).toHaveLength(6);
+
+    const overlaps = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+    for (let i = 0; i < rects.bubbles.length; i++) {
+      for (const p of rects.protectedEls) {
+        expect(overlaps(rects.bubbles[i], p)).toBe(false);
+      }
+      for (let j = i + 1; j < rects.bubbles.length; j++) {
+        expect(overlaps(rects.bubbles[i], rects.bubbles[j])).toBe(false);
+      }
+    }
   });
 });

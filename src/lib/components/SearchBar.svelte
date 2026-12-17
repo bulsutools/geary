@@ -1,10 +1,10 @@
 <script module lang="ts">
-  import type { SearchIndexItem } from '#lib/search';
+  import type { UnifiedSearchItem } from '#lib/search';
 
-  let cachedIndex: SearchIndexItem[] | null = null;
-  let pendingFetch: Promise<SearchIndexItem[]> | null = null;
+  let cachedIndex: UnifiedSearchItem[] | null = null;
+  let pendingFetch: Promise<UnifiedSearchItem[]> | null = null;
 
-  async function loadSearchIndex(): Promise<SearchIndexItem[]> {
+  async function loadSearchIndex(): Promise<UnifiedSearchItem[]> {
     if (cachedIndex) {
       return cachedIndex;
     }
@@ -14,7 +14,7 @@
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
-          const data = (await response.json()) as SearchIndexItem[];
+          const data = (await response.json()) as UnifiedSearchItem[];
           cachedIndex = data;
           return data;
         })
@@ -33,7 +33,7 @@
   import { fade } from 'svelte/transition';
   import { page } from '$app/state';
   import { CATEGORIES, type CategoryMeta } from '../../data/categories';
-  import { filterAndRankArticles } from '#lib/search';
+  import { filterAndRankSearchItems } from '#lib/search';
   import { bindSearchShortcut } from '#lib/search-shortcut';
 
   const dynamicCategories = $derived(
@@ -63,7 +63,7 @@
   const panelId = `${uid}-panel`;
 
   let query = $state('');
-  let items = $state<SearchIndexItem[]>(cachedIndex ?? []);
+  let items = $state<UnifiedSearchItem[]>(cachedIndex ?? []);
   let isLoading = $state(false);
   let fetchError = $state(false);
   let isOpen = $state(false);
@@ -101,11 +101,15 @@
     if (!trimmedQuery) return [];
     const tokens = trimmedQuery.toLowerCase().split(/\s+/);
     const pages = sitePages.filter((item) => tokens.every((token) => item.keywords.includes(token)))
-      .map((item) => ({ ...item, key: `page:${item.href}` }));
-    const articles = filterAndRankArticles(items, trimmedQuery).map((item) => ({
-      title: item.title, preview: item.preview, href: `/articles/${item.slug}`, key: `article:${item.slug}`,
+      .map((item) => ({ ...item, key: `page:${item.href}`, typeLabel: 'Page' }));
+    const indexed = filterAndRankSearchItems(items, trimmedQuery).map((item) => ({
+      title: item.title,
+      preview: item.preview,
+      href: item.href,
+      key: `${item.kind}:${item.slug}`,
+      typeLabel: item.typeLabel,
     }));
-    return [...pages, ...articles].slice(0, 8);
+    return [...pages, ...indexed].slice(0, 8);
   });
   const showPanel = $derived(isOpen && (trimmedQuery.length > 0 || fetchError));
   // Close dropdown on SPA route change
@@ -342,21 +346,26 @@
         onInteractOutside={(event) => { if (event.target instanceof Node && panelEl?.contains(event.target)) event.preventDefault(); }}
       >
         {#if isLoading && items.length === 0}
-          <Combobox.Item value="__loading__" disabled class="px-4 py-5 text-sm text-ink-secondary">Loading article index...</Combobox.Item>
+          <Combobox.Item value="__loading__" disabled class="px-4 py-5 text-sm text-ink-secondary">Loading search index...</Combobox.Item>
         {:else if fetchError && results.length === 0}
           <Combobox.Item value="__error__" disabled class="px-4 pt-4 text-sm font-medium text-ink-primary">Search index couldn't load right now.</Combobox.Item>
         {:else if results.length > 0}
           <div class="divide-y divide-border-subtle">
             {#each results as item, index (item.key)}
-              <Combobox.Item value={item.key} label={item.title} onHighlight={() => activeIndex = index} class="block cursor-pointer px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-crimson-wash data-highlighted:bg-brand-crimson-wash">
+              <Combobox.Item value={item.key} label={item.title} onHighlight={() => activeIndex = index} class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-crimson-wash data-highlighted:bg-brand-crimson-wash">
                 {#snippet child({ props })}
                   <a {...props} href={item.href}
                     onpointerdown={(event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) typeof props.onpointerdown === 'function' && props.onpointerdown(event); }}
                     onpointerup={(event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) typeof props.onpointerup === 'function' && props.onpointerup(event); }}
                     onclick={(event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) event.preventDefault(); }}
                   >
-                    <p class="text-sm font-semibold text-ink-primary">{item.title}</p>
-                    <p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">{item.preview}</p>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-semibold text-ink-primary">{item.title}</p>
+                      <p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">{item.preview}</p>
+                    </div>
+                    <span class="shrink-0 text-xs font-medium text-ink-muted">
+                      {item.typeLabel}
+                    </span>
                   </a>
                 {/snippet}
               </Combobox.Item>
