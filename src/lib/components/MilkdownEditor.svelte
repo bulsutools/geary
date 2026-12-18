@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Editor, defaultValueCtx, editorViewCtx, editorViewOptionsCtx, rootCtx } from '@milkdown/kit/core';
+  import { clipboard } from '@milkdown/kit/plugin/clipboard';
   import { history, redoCommand, undoCommand } from '@milkdown/kit/plugin/history';
   import { listener, listenerCtx } from '@milkdown/kit/plugin/listener';
   import {
@@ -67,6 +68,7 @@
       })
       .use(commonmark)
       .use(gfm)
+      .use(clipboard)
       .use(history)
       .use(listener)
       .create()
