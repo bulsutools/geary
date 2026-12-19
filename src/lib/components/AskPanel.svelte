@@ -64,7 +64,7 @@
   const panelId = `${uid}-ask-panel`;
 
   let open = $state(false);
-  let footerVisible = $state(false);
+  let launcherBottom = $state(24);
   let hasUnread = $state(true);
   let query = $state('');
   let phase = $state<Phase>('idle');
@@ -90,7 +90,7 @@
   const panelStyle = $derived(
     keyboardInset > 0 && visualHeight
       ? `bottom: ${keyboardInset + 12}px; max-height: ${Math.max(0, visualHeight - 92)}px;`
-      : undefined,
+      : `bottom: ${launcherBottom + 72}px; max-height: calc(100dvh - ${launcherBottom + 152}px);`,
   );
 
   async function openWidget() {
@@ -130,18 +130,19 @@
   }
 
   $effect(() => {
-    void page.url.pathname;
-    footerVisible = false;
-    let observer: IntersectionObserver | undefined;
-    let cancelled = false;
-    void tick().then(() => {
-      if (cancelled) return;
-      const footer = document.querySelector('footer');
-      if (!footer) return;
-      observer = new IntersectionObserver(([entry]) => { footerVisible = entry?.isIntersecting ?? false; });
-      observer.observe(footer);
-    });
-    return () => { cancelled = true; observer?.disconnect(); };
+    if (!open) return;
+    const updatePosition = () => {
+      if (launcherEl) {
+        launcherBottom = Math.max(24, window.innerHeight - launcherEl.getBoundingClientRect().bottom);
+      }
+    };
+    updatePosition();
+    window.addEventListener('scroll', updatePosition, { passive: true });
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      window.removeEventListener('scroll', updatePosition);
+      window.removeEventListener('resize', updatePosition);
+    };
   });
 
   $effect(() => {
@@ -312,7 +313,7 @@
     onInteractOutside={(event) => event.preventDefault()}
     aria-label="Ask Geary"
     style={panelStyle}
-    class={`geary-popover fixed right-4 ${footerVisible ? 'bottom-40 max-h-[calc(100dvh-15rem)]' : 'bottom-24 max-h-[calc(100dvh-11rem)]'} z-50 flex h-[min(80dvh,720px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:bottom-24 sm:h-auto sm:max-h-[min(76dvh,560px,calc(100dvh-11rem))]`}
+    class={`geary-popover fixed right-4 bottom-24 z-50 flex h-[min(80dvh,720px)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-canvas-paper shadow-2xl sm:right-6 sm:h-auto`}
   >
     <header class="flex items-center justify-between gap-3 border-b border-border-subtle bg-surface-card px-4 py-3">
       <div class="flex items-center gap-2.5">
@@ -508,7 +509,8 @@
     </form>
   </Popover.ContentStatic>
 
-<div class={`fixed right-4 ${footerVisible ? 'bottom-24' : 'bottom-6'} z-40 sm:right-6 sm:bottom-6`}>
+<div class="pointer-events-none sticky bottom-6 z-40 h-0 self-stretch">
+<div class="pointer-events-auto absolute right-4 bottom-0 sm:right-6">
   <Popover.Trigger
     bind:ref={launcherEl}
     aria-label={hasUnread ? 'Ask Geary, 1 unread message' : 'Ask Geary'}
@@ -537,6 +539,7 @@
       1
     </span>
   {/if}
+</div>
 </div>
 
 </Popover.Root>

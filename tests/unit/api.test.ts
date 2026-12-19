@@ -59,14 +59,21 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
     expect(res.headers.get('cache-control')).toContain('s-maxage=3600');
 
-    const body = (await res.json()) as MapApiResponse;
+    const body = (await res.json()) as MapApiResponse & { attribution: unknown };
+    expect(body.attribution).toMatchObject({
+      credit: '© OpenStreetMap contributors',
+      license: 'ODbL-1.0',
+      licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
+      datasetUrl: '/api/v1/map',
+    });
     expect(body.buildings.length).toBeGreaterThan(10);
     expect(body.parks.length).toBeGreaterThan(0);
     expect(body.gates.length).toBeGreaterThan(0);
 
     const searchRes = await getMap(makeEvent('/api/v1/map?q=CICT'));
     expect(searchRes.status).toBe(200);
-    const searchBody = (await searchRes.json()) as MapApiResponse;
+    const searchBody = (await searchRes.json()) as typeof body;
+    expect(searchBody.attribution).toEqual(body.attribution);
     expect(searchBody.buildings.some((b) => b.id === 'pimentel-hall')).toBe(true);
 
     const badCat = await getMap(makeEvent('/api/v1/map?category=invalid'));
@@ -76,8 +83,9 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
   test('GET /api/v1/map/buildings/[id] returns building or 404', async () => {
     const found = await getBuilding(makeBuildingEvent('pimentel-hall'));
     expect(found.status).toBe(200);
-    const foundBody = (await found.json()) as { building: CampusBuilding };
+    const foundBody = (await found.json()) as { building: CampusBuilding; attribution: unknown };
     expect(foundBody.building.id).toBe('pimentel-hall');
+    expect(foundBody.attribution).toMatchObject({ license: 'ODbL-1.0', datasetUrl: '/api/v1/map' });
 
     const missing = await getBuilding(makeBuildingEvent('does-not-exist'));
     expect(missing.status).toBe(404);

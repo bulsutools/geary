@@ -91,27 +91,30 @@
   const deck = createQuestionDeck();
 
   let containerEl: HTMLDivElement | undefined = $state();
-  let userPaused = $state(false);
+  let mobilePositions = $state([0.25, 0.75, 0.65, 0.35]);
   let isOutOfView = $state(false);
   let isDocHidden = $state(false);
 
-  const isPaused = $derived(userPaused || isOutOfView || isDocHidden);
+  const isPaused = $derived(isOutOfView || isDocHidden);
 
   function recycleSlot(index: number) {
     const activeIds = new Set(slotQuestions.filter((_, i) => i !== index).map((q) => q.id));
     slotQuestions[index] = deck.next(activeIds);
+    if (index < mobilePositions.length) mobilePositions[index] = Math.random();
   }
 
   onMount(() => {
-    // Shuffle initial visible questions on client mount while avoiding duplicates.
-    const initial: AmbientQuestion[] = [];
-    const seen = new Set<string>();
-    for (let i = 0; i < STREAM_SLOTS.length; i++) {
-      const next = deck.next(seen);
-      seen.add(next.id);
-      initial.push(next);
+    // Keep the server-rendered mobile bubbles stable until their first pass ends.
+    if (window.matchMedia('(min-width: 768px)').matches) {
+      const initial: AmbientQuestion[] = [];
+      const seen = new Set<string>();
+      for (let i = 0; i < STREAM_SLOTS.length; i++) {
+        const next = deck.next(seen);
+        seen.add(next.id);
+        initial.push(next);
+      }
+      slotQuestions = initial;
     }
-    slotQuestions = initial;
 
     isDocHidden = document.hidden;
     const handleVisibility = () => {
@@ -143,44 +146,65 @@
   class:is-paused={isPaused}
   aria-hidden="true"
 >
-  {#each STREAM_SLOTS as slot, index (index)}
-    {@const question = slotQuestions[index]}
-    {@const tone = TONE_CLASSES[question.tone]}
-    <div
-      data-ambient-bubble
-      onanimationiteration={() => recycleSlot(index)}
-      class={`ambient-bubble absolute left-0 whitespace-nowrap rounded-2xl border px-3.5 py-1.5 text-xs leading-snug font-medium opacity-85 dark:opacity-90 lg:px-4 lg:py-2 lg:text-sm ${slot.visibilityClass} ${slot.laneClass} ${tone.bubble}`}
-      style={slot.motionStyle}
-    >
-      <span>{question.text}</span>
-      <span class={`absolute h-2.5 w-2.5 rotate-45 ${slot.tailClass} ${tone.tail}`}></span>
+  {#each [0, 2, 4, 6] as laneStart (laneStart)}
+    <div class="ambient-lane">
+      {#each STREAM_SLOTS.slice(laneStart, laneStart + 2) as slot, slotIndex}
+        {@const index = laneStart + slotIndex}
+        {@const question = slotQuestions[index]}
+        {@const tone = TONE_CLASSES[question.tone]}
+        <div
+          data-ambient-bubble
+          class:mobile-second-slot={slotIndex === 1}
+          onanimationiteration={() => recycleSlot(index)}
+          class={`ambient-bubble absolute left-0 whitespace-nowrap rounded-2xl border px-3.5 py-1.5 text-xs leading-snug font-medium opacity-85 dark:opacity-90 lg:px-4 lg:py-2 lg:text-sm ${slot.visibilityClass} ${slot.laneClass} ${tone.bubble}`}
+          style={slot.motionStyle}
+          style:--mobile-position={mobilePositions[index] ?? 0}
+        >
+          <span>{question.text}</span>
+          <span class={`absolute h-2.5 w-2.5 rotate-45 ${slot.tailClass} ${tone.tail}`}></span>
+        </div>
+      {/each}
     </div>
   {/each}
 </div>
 
-<button
-  type="button"
-  onclick={() => (userPaused = !userPaused)}
-  aria-pressed={userPaused}
-  aria-label={userPaused ? 'Resume ambient question stream' : 'Pause ambient question stream'}
-  title={userPaused ? 'Resume background questions' : 'Pause background questions'}
-  class="ambient-stream-toggle absolute left-4 bottom-4 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface-card/90 text-ink-muted transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
->
-  {#if userPaused}
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5">
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  {:else}
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5">
-      <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-    </svg>
-  {/if}
-</button>
-
 <style>
+  .ambient-lane {
+    display: contents;
+  }
+
+  @media (width < 768px) {
+    .ambient-bubbles {
+      position: relative;
+      display: grid;
+      grid-column: 1;
+      grid-row: 1 / 4;
+      grid-template-rows: subgrid;
+    }
+
+    .ambient-lane {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      container-type: size;
+    }
+
+    .ambient-lane:nth-child(2) {
+      grid-row: 3;
+    }
+
+    .ambient-lane:nth-child(n + 3) {
+      display: none;
+    }
+
+    .ambient-bubble {
+      top: calc(0.5rem + var(--mobile-position) * max(0px, 100cqh - 3rem));
+      bottom: auto;
+    }
+  }
+
   @media (max-height: 639px) {
-    .ambient-bubbles,
-    .ambient-stream-toggle {
+    .ambient-bubbles {
       display: none;
     }
   }
@@ -194,10 +218,31 @@
     }
   }
 
+  @keyframes ambient-mobile-stream-ltr {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100vw);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .ambient-bubble {
       animation: ambient-stream-ltr var(--dur, 40s) linear var(--delay, 0s) infinite;
       will-change: transform;
+    }
+
+    @media (width < 768px) {
+      .ambient-bubble {
+        --mobile-stagger: 0s;
+        animation: ambient-mobile-stream-ltr var(--dur) linear
+          calc(-1.5s - var(--mobile-stagger)) infinite both;
+      }
+
+      .ambient-bubble.mobile-second-slot {
+        --mobile-stagger: calc(var(--dur) / 2);
+      }
     }
 
     .ambient-bubbles.is-paused .ambient-bubble {
@@ -206,8 +251,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ambient-bubbles,
-    .ambient-stream-toggle {
+    .ambient-bubbles {
       display: none;
     }
   }

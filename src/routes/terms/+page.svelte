@@ -37,7 +37,7 @@
   <article class="geary-prose">
     <h2>1. Acceptance of Terms</h2>
     <p>
-      By accessing or using Geary, you agree to these Terms of Service. If you do not agree with any part of these terms, please discontinue using this website. These website terms do not limit rights granted by the applicable Apache-2.0 or CC BY 4.0 licenses.
+      By accessing or using Geary, you agree to these Terms of Service. If you do not agree with any part of these terms, please discontinue using this website. These website terms do not limit rights granted by the applicable Apache-2.0, CC BY 4.0, or Open Database License (ODbL) 1.0 licenses.
     </p>
 
     <h2>2. Unofficial Status &amp; Non-Affiliation</h2>
@@ -65,6 +65,9 @@
     <h2>5. Content Accuracy, Submissions &amp; Takedowns</h2>
     <p>
       Geary’s original software is offered under the <a href="https://www.apache.org/licenses/LICENSE-2.0.txt">Apache License 2.0</a>, and its original content and data under <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">CC BY 4.0</a>, where the relevant rights holders authorize those licenses. See the project repository for licensing details and attribution guidance. Official documents, third-party materials, and trademarks remain subject to their respective rights and terms; Geary does not claim ownership of independent facts. If you spot outdated information or have a correction/removal request, please submit it through the Contribute page or the project’s repository.
+    </p>
+    <p id="campus-map-data" class="scroll-mt-20">
+      The campus map includes geographic data from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>, alongside campus information gathered by Geary. The <a href="/api/v1/map">complete map dataset (JSON)</a> is available through Geary’s API. These website terms do not limit rights granted by the Open Database License.
     </p>
     <p>
       By submitting a student guide draft, update, or topic suggestion via the Contribute page, you confirm that any original text you wrote may be reviewed, edited for clarity and accuracy, published, and updated by Geary maintainers on a non-exclusive, royalty-free basis (with optional credit if provided), and that your submission relies on public official sources rather than unauthorized third-party content. This submission permission alone does not authorize distribution under CC BY 4.0; maintainers will confirm that permission when needed.

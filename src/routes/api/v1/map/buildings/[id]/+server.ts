@@ -1,4 +1,5 @@
 import type { RequestHandler } from './$types';
+import { CAMPUS_MAP_DATA_ATTRIBUTION } from '#lib/map-attribution';
 import { apiError, apiJson, apiOptions } from '#lib/server/api';
 import { loadBuildingById } from '#lib/server/repositories/map';
 
@@ -10,5 +11,5 @@ export const GET: RequestHandler = async ({ params, platform }) => {
     return apiError(`Building not found: ${params.id}`, 404);
   }
 
-  return apiJson({ building });
+  return apiJson({ building, attribution: CAMPUS_MAP_DATA_ATTRIBUTION });
 };

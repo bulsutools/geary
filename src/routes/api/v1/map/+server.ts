@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
 import { searchCampusLocations } from '#lib/map-search';
+import { CAMPUS_MAP_DATA_ATTRIBUTION } from '#lib/map-attribution';
 import {
   LOCATION_CATEGORY_LABELS,
   type LocationCategory,
@@ -38,5 +39,5 @@ export const GET: RequestHandler = async ({ url, platform }) => {
     buildings,
   };
 
-  return apiJson(payload);
+  return apiJson({ ...payload, attribution: CAMPUS_MAP_DATA_ATTRIBUTION });
 };

@@ -225,6 +225,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   test('search result selection opens the selected article', async ({ page, browser, baseURL }) => {
     await page.goto('/');
     const input = page.locator('main input[role="combobox"]');
+    await expect(input).toHaveAttribute('data-search-ready', 'true');
     await input.fill('Latin Honors');
     const result = page.locator('main [role="option"]').first();
     await expect(result).toContainText('Can I Graduate With Honors?');
@@ -232,6 +233,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await expect(page).toHaveURL(/\/guides\/can-i-graduate-with-honors\/?$/);
 
     await page.goto('/');
+    await expect(input).toHaveAttribute('data-search-ready', 'true');
     await input.fill('Latin Honors');
     await expect(result).toBeVisible();
     await result.click();
@@ -241,7 +243,9 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     try {
       const mobilePage = await mobile.newPage();
       await mobilePage.goto('/');
-      await mobilePage.locator('main input[role="combobox"]').fill('Latin Honors');
+      const mobileInput = mobilePage.locator('main input[role="combobox"]');
+      await expect(mobileInput).toHaveAttribute('data-search-ready', 'true');
+      await mobileInput.fill('Latin Honors');
       const mobileResult = mobilePage.locator('main [role="option"]').first();
       await expect(mobileResult).toContainText('Can I Graduate With Honors?');
       await mobileResult.tap();
@@ -1045,12 +1049,7 @@ Test body.
       }
     }
 
-    const toggle = page.getByRole('button', { name: 'Pause ambient question stream' });
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await toggle.click();
-    await expect(page.getByRole('button', { name: 'Resume ambient question stream' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.ambient-bubbles')).toBeHidden();
   });
 });

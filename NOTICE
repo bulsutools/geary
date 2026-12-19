@@ -6,3 +6,9 @@ This product includes software developed as part of the Geary project.
 
 Project website: https://geary.bulsu.tools
 Source repository: https://github.com/shnflrsc/geary
+
+Campus map geographic data derived from OpenStreetMap:
+© OpenStreetMap contributors — https://www.openstreetmap.org/copyright
+Open Database License 1.0 — https://opendatacommons.org/licenses/odbl/1-0/
+Machine-readable map dataset: https://geary.bulsu.tools/api/v1/map
+See CAMPUS-MAP-LICENSING.md for scope and provenance.

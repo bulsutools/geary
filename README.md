@@ -111,6 +111,12 @@ Original content assets in `static/` follow the content license only where their
 
 ## Sources and attribution
 
+### Campus map
+
+The campus map contains geographic data from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Get the live, machine-readable map dataset from the [unfiltered map endpoint](https://geary.bulsu.tools/api/v1/map). Geary's own licensing grants apply to its eligible original software, styling, and independently collected content. See [Campus map licensing](./CAMPUS-MAP-LICENSING.md) for the provenance record, scope of the notices, and API reuse details.
+
+### Student guides
+
 Articles on Geary are sourced from
 
 1. Recent official BulSU PDFs and Board of Regents (BOR) resolutions (such as the Citizen's Charter 2026, updated admission guidelines, and official policy memos).

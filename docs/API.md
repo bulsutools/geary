@@ -84,10 +84,22 @@ interface MapApiResponse {
   parks: Array<{ name: string; svgPath: string; center: { x: number; y: number } }>;
   gates: Array<{ name: string; x: number; y: number; kind?: 'building-entrance' }>;
   buildings: CampusBuilding[];
+  attribution: MapDataAttribution;
+}
+
+interface MapDataAttribution {
+  credit: string;
+  sourceUrl: string;
+  license: string;
+  licenseUrl: string;
+  scope: string;
+  datasetUrl: string;
 }
 ```
 
 Building entrance markers are included in `gates` with `kind: 'building-entrance'`; existing campus gates omit `kind`.
+
+`attribution` identifies the OpenStreetMap-derived geographic data and its ODbL 1.0 terms. Keep the attribution and license information with redistributed geographic data. `datasetUrl` is an origin-relative link to the unfiltered dataset. The response also includes independently collected campus information, so the notice is scoped to the OpenStreetMap-derived portion. See [Campus map licensing](../CAMPUS-MAP-LICENSING.md) for details.
 
 ### Example
 
@@ -103,7 +115,7 @@ Returns a single campus building and its indoor locations/colleges.
 
 ### Response
 
-- `200 OK`: `{ "building": CampusBuilding }`
+- `200 OK`: `{ "building": CampusBuilding, "attribution": MapDataAttribution }`
 - `404 Not Found`: `{ "error": "Building not found: <id>" }`
 
 ### Example

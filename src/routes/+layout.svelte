@@ -121,7 +121,7 @@
   </main>
 
   {#if !hideFooter && !hideChrome}
-    <Footer />
     <AskPanel />
+    <Footer />
   {/if}
 </div>
