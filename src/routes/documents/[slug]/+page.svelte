@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ContributionDialog from '#lib/components/ContributionDialog.svelte';
+  import ContributionPrompt from '#lib/components/ContributionPrompt.svelte';
   import type { PageProps } from './$types';
   import DocumentFaqs from '#lib/components/documents/DocumentFaqs.svelte';
   import DocumentHeader from '#lib/components/documents/DocumentHeader.svelte';
@@ -9,6 +11,13 @@
   import DocumentSources from '#lib/components/documents/DocumentSources.svelte';
   import DocumentSummary from '#lib/components/documents/DocumentSummary.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
+
+  let contributionOpen = $state(false);
+  let contributionTrigger: HTMLElement | undefined = $state();
+  function suggestEdit(event: MouseEvent) {
+    contributionTrigger = event.currentTarget as HTMLElement;
+    contributionOpen = true;
+  }
 
   const { data }: PageProps = $props();
   const doc = $derived(data.doc);
@@ -26,10 +35,12 @@
 <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
   <div class="space-y-6">
     <DocumentHeader
+      onSuggest={suggestEdit}
       name={doc.name}
       shortDescription={doc.shortDescription}
       categoryMeta={data.categoryMeta}
       formattedDate={data.formattedDate}
+      pageUrl={data.documentUrl}
       freshness={data.freshness}
       verifiedBy={doc.verifiedBy}
     />
@@ -61,5 +72,10 @@
     {#if doc.sources && doc.sources.length > 0}
       <DocumentSources sources={doc.sources} />
     {/if}
+    <ContributionPrompt kind="document" onSuggest={suggestEdit} />
   </div>
 </div>
+
+{#key doc.slug}
+<ContributionDialog bind:open={contributionOpen} context={{ type: 'document', slug: doc.slug, title: doc.name }} siteKey={data.turnstileSiteKey} returnFocus={contributionTrigger} />
+{/key}

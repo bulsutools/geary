@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResourceSearch from '#lib/components/ResourceSearch.svelte';
   import type { PageProps } from './$types';
   import { page } from '$app/state';
   import { Select, Tabs } from 'bits-ui';
@@ -9,6 +10,9 @@
   import { CATEGORY_ICON_PATHS } from '../../data/categories';
 
   const { data }: PageProps = $props();
+  let query = $state('');
+  $effect(() => { query = page.url.searchParams.get('q') ?? ''; });
+
 
   const initialCategory = $derived.by<DocumentCategorySlug | 'all'>(() => {
     const param = page.url.searchParams.get('category');
@@ -32,7 +36,7 @@
   const filteredDocuments = $derived(
     filterDocuments(
       data.documents,
-      '',
+      query,
       activeCategory === 'all' ? 'all' : (activeCategory as DocumentCategorySlug),
     ),
   );
@@ -56,9 +60,15 @@
 />
 
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-  <h1 class="mb-6 font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
-    Documents
+  <h1 class="flex items-center gap-3 font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7 shrink-0 text-brand-crimson sm:h-8 sm:w-8">
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M9 13h6 M9 17h6" />
+    </svg>
+    <span>Documents</span>
   </h1>
+  <p class="mt-2.5 mb-6 max-w-2xl text-base leading-relaxed text-ink-secondary">Find the requirements, fees, and steps for requesting BulSU documents.</p>
+
+  <ResourceSearch bind:query resource="Documents" />
 
   <div class="mb-5 lg:hidden">
     <Select.Root type="single" bind:value={activeCategory}>
@@ -188,6 +198,8 @@
             {categoryMeta.title}
           </p>
         </a>
+      {:else}
+        <p role="status" class="col-span-full py-6 text-sm text-ink-secondary">No matching documents. Try another search.</p>
       {/each}
     </div>
   </Tabs.Root>

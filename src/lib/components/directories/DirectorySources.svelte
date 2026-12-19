@@ -6,7 +6,7 @@
     formattedDate: string;
   }
 
-  const { sources, formattedDate }: Props = $props();
+  const { sources }: Props = $props();
 </script>
 
 <section aria-labelledby="directory-sources-heading">
@@ -37,9 +37,5 @@
         </li>
       {/each}
     </ul>
-    <p class="mt-3 text-ink-muted">
-      Collection verified against official listings on {formattedDate}. Individual organization pages and links may change independently.
-      <a href="/contribute" class="font-medium text-brand-crimson hover:underline">Suggest an update</a>.
-    </p>
   </div>
 </section>

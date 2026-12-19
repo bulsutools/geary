@@ -77,6 +77,7 @@
     | 'move-shape'
     | 'pending-move'
     | 'pending-scale'
+    | 'pending-rotate'
     | 'pending-vertex'
     | 'pending-gate'
     | null
@@ -87,6 +88,35 @@
   let dragBasePoints = $state<MapPoint[]>([]);
   let dragBaseBounds = $state<{ minX: number; minY: number; maxX: number; maxY: number } | null>(null);
   let dragHandle = $state<TransformHandle | null>(null);
+  let dragRotateCenter = $state<MapPoint | null>(null);
+  let dragStartAngle = $state(0);
+  let pendingRotation = $state(0);
+  let dragBaseRotation = $state(0);
+  let dragBaseLocalPoints = $state<MapPoint[]>([]);
+
+  function rotatePoint(p: MapPoint, center: MapPoint, angle: number): MapPoint {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const dx = p.x - center.x;
+    const dy = p.y - center.y;
+    return {
+      x: center.x + dx * cos - dy * sin,
+      y: center.y + dx * sin + dy * cos,
+    };
+  }
+
+  function startPendingRotate(e: PointerEvent) {
+    if (!pendingParsed || !pendingBounds) return;
+    e.stopPropagation();
+    const pt = clientPointToSvg(viewport.svgEl ?? null, e.clientX, e.clientY);
+    if (!pt) return;
+    const center = { x: pendingBounds.cx, y: pendingBounds.cy };
+    dragKind = 'pending-rotate';
+    dragRotateCenter = center;
+    dragStartAngle = Math.atan2(pt.y - center.y, pt.x - center.x);
+    dragBaseRotation = pendingRotation;
+    dragBasePoints = pendingParsed.points.map((p) => ({ ...p }));
+  }
 
   // Locations & colleges forms
   let locId = $state('');
@@ -228,18 +258,32 @@
   );
 
   const pendingBounds = $derived.by(() => {
-    if (!pendingParsed || pendingParsed.points.length === 0) return null;
+    if (!pendingParsed || pendingParsed.points.length === 0 || !pendingShape) return null;
+    const center = { x: pendingShape.x, y: pendingShape.y };
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
     for (const p of pendingParsed.points) {
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y > maxY) maxY = p.y;
+      const lp = rotatePoint(p, center, -pendingRotation);
+      if (lp.x < minX) minX = lp.x;
+      if (lp.y < minY) minY = lp.y;
+      if (lp.x > maxX) maxX = lp.x;
+      if (lp.y > maxY) maxY = lp.y;
     }
-    return { minX, minY, maxX, maxY };
+    return { minX, minY, maxX, maxY, cx: center.x, cy: center.y };
+  });
+
+  const pendingCornerRotateZones = $derived.by(() => {
+    if (!pendingBounds) return [] as Array<{ id: string; x: number; y: number }>;
+    const { minX, minY, maxX, maxY } = pendingBounds;
+    const off = 11;
+    return [
+      { id: 'rot-nw', x: minX - off, y: minY - off },
+      { id: 'rot-ne', x: maxX + off, y: minY - off },
+      { id: 'rot-se', x: maxX + off, y: maxY + off },
+      { id: 'rot-sw', x: minX - off, y: maxY + off },
+    ];
   });
 
   const pendingTransformHandles = $derived.by(() => {
@@ -579,6 +623,7 @@
 
   function startPendingClosed(svgPath: string, center: MapPoint) {
     selection = null;
+    pendingRotation = 0;
     pendingShape = { kind: 'closed', svgPath, x: center.x, y: center.y };
     createTarget = 'building';
     newId = '';
@@ -704,31 +749,93 @@
       pt &&
       dragBaseBounds &&
       dragHandle &&
+      dragRotateCenter &&
       pendingShape?.kind === 'closed'
     ) {
+      const localPt = rotatePoint(pt, dragRotateCenter, -dragBaseRotation);
       const b = dragBaseBounds;
       let nextMinX = b.minX;
       let nextMaxX = b.maxX;
       let nextMinY = b.minY;
       let nextMaxY = b.maxY;
-      if (dragHandle.includes('w')) nextMinX = Math.min(pt.x, b.maxX - 4);
-      if (dragHandle.includes('e')) nextMaxX = Math.max(pt.x, b.minX + 4);
-      if (dragHandle.includes('n')) nextMinY = Math.min(pt.y, b.maxY - 4);
-      if (dragHandle.includes('s')) nextMaxY = Math.max(pt.y, b.minY + 4);
+      if (dragHandle.includes('w')) nextMinX = Math.min(localPt.x, b.maxX - 4);
+      if (dragHandle.includes('e')) nextMaxX = Math.max(localPt.x, b.minX + 4);
+      if (dragHandle.includes('n')) nextMinY = Math.min(localPt.y, b.maxY - 4);
+      if (dragHandle.includes('s')) nextMaxY = Math.max(localPt.y, b.minY + 4);
 
       const oldW = Math.max(b.maxX - b.minX, 1);
       const oldH = Math.max(b.maxY - b.minY, 1);
-      const newW = nextMaxX - nextMinX;
-      const newH = nextMaxY - nextMinY;
+      let newW = nextMaxX - nextMinX;
+      let newH = nextMaxY - nextMinY;
 
-      const scaled = dragBasePoints.map((p) => ({
-        x: Math.round((nextMinX + ((p.x - b.minX) / oldW) * newW) * 10) / 10,
-        y: Math.round((nextMinY + ((p.y - b.minY) / oldH) * newH) * 10) / 10,
-      }));
+      if (event.shiftKey) {
+        if (dragHandle.length === 2) {
+          const scale = Math.max(newW / oldW, newH / oldH);
+          newW = oldW * scale;
+          newH = oldH * scale;
+          if (dragHandle.includes('w')) nextMinX = b.maxX - newW;
+          else nextMaxX = b.minX + newW;
+          if (dragHandle.includes('n')) nextMinY = b.maxY - newH;
+          else nextMaxY = b.minY + newH;
+        } else if (dragHandle === 'e' || dragHandle === 'w') {
+          const scale = newW / oldW;
+          newH = oldH * scale;
+          const midY = (b.minY + b.maxY) / 2;
+          nextMinY = midY - newH / 2;
+          nextMaxY = midY + newH / 2;
+        } else {
+          const scale = newH / oldH;
+          newW = oldW * scale;
+          const midX = (b.minX + b.maxX) / 2;
+          nextMinX = midX - newW / 2;
+          nextMaxX = midX + newW / 2;
+        }
+      }
+
+      const scaled = dragBaseLocalPoints.map((lp) => {
+        const mapped = {
+          x: nextMinX + ((lp.x - b.minX) / oldW) * newW,
+          y: nextMinY + ((lp.y - b.minY) / oldH) * newH,
+        };
+        const world = rotatePoint(mapped, dragRotateCenter!, dragBaseRotation);
+        return {
+          x: Math.round(world.x * 10) / 10,
+          y: Math.round(world.y * 10) / 10,
+        };
+      });
       const center = computeCentroid(scaled);
       pendingShape = {
         ...pendingShape,
         svgPath: serializeVertices(scaled, true),
+        x: center.x,
+        y: center.y,
+      };
+      return;
+    }
+
+    if (
+      dragKind === 'pending-rotate' &&
+      pt &&
+      dragRotateCenter &&
+      pendingShape?.kind === 'closed'
+    ) {
+      let delta = Math.atan2(pt.y - dragRotateCenter.y, pt.x - dragRotateCenter.x) - dragStartAngle;
+      if (event.shiftKey) {
+        const snap = Math.PI / 12; // 15 deg increments
+        delta = Math.round(delta / snap) * snap;
+      }
+      pendingRotation = dragBaseRotation + delta;
+      const rotated = dragBasePoints.map((p) => {
+        const world = rotatePoint(p, dragRotateCenter!, delta);
+        return {
+          x: Math.round(world.x * 10) / 10,
+          y: Math.round(world.y * 10) / 10,
+        };
+      });
+      const center = computeCentroid(rotated);
+      pendingShape = {
+        ...pendingShape,
+        svgPath: serializeVertices(rotated, true),
         x: center.x,
         y: center.y,
       };
@@ -1688,38 +1795,85 @@
           </text>
 
           {#if pendingBounds}
-            <rect
-              x={pendingBounds.minX}
-              y={pendingBounds.minY}
-              width={pendingBounds.maxX - pendingBounds.minX}
-              height={pendingBounds.maxY - pendingBounds.minY}
-              fill="none"
-              stroke="var(--color-brand-crimson)"
-              stroke-width="1"
-              stroke-dasharray="4 3"
-              class="pointer-events-none"
-            />
-            {#each pendingTransformHandles as h (h.id)}
+            {@const rotX = (pendingBounds.minX + pendingBounds.maxX) / 2}
+            {@const rotY = pendingBounds.minY - 22}
+            {@const rotDeg = (pendingRotation * 180) / Math.PI}
+            <g transform={`rotate(${rotDeg} ${pendingBounds.cx} ${pendingBounds.cy})`}>
               <rect
+                x={pendingBounds.minX}
+                y={pendingBounds.minY}
+                width={pendingBounds.maxX - pendingBounds.minX}
+                height={pendingBounds.maxY - pendingBounds.minY}
+                fill="none"
+                stroke="var(--color-brand-crimson)"
+                stroke-width="1"
+                stroke-dasharray="4 3"
+                class="pointer-events-none"
+              />
+              <line
+                x1={rotX}
+                y1={pendingBounds.minY}
+                x2={rotX}
+                y2={rotY}
+                stroke="var(--color-brand-crimson)"
+                stroke-width="1"
+                class="pointer-events-none"
+              />
+              <circle
                 role="presentation"
-                x={h.x - 4}
-                y={h.y - 4}
-                width="8"
-                height="8"
+                cx={rotX}
+                cy={rotY}
+                r="4.5"
                 fill="#fff"
                 stroke="var(--color-brand-crimson)"
                 stroke-width="1.5"
-                class={h.cursor}
-                onpointerdown={(e) => {
-                  if (!pendingParsed || !pendingBounds) return;
-                  e.stopPropagation();
-                  dragKind = 'pending-scale';
-                  dragHandle = h.id;
-                  dragBasePoints = pendingParsed.points.map((p) => ({ ...p }));
-                  dragBaseBounds = { ...pendingBounds };
-                }}
+                class="cursor-grab active:cursor-grabbing"
+                onpointerdown={startPendingRotate}
               />
-            {/each}
+              {#each pendingCornerRotateZones as z (z.id)}
+                <circle
+                  role="presentation"
+                  cx={z.x}
+                  cy={z.y}
+                  r="10"
+                  fill="transparent"
+                  class="cursor-grab active:cursor-grabbing"
+                  onpointerdown={startPendingRotate}
+                />
+              {/each}
+              {#each pendingTransformHandles as h (h.id)}
+                <rect
+                  role="presentation"
+                  x={h.x - 4}
+                  y={h.y - 4}
+                  width="8"
+                  height="8"
+                  fill="#fff"
+                  stroke="var(--color-brand-crimson)"
+                  stroke-width="1.5"
+                  class={h.cursor}
+                  onpointerdown={(e) => {
+                    if (!pendingParsed || !pendingBounds) return;
+                    e.stopPropagation();
+                    const center = { x: pendingBounds.cx, y: pendingBounds.cy };
+                    dragKind = 'pending-scale';
+                    dragHandle = h.id;
+                    dragRotateCenter = center;
+                    dragBaseRotation = pendingRotation;
+                    dragBasePoints = pendingParsed.points.map((p) => ({ ...p }));
+                    dragBaseLocalPoints = pendingParsed.points.map((p) =>
+                      rotatePoint(p, center, -pendingRotation),
+                    );
+                    dragBaseBounds = {
+                      minX: pendingBounds.minX,
+                      minY: pendingBounds.minY,
+                      maxX: pendingBounds.maxX,
+                      maxY: pendingBounds.maxY,
+                    };
+                  }}
+                />
+              {/each}
+            </g>
           {/if}
 
           {#if pendingParsed && pendingParsed.points.length !== 4}

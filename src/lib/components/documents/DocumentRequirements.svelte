@@ -105,7 +105,7 @@
   </div>
 
   <div class="mt-3 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-    <div class="space-y-2">
+    <div class="divide-y divide-border-subtle">
       {#each groups as group, index (group.group ?? index)}
         {#if group.group}
           <details

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ContributionDialog from '#lib/components/ContributionDialog.svelte';
+  import ContributionPrompt from '#lib/components/ContributionPrompt.svelte';
   import type { PageProps } from './$types';
   import { page } from '$app/state';
   import SeoHead from '#lib/components/SeoHead.svelte';
@@ -25,6 +27,13 @@
     type ProgramExamTypeFilter,
     type ProgramSortOrder,
   } from '#lib/directories';
+
+  let contributionOpen = $state(false);
+  let contributionTrigger: HTMLElement | undefined = $state();
+  function suggestEdit(event: MouseEvent) {
+    contributionTrigger = event.currentTarget as HTMLElement;
+    contributionOpen = true;
+  }
 
   const { data }: PageProps = $props();
   const dir = $derived(data.directory);
@@ -133,9 +142,11 @@
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
   <div class="space-y-6">
     <DirectoryHeader
+      onSuggest={suggestEdit}
       title={dir.title}
       description={dir.description}
       formattedDate={data.formattedDate}
+      pageUrl={data.directoryUrl}
       freshness={data.freshness}
       verifiedBy={dir.verifiedBy}
     />
@@ -272,5 +283,10 @@
     {/if}
 
     <DirectorySources sources={dir.sources} formattedDate={data.formattedDate} />
+    <ContributionPrompt kind="directory" onSuggest={suggestEdit} />
   </div>
 </div>
+
+{#key dir.slug}
+<ContributionDialog bind:open={contributionOpen} context={{ type: 'directory', slug: dir.slug, title: dir.title }} siteKey={data.turnstileSiteKey} returnFocus={contributionTrigger} />
+{/key}
