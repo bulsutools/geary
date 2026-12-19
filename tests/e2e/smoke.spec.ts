@@ -1049,12 +1049,7 @@ Test body.
       }
     }
 
-    const toggle = page.getByRole('button', { name: 'Pause ambient question stream' });
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await toggle.click();
-    await expect(page.getByRole('button', { name: 'Resume ambient question stream' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.ambient-bubbles')).toBeHidden();
   });
 });

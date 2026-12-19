@@ -23,10 +23,10 @@
   jsonLd={websiteJsonLd}
 />
 
-<section class="relative z-20 flex flex-1 items-center bg-canvas-paper pt-14 pb-6 sm:py-8">
+<section class="relative z-20 grid flex-1 grid-cols-1 grid-rows-[minmax(3.5rem,1fr)_auto_minmax(3rem,1fr)] bg-canvas-paper md:flex md:items-center md:py-8">
   <AmbientQuestionBubbles />
 
-  <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+  <div class="relative z-10 col-start-1 row-start-2 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
     <div class="mx-auto max-w-2xl text-center">
       <div class="mx-auto flex w-fit items-center justify-center gap-3.5 text-left">
         <svg aria-hidden="true" viewBox="0 0 32 32" class="hero-logo-intro h-11 w-11 shrink-0 sm:h-14 sm:w-14">

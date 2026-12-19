@@ -31,12 +31,22 @@
     { label: 'Campus Map', href: '/map', key: 'map' as const, icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
   ];
 
+  const MISC_LINKS = [
+    { label: 'Geary API', key: 'api', disabled: true, icon: 'M8 8 4 12l4 4 M16 8l4 4-4 4 M14 4l-4 16' },
+    { label: 'About Geary', href: '/about', key: 'about', icon: 'M12 17v-5 M12 8h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z' },
+    { label: 'Contribute', href: '/contribute', key: 'contribute', icon: 'M12 5v14 M5 12h14' },
+  ];
+
   const currentSection = $derived(activeNav ?? (activeCategory ? 'articles' : undefined));
   const isHome = $derived(activeNav === 'home');
 
   let mobileOpen = $state(false);
   let exploreOpen = $state(false);
   let mobileExploreOpen = $state(false);
+  let miscOpen = $state(false);
+  let mobileMiscOpen = $state(false);
+  let miscContainerEl: HTMLDivElement | undefined = $state();
+  let miscTriggerEl: HTMLButtonElement | undefined = $state();
   let exploreContainerEl: HTMLDivElement | undefined = $state();
   let exploreTriggerEl: HTMLButtonElement | undefined = $state();
 
@@ -45,6 +55,8 @@
     mobileOpen = false;
     exploreOpen = false;
     mobileExploreOpen = false;
+    miscOpen = false;
+    mobileMiscOpen = false;
   });
 
   $effect(() => {
@@ -58,6 +70,25 @@
       if (event.key === 'Escape') {
         exploreOpen = false;
         exploreTriggerEl?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  });
+
+  $effect(() => {
+    if (!miscOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !miscContainerEl?.contains(event.target)) miscOpen = false;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        miscOpen = false;
+        miscTriggerEl?.focus();
       }
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -142,8 +173,29 @@
           </div>
         </div>
         {#if BOOTH_DIRECTORY_ENABLED}<a href="/booths" aria-current={currentSection === 'booths' ? 'page' : undefined} class={`rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'booths' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>ALABFest</a>{/if}
-        <a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>About Geary</a>
-        <a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>Contribute</a>
+        <div bind:this={miscContainerEl} class="relative">
+          <button bind:this={miscTriggerEl} type="button" aria-expanded={miscOpen} aria-haspopup="true"
+            onclick={() => (miscOpen = !miscOpen)}
+            class={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${currentSection === 'about' || currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-brand-crimson'}`}>
+            Miscellaneous
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg>
+          </button>
+          <div inert={!miscOpen} class={`absolute left-0 top-full z-50 mt-2 w-52 origin-top-left rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg motion-safe:transition-[opacity,transform,visibility] motion-safe:duration-150 ease-out ${miscOpen ? 'visible pointer-events-auto translate-y-0 scale-100 opacity-100' : 'invisible pointer-events-none -translate-y-1 scale-[0.97] opacity-0'}`}>
+            {#each MISC_LINKS as item (item.key)}
+              {#if item.disabled}
+                <span aria-disabled="true" title="Coming soon" class="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d={item.icon} /></svg>
+                  <span>{item.label}</span>
+                </span>
+              {:else}
+                <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted"><path d={item.icon} /></svg>
+                  <span>{item.label}</span>
+                </a>
+              {/if}
+            {/each}
+          </div>
+        </div>
       </nav>
     </div>
 
@@ -249,8 +301,30 @@
         </Collapsible.Root>
       </li>
       {#if BOOTH_DIRECTORY_ENABLED}<li><a href="/booths" aria-current={currentSection === 'booths' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'booths' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>ALABFest</a></li>{/if}
-      <li><a href="/about" aria-current={currentSection === 'about' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'about' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>About Geary</a></li>
-      <li><a href="/contribute" aria-current={currentSection === 'contribute' ? 'page' : undefined} class={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium ${currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Contribute</a></li>
+      <li>
+        <Collapsible.Root bind:open={mobileMiscOpen} class="group">
+          <Collapsible.Trigger class={`flex w-full min-h-[44px] cursor-pointer items-center justify-between rounded-lg px-3 text-sm font-medium ${currentSection === 'about' || currentSection === 'contribute' ? 'bg-brand-crimson-wash text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>Miscellaneous <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4"><path d="m4 6 4 4 4-4" /></svg></Collapsible.Trigger>
+          <Collapsible.Content class="geary-disclosure">
+            <ul class="ml-3 origin-top border-l border-border-subtle pl-2">
+              {#each MISC_LINKS as item (item.key)}
+                <li>
+                  {#if item.disabled}
+                    <span aria-disabled="true" title="Coming soon" class="flex min-h-[44px] cursor-not-allowed items-center gap-2.5 rounded-lg px-3 text-sm text-ink-muted">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d={item.icon} /></svg>
+                      <span>{item.label}</span>
+                    </span>
+                  {:else}
+                    <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted"><path d={item.icon} /></svg>
+                      <span>{item.label}</span>
+                    </a>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </Collapsible.Content>
+        </Collapsible.Root>
+      </li>
     </ul>
   </nav>
   </Popover.ContentStatic>
