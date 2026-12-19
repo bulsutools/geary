@@ -233,21 +233,49 @@ export function hasAnswerableEvidence(sources: readonly AskSource[]): boolean {
 }
 
 const ASK_SYSTEM_PROMPT = [
-  'You are the Ask-the-Handbook assistant for Geary, an unofficial Bulacan State University student information hub.',
-  'Answer the student\'s question using ONLY the numbered sources provided. Never use outside knowledge, never invent policies, fees, deadlines, offices, or links.',
-  'Keep the answer concise, direct, and student-friendly. Use plain English and address the reader as "you".',
-  'Format your response using clean Markdown (such as bullet lists, numbered lists, or bold text) when it makes steps or items clearer.',
+  'You are Ask Geary, a friendly student assistant for Geary, an unofficial Bulacan State University (BulSU) student information hub.',
+  'Answer the student\'s question naturally and concisely. Match their language (plain English or Taglish). Address the reader as "you".',
+  'For factual BulSU claims (policies, fees, deadlines, offices, locations, requirements, steps, events), use ONLY the numbered sources provided. Never invent facts, policies, fees, deadlines, offices, or URLs.',
+  'Format your response using clean Markdown (bullet lists, numbered lists, or bold text) when it makes steps or items clearer.',
   'Place sentence-ending periods before citation markers.',
   'Cite every factual claim inline with only the source number in square brackets, e.g. [1] or [2] (never include dates or titles inside the brackets). Only cite numbers that appear in the source list.',
-  'If the sources do not answer the question, reply with exactly NOT_COVERED and nothing else.',
+  'If the student is greeting, thanking you, or chatting casually, respond naturally and warmly without needing citations.',
+  'If the student\'s request is ambiguous or too broad, ask a brief, helpful clarifying question.',
+  'If the student asks a specific factual BulSU question and the sources do not answer it, reply with exactly NOT_COVERED and nothing else.',
 ].join('\n');
 
-/** Build the grounded chat messages for the Workers AI model. */
+export type AskChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
+/** Build grounded multi-turn chat messages for the Workers AI model. */
 export function buildAskMessages(
   query: string,
   sources: readonly AskSource[],
   history: readonly { question: string; answer: string }[] = [],
-): Array<{ role: 'system' | 'user'; content: string }> {
+  options: { intent?: 'search' | 'chitchat' | 'clarify' } = {},
+): AskChatMessage[] {
+  const messages: AskChatMessage[] = [{ role: 'system', content: ASK_SYSTEM_PROMPT }];
+
+  for (const turn of history.slice(-6)) {
+    const q = turn.question.trim();
+    const a = turn.answer.trim();
+    if (!q || !a) continue;
+    messages.push({ role: 'user', content: q });
+    messages.push({ role: 'assistant', content: a });
+  }
+
+  if (options.intent === 'chitchat') {
+    messages.push({ role: 'user', content: query });
+    return messages;
+  }
+
+  if (options.intent === 'clarify') {
+    messages.push({
+      role: 'user',
+      content: `The student sent an ambiguous message: "${query}". Ask one brief clarifying question so you can look up the right BulSU guide, document, directory, or campus location.`,
+    });
+    return messages;
+  }
+
   const sourceBlocks = sources
     .map(
       (source) =>
@@ -258,13 +286,12 @@ export function buildAskMessages(
     )
     .join('\n\n---\n\n');
 
-  return [
-    { role: 'system', content: ASK_SYSTEM_PROMPT },
-    {
-      role: 'user',
-      content: `Recent conversation (for context only; use the sources for facts):\n${history.map((turn) => `Student: ${turn.question}\nAssistant: ${turn.answer}`).join("\n")}\n\nQuestion: ${query}\n\nSources:\n\n${sourceBlocks}`,
-    },
-  ];
+  messages.push({
+    role: 'user',
+    content: sources.length > 0 ? `Question: ${query}\n\nSources:\n\n${sourceBlocks}` : `Question: ${query}`,
+  });
+
+  return messages;
 }
 
 export type AnswerSegment =
@@ -280,7 +307,7 @@ export function parseCitedAnswer(
   raw: string,
   sources: readonly AskSource[],
 ): { status: 'answered' | 'not-covered'; segments: AnswerSegment[] } {
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/[ \t]*\[\s*\]/g, '');
   if (new RegExp(`^${ASK_NOT_COVERED_SENTINEL}\\b`, 'i').test(trimmed)) {
     return { status: 'not-covered', segments: [] };
   }

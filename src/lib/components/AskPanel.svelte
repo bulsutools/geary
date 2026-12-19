@@ -1,31 +1,3 @@
-<script module lang="ts">
-  import type { AskIndexItem } from '#lib/ask';
-
-  let cachedAskIndex: AskIndexItem[] | null = null;
-  let pendingAskIndex: Promise<AskIndexItem[]> | null = null;
-
-  async function loadAskIndex(): Promise<AskIndexItem[]> {
-    if (cachedAskIndex) {
-      return cachedAskIndex;
-    }
-    if (!pendingAskIndex) {
-      pendingAskIndex = fetch('/ask-index.json')
-        .then(async (response) => {
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-          const data = (await response.json()) as AskIndexItem[];
-          cachedAskIndex = data;
-          return data;
-        })
-        .finally(() => {
-          pendingAskIndex = null;
-        });
-    }
-    return pendingAskIndex;
-  }
-</script>
-
 <script lang="ts">
   import { tick } from 'svelte';
   import { animate } from 'motion';
@@ -34,11 +6,8 @@
   import { goto } from '$app/navigation';
   import { formatArticleDate } from '#lib/articles';
   import {
-    hasAnswerableEvidence,
-    retrieveFollowUpSources,
     parseCitedAnswer,
     renderAskAnswerHtml,
-    retrieveAskSources,
     type AnswerSegment,
     type AskSource,
   } from '#lib/ask';
@@ -181,89 +150,141 @@
     };
   });
 
-  function conversationalReply(question: string): string | undefined {
-    const text = question.toLowerCase().replace(/[^a-z0-9\s']/g, '').trim().replace(/\s+/g, ' ');
-    if (/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(text)) return 'Hi! What can I help you find about BulSU?';
-    if (/^(thanks|thank you|thank you so much|thanks so much|thank u)$/.test(text)) return "You're welcome!";
-    if (/^(bye|goodbye|see you)$/.test(text)) return 'Take care!';
-    if (/^(how are you|how are you doing)$/.test(text)) return 'Ready to help! What would you like to know?';
-    if (/^(who are you|what are you)$/.test(text)) return "I'm Ask Geary. I answer questions using information from Geary's sources.";
-    if (/^(what can you do|what do you do|help)$/.test(text)) return 'I can help you find information in Geary. Try asking how to request a transcript or file a leave of absence.';
-    if (/^(can you help me|i have another question)$/.test(text)) return 'Sure! What would you like to know?';
-    if (/^(i dont understand|i don't understand|i am confused|im confused)$/.test(text)) return 'No problem. Which part would you like me to explain?';
-    if (/^(tell me more|explain more)$/.test(text)) return 'Which part would you like me to explain?';
-    if (/^(thats wrong|that's wrong|that is wrong)$/.test(text)) return 'Thanks for pointing that out. Which detail seems wrong?';
-    if (/^(what is the weather|whats the weather|what's the weather)$/.test(text)) return "I don't have live weather information. I can help you find BulSU information in Geary.";
-    if (/^(write my essay|write an essay for me)$/.test(text)) return 'I can help you find and understand information in Geary.';
-    return undefined;
-  }
-
   async function submitQuestion(question: string) {
     const trimmed = question.trim();
     if (!trimmed || busy) return;
 
     if (lastQuestion) history = [...history, { question: lastQuestion, phase, sources, segments }];
     query = '';
-    phase = 'loading';
+    phase = 'asking';
     sources = [];
     segments = [];
     lastQuestion = trimmed;
-    const reply = conversationalReply(trimmed);
-    if (reply) {
-      segments = [{ type: 'text', text: reply }];
-      phase = 'answered';
-      await tick();
-      if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-      return;
-    }
     await tick();
     if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-
-    let items;
-    try {
-      items = await loadAskIndex();
-    } catch {
-      phase = 'index-error';
-      return;
-    }
-
-    const previous = history.at(-1);
-    const referential = /\b(it|its|they|them|their|that|those|this|these)\b/i.test(trimmed);
-    const retrieved = referential && previous?.sources.length
-      ? retrieveFollowUpSources(items, trimmed, previous.sources)
-      : retrieveAskSources(items, trimmed);
-    if (!hasAnswerableEvidence(retrieved)) {
-      sources = [];
-      phase = 'not-covered';
-      return;
-    }
-
-    sources = retrieved;
-    phase = 'asking';
 
     try {
       const response = await fetch('/api/ask', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: trimmed, sources: retrieved, history: history.filter((turn) => turn.phase === 'answered').slice(-4).map((turn) => ({
-          question: turn.question,
-          answer: turn.segments.filter((segment) => segment.type === 'text').map((segment) => segment.text).join(''),
-        })) }),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream, application/json',
+        },
+        body: JSON.stringify({
+          query: trimmed,
+          currentPath: page.url.pathname,
+          stream: true,
+          history: history
+            .filter((turn) => turn.phase === 'answered')
+            .slice(-6)
+            .map((turn) => ({
+              question: turn.question,
+              answer: turn.segments
+                .filter((segment) => segment.type === 'text')
+                .map((segment) => segment.text)
+                .join(''),
+            })),
+        }),
       });
+
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
-      const data = (await response.json()) as { answer?: string };
-      const parsed = parseCitedAnswer(data.answer ?? '', retrieved);
-      if (parsed.status === 'not-covered') {
-        phase = 'not-covered';
-      } else if (!parsed.segments.some((segment) => segment.type === 'citation')) {
-        phase = 'uncited';
+
+      const contentType = response.headers.get('content-type') ?? '';
+      let retrievedSources: AskSource[] = [];
+      let intent: 'search' | 'chitchat' | 'clarify' = 'search';
+      let rawAnswer = '';
+
+      if (contentType.includes('text/event-stream') && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let currentEvent = 'message';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+
+          for (const line of lines) {
+            const trimmedLine = line.trim();
+            if (!trimmedLine) {
+              currentEvent = 'message';
+              continue;
+            }
+            if (trimmedLine.startsWith('event:')) {
+              currentEvent = trimmedLine.slice(6).trim();
+              continue;
+            }
+            if (!trimmedLine.startsWith('data:')) continue;
+            const payloadStr = trimmedLine.slice(5).trim();
+            if (!payloadStr) continue;
+
+            const payload = JSON.parse(payloadStr) as Record<string, unknown>;
+            if (currentEvent === 'meta') {
+              if (Array.isArray(payload.sources)) {
+                retrievedSources = payload.sources as AskSource[];
+                sources = retrievedSources;
+              }
+              if (
+                payload.intent === 'chitchat' ||
+                payload.intent === 'clarify' ||
+                payload.intent === 'search'
+              ) {
+                intent = payload.intent;
+              }
+            } else if (currentEvent === 'token') {
+              const delta = typeof payload.text === 'string' ? payload.text : '';
+              if (delta) {
+                rawAnswer += delta;
+                segments = [{ type: 'text', text: rawAnswer }];
+                if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+              }
+            } else if (currentEvent === 'done') {
+              if (typeof payload.answer === 'string') rawAnswer = payload.answer;
+            } else if (currentEvent === 'error') {
+              throw new Error(typeof payload.error === 'string' ? payload.error : 'Stream error');
+            }
+          }
+        }
       } else {
-        segments = parsed.segments;
-        phase = 'answered';
+        const data = (await response.json()) as {
+          answer?: string;
+          sources?: AskSource[];
+          intent?: 'search' | 'chitchat' | 'clarify';
+        };
+        rawAnswer = data.answer ?? '';
+        retrievedSources = Array.isArray(data.sources) ? data.sources : [];
+        intent = data.intent ?? 'search';
+        sources = retrievedSources;
+      }
+
+      if (intent === 'chitchat' || intent === 'clarify') {
+        const cleaned = rawAnswer.trim();
+        if (!cleaned) {
+          phase = 'not-covered';
+        } else {
+          segments = [{ type: 'text', text: cleaned }];
+          phase = 'answered';
+        }
+      } else {
+        const parsed = parseCitedAnswer(rawAnswer, retrievedSources);
+        if (parsed.status === 'not-covered') {
+          segments = [];
+          phase = 'not-covered';
+        } else if (!parsed.segments.some((segment) => segment.type === 'citation')) {
+          segments = [];
+          phase = 'uncited';
+        } else {
+          segments = parsed.segments;
+          phase = 'answered';
+        }
       }
     } catch {
+      segments = [];
       phase = 'api-error';
     } finally {
       await tick();

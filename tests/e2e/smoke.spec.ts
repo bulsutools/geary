@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CATEGORY_SLUGS } from '../../src/data/categories';
+import { ASK_GEARY_ENABLED } from '../../src/lib/event-config';
 
 const ARTICLES_DIR = resolve(process.cwd(), 'src/content/articles');
 
@@ -883,6 +884,7 @@ Test body.
   test('TC-E2E-09: ask widget retrieves evidence locally and cites sources', async ({
     page,
   }) => {
+    test.skip(!ASK_GEARY_ENABLED, 'Ask Geary is temporarily disabled.');
     let askIndexFetches = 0;
     let apiAskCalls = 0;
     let lastApiPayload: { query?: string; sources?: Array<{ url?: string }> } = {};
@@ -961,6 +963,7 @@ Test body.
   test('TC-E2E-09b: ask widget degrades calmly when index or endpoint fails', async ({
     page,
   }) => {
+    test.skip(!ASK_GEARY_ENABLED, 'Ask Geary is temporarily disabled.');
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(String(error)));
 

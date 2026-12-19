@@ -1,6 +1,7 @@
 <script lang="ts">
   import { copyText } from '#lib/copy-text';
   import Breadcrumbs from './Breadcrumbs.svelte';
+  import MetadataChips from './MetadataChips.svelte';
   import ContributionDialog from './ContributionDialog.svelte';
   import ContributionPrompt from './ContributionPrompt.svelte';
   import ShareControls from './ShareControls.svelte';
@@ -170,29 +171,7 @@
         <p class="text-xs font-medium text-ink-secondary">
           Last Updated: {formattedDate}
         </p>
-        <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          {#if freshness}
-            {#if freshness.status === 'current'}
-              <span class="inline-flex min-w-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-800 [.dark_&]:text-emerald-300">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="M11 20A7 7 0 0 1 4 13C4 5 14 3 21 3c0 7-2 17-10 17Z" /><path d="M4 21c3-5 7-8 12-11" /></svg>
-                {freshness.score}% fresh
-              </span>
-            {:else if freshness.status === 'aging'}
-              <span class="inline-flex min-w-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 [.dark_&]:text-amber-300">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="M11 20A7 7 0 0 1 4 13C4 5 14 3 21 3c0 7-2 17-10 17Z" /><path d="M4 21c3-5 7-8 12-11" /></svg>
-                {freshness.score}% fresh · Details may have changed
-              </span>
-            {:else}
-              <span class="inline-flex min-w-0 items-center gap-1 rounded-full bg-brand-crimson-wash px-2 py-0.5 text-[11px] font-medium text-brand-crimson">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="M11 20A7 7 0 0 1 4 13C4 5 14 3 21 3c0 7-2 17-10 17Z" /><path d="M4 21c3-5 7-8 12-11" /></svg>
-                {freshness.score}% fresh
-              </span>
-            {/if}
-          {/if}
-          {#if verifiedBy}
-            <span class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-brand-crimson-wash px-2 py-0.5 text-[11px] font-medium text-brand-crimson [overflow-wrap:anywhere]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="m5 12 4 4L19 6" /></svg>Verified by {verifiedBy}</span>
-          {/if}
-        </div>
+        <MetadataChips {freshness} {verifiedBy} {formattedDate} class="w-full sm:w-auto" />
       </div>
 
       <ShareControls {title} {articleUrl} kind="student guide" onSuggest={suggestEdit} />

@@ -200,3 +200,19 @@ export const contributions = sqliteTable('contributions', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
+
+export const knowledgeChunks = sqliteTable('knowledge_chunks', {
+  id: text('id').primaryKey(),
+  sourceSlug: text('source_slug').notNull(),
+  contentType: text('content_type').notNull(),
+  title: text('title').notNull(),
+  url: text('url').notNull(),
+  categoryLabel: text('category_label').notNull(),
+  headingsJson: text('headings_json').notNull(),
+  updatedDate: text('updated_date').notNull(),
+  excerpt: text('excerpt').notNull(),
+  text: text('text').notNull(),
+  contentHash: text('content_hash').notNull(),
+  embeddingJson: text('embedding_json'),
+  updatedAt: text('updated_at').notNull(),
+});

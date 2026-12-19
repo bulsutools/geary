@@ -17,6 +17,7 @@
   import Header, { type NavSection } from '#lib/components/Header.svelte';
   import Footer from '#lib/components/Footer.svelte';
   import AskPanel from '#lib/components/AskPanel.svelte';
+  import { ASK_GEARY_ENABLED } from '#lib/event-config';
   import RouteLoader from '#lib/components/RouteLoader.svelte';
   import type { CategorySlug } from '../data/categories';
 
@@ -121,7 +122,7 @@
   </main>
 
   {#if !hideFooter && !hideChrome}
-    <AskPanel />
+    {#if ASK_GEARY_ENABLED}<AskPanel />{/if}
     <Footer />
   {/if}
 </div>
