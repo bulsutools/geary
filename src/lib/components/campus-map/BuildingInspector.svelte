@@ -1,6 +1,7 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { fade } from 'svelte/transition';
+  import type { Snippet } from 'svelte';
+  import { fade, fly } from 'svelte/transition';
   import type { CampusBuilding } from '#lib/map-types';
   import {
     getCollegeShortLabel,
@@ -12,11 +13,15 @@
   type SheetSnap = 'collapsed' | 'half' | 'expanded';
 
   const COLLAPSED_HEIGHT_PX = 104;
+  const ATTRIBUTION_HEIGHT_PX = 40;
   const HALF_HEIGHT_RATIO = 0.48;
   const EXPANDED_HEIGHT_RATIO = 0.82;
   const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
   interface Props {
+    attributionLinks: Snippet;
+    attributionDismissed: boolean;
+    onDismissAttribution: () => void;
     selectedBuilding: CampusBuilding | null;
     highlightedLocationId: string | null;
     onClearSelection: () => void;
@@ -25,6 +30,9 @@
   }
 
   const {
+    attributionLinks,
+    attributionDismissed,
+    onDismissAttribution,
     selectedBuilding,
     highlightedLocationId,
     onClearSelection,
@@ -32,6 +40,7 @@
     containerEl,
   }: Props = $props();
 
+  let sheetHandle: HTMLButtonElement | undefined = $state();
   let selectedFloor = $state<string>('all');
   let isDesktop = $state(false);
   let sheetSnap = $state<SheetSnap>('collapsed');
@@ -72,18 +81,12 @@
   const isMobileCollapsed = $derived(!isDesktop && sheetSnap === 'collapsed' && dragHeightPx === null);
   const locationCount = $derived(selectedBuilding?.locations.length ?? 0);
 
-  const mobileSheetStyle = $derived(
-    isDesktop
-      ? undefined
-      : `height: ${
-          dragHeightPx !== null
-            ? `${dragHeightPx}px`
-            : sheetSnap === 'collapsed'
-              ? `${COLLAPSED_HEIGHT_PX}px`
-              : sheetSnap === 'half'
-                ? `${HALF_HEIGHT_RATIO * 100}%`
-                : `${EXPANDED_HEIGHT_RATIO * 100}%`
-        }`,
+  const mobileSheetHeight = $derived(
+    dragHeightPx !== null
+      ? `${dragHeightPx}px`
+      : sheetSnap === 'collapsed'
+        ? `${COLLAPSED_HEIGHT_PX}px`
+        : `${(sheetSnap === 'half' ? HALF_HEIGHT_RATIO : EXPANDED_HEIGHT_RATIO) * 100}%`,
   );
 
   $effect(() => {
@@ -224,10 +227,38 @@
   }
 </script>
 
+{#if !attributionDismissed}
+  <div
+    role="group"
+    aria-label="Map attribution"
+    class="pointer-events-auto absolute inset-x-3 z-10 flex items-center justify-between gap-1 rounded-xl border border-border-subtle bg-surface-card px-2 text-xs text-ink-primary shadow-md lg:hidden"
+    style:bottom={`calc(${COLLAPSED_HEIGHT_PX}px + 0.5rem)`}
+    style:height={`${ATTRIBUTION_HEIGHT_PX}px`}
+    out:fly={{ y: 4, duration: reducedMotion ? 0 : 200 }}
+  >
+    <div class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2">
+      {@render attributionLinks()}
+    </div>
+    <button
+      type="button"
+      aria-label="Hide map attribution"
+      class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-border-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson"
+      onclick={() => {
+        onDismissAttribution();
+        sheetHandle?.focus();
+      }}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
+        <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
+{/if}
+
 <aside
   aria-live="polite"
   aria-label="Selected building locations"
-  style={mobileSheetStyle}
+  style:height={isDesktop ? undefined : mobileSheetHeight}
   class={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-2xl border-t border-border-subtle bg-surface-card shadow-[0_-8px_24px_rgba(0,0,0,0.12)] lg:static lg:inset-auto lg:h-auto! lg:min-h-0 lg:max-h-full lg:rounded-2xl lg:border lg:shadow-md ${
     dragHeightPx === null ? 'motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out' : 'transition-none'
   }`}
@@ -242,6 +273,7 @@
   >
     <button
       type="button"
+      bind:this={sheetHandle}
       onclick={cycleSheetSnap}
       aria-label={sheetSnap === 'expanded'
         ? 'Collapse building locations sheet'
@@ -319,71 +351,70 @@
     {/if}
   </div>
 
-  {#if selectedBuilding}
-    <div
-      class={`min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border-subtle px-4 py-3 [scrollbar-gutter:stable] ${
-        isMobileCollapsed ? 'hidden lg:block' : 'block'
-      }`}
-    >
-      {#if partitionedLocations.others.length > 0}
-        {#if groupedOthers.floorGroups.length > 1}
-          <div role="group" aria-label="Filter locations by floor" class="mb-3 flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onclick={() => {
-                selectedFloor = 'all';
-              }}
-              aria-pressed={selectedFloor === 'all'}
-              class={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-                selectedFloor === 'all'
-                  ? 'border-brand-crimson bg-brand-crimson text-white'
-                  : 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-border-strong hover:text-ink-primary'
-              }`}
-            >
-              All
-            </button>
-            {#each groupedOthers.floorGroups as group (group.floor)}
+  <div class={`min-h-0 flex-1 overflow-y-auto overscroll-contain lg:[scrollbar-gutter:stable] ${selectedBuilding ? 'lg:border-t lg:border-border-subtle' : 'lg:hidden'}`}>
+    {#if selectedBuilding}
+      <div class={`border-t border-border-subtle px-4 py-3 lg:border-t-0 ${isMobileCollapsed ? 'hidden lg:block' : 'block'}`}>
+        {#if partitionedLocations.others.length > 0}
+          {#if groupedOthers.floorGroups.length > 1}
+            <div role="group" aria-label="Filter locations by floor" class="mb-3 flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onclick={() => {
-                  selectedFloor = group.floor;
+                  selectedFloor = 'all';
                 }}
-                aria-pressed={selectedFloor === group.floor}
+                aria-pressed={selectedFloor === 'all'}
                 class={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-                  selectedFloor === group.floor
+                  selectedFloor === 'all'
                     ? 'border-brand-crimson bg-brand-crimson text-white'
                     : 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-border-strong hover:text-ink-primary'
                 }`}
               >
-                {group.floor}
+                All
               </button>
-            {/each}
-          </div>
-        {/if}
+              {#each groupedOthers.floorGroups as group (group.floor)}
+                <button
+                  type="button"
+                  onclick={() => {
+                    selectedFloor = group.floor;
+                  }}
+                  aria-pressed={selectedFloor === group.floor}
+                  class={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+                    selectedFloor === group.floor
+                      ? 'border-brand-crimson bg-brand-crimson text-white'
+                      : 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-border-strong hover:text-ink-primary'
+                  }`}
+                >
+                  {group.floor}
+                </button>
+              {/each}
+            </div>
+          {/if}
 
-        <ul bind:this={locationListEl} class="space-y-2 pb-2">
-          {#each filteredLocations as loc (loc.id)}
-            {@const isHighlightedLoc = highlightedLocationId === loc.id}
-            <li
-              data-search-match={isHighlightedLoc ? 'true' : undefined}
-              class={`rounded-lg border p-3 transition-colors ${
-                isHighlightedLoc
-                  ? 'border-brand-crimson bg-brand-crimson-wash/50 ring-1 ring-brand-crimson'
-                  : 'border-border-subtle bg-canvas-paper'
-              }`}
-            >
-              <p class="text-sm font-semibold text-ink-primary">{loc.name}</p>
-              <p class="mt-0.5 text-xs font-medium text-ink-secondary">
-                {getLocationType(loc)}
-              </p>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="text-sm text-ink-secondary">
-          No listed locations for this building yet.
-        </p>
-      {/if}
-    </div>
-  {/if}
+          <ul bind:this={locationListEl} class="space-y-2 pb-2">
+            {#each filteredLocations as loc (loc.id)}
+              {@const isHighlightedLoc = highlightedLocationId === loc.id}
+              {@const floorLabel = loc.floor?.trim()}
+              <li
+                data-search-match={isHighlightedLoc ? 'true' : undefined}
+                class={`rounded-lg border p-3 transition-colors ${
+                  isHighlightedLoc
+                    ? 'border-brand-crimson bg-brand-crimson-wash/50 ring-1 ring-brand-crimson'
+                    : 'border-border-subtle bg-canvas-paper'
+                }`}
+              >
+                <p class="text-sm font-semibold text-ink-primary">{loc.name}</p>
+                <p class="mt-0.5 text-xs font-medium text-ink-secondary">
+                  {getLocationType(loc)}{floorLabel ? ` · ${floorLabel}` : ''}
+                </p>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="text-sm text-ink-secondary">
+            No listed locations for this building yet.
+          </p>
+        {/if}
+      </div>
+    {/if}
+  </div>
 </aside>
