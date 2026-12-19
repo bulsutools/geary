@@ -537,7 +537,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       await page.goto(route);
 
       await expect(page.locator('header')).toHaveCount(1);
-      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(8);
+      await expect(page.locator('header nav[aria-label="Primary navigation"] a')).toHaveCount(9);
       await expect(page.locator('header nav[aria-label="Primary navigation"] a[href="/booths"]')).toHaveCount(0);
       await expect(page.locator('header nav[aria-label="Primary navigation"] button').filter({ hasText: 'Student Resources' })).toHaveCount(1);
       await expect(page.locator('main')).toHaveCount(1);

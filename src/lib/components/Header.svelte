@@ -6,7 +6,7 @@
   import SearchBar from './SearchBar.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
-  export type NavSection = 'home' | 'articles' | 'documents' | 'directories' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths';
+  export type NavSection = 'home' | 'articles' | 'documents' | 'directories' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths' | 'gwa-calculator';
 
   export interface HeaderAdminUser {
     githubLogin: string;
@@ -28,7 +28,8 @@
     { label: 'Documents', href: '/documents', key: 'documents' as const, icon: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M9 13h6 M9 17h6' },
     { label: 'Directories', href: '/directories', key: 'directories' as const, icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' },
     { label: 'Academic Calendar', href: '/calendar', key: 'calendar' as const, icon: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16' },
-    { label: 'Campus Map', href: '/map', key: 'map' as const, icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
+    { label: 'Campus Map', href: '/map', key: 'map' as const, icon: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' },
+    { label: 'GWA Calculator', href: 'https://gwa-calculator.bulsu.tools/', key: 'gwa-calculator' as const, icon: 'M5 3h14v18H5z M8 6h8v3H8z M8 13h.01 M12 13h.01 M16 13h.01 M8 17h.01 M12 17h.01 M16 17h.01' },
   ];
 
   const MISC_LINKS = [
@@ -163,11 +164,12 @@
             }`}
           >
             {#each EXPLORE_LINKS as item (item.key)}
-              <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>
+              <a href={item.href} target={item.key === 'gwa-calculator' ? '_blank' : undefined} rel={item.key === 'gwa-calculator' ? 'noopener noreferrer' : undefined} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
                   <path d={item.icon} />
                 </svg>
                 <span>{item.label}</span>
+                {#if item.key === 'gwa-calculator'}<span aria-hidden="true" class="text-ink-muted">↗</span>{/if}
               </a>
             {/each}
           </div>
@@ -288,11 +290,12 @@
           <ul class="ml-3 origin-top border-l border-border-subtle pl-2">
             {#each EXPLORE_LINKS as item (item.key)}
               <li>
-                <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>
+                <a href={item.href} target={item.key === 'gwa-calculator' ? '_blank' : undefined} rel={item.key === 'gwa-calculator' ? 'noopener noreferrer' : undefined} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
                     <path d={item.icon} />
                   </svg>
                   <span>{item.label}</span>
+                  {#if item.key === 'gwa-calculator'}<span aria-hidden="true" class="text-ink-muted">↗</span>{/if}
                 </a>
               </li>
             {/each}

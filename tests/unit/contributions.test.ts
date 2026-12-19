@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { migrate } from 'drizzle-orm/libsql/migrator';
+import { articles } from '../../src/lib/server/db/schema';
 import { getDb } from '../../src/lib/server/db';
 import { contributionSchema, countNewContributions, createContribution, deleteContribution, listContributions } from '../../src/lib/server/repositories/contributions';
 import { verifyTurnstile } from '../../src/lib/server/turnstile';
@@ -42,6 +43,36 @@ describe('Contribution submission and review', () => {
     const [item] = await listContributions(env);
     expect(item).toMatchObject({ name: 'Reader', email: 'reader@example.com' });
     await deleteContribution(item.id, 'admin', env);
+  });
+
+  test('guide suggestions validate and persist server-resolved context', async () => {
+    resetRateLimits();
+    await (await getDb(env)).insert(articles).values({
+      slug: 'context-test-guide', title: 'Context test guide', category: 'academics',
+      updatedDate: '2026-01-01', body: 'Guide body', html: '<p>Guide body</p>',
+      headingsJson: '[]', preview: 'Guide preview',
+    });
+    const submit = async (guideSlug: string, accepted = true) => {
+      const request = new Request('http://localhost/contribute', { method: 'POST',
+        body: new URLSearchParams({ ...valid, guideSlug, improvement: 'Missing information',
+          privacyAccepted: 'yes', 'cf-turnstile-response': 'token' }),
+      });
+      return publicActions.default({ request,
+        fetch: (async () => Response.json({ success: accepted })) as unknown as typeof fetch,
+        platform: { env }, getClientAddress: () => '127.0.0.46',
+      } as unknown as Parameters<typeof publicActions.default>[0]);
+    };
+    expect(await submit('nonexistent-guide')).toMatchObject({ status: 400 });
+    expect(await submit('context-test-guide', false)).toMatchObject({ status: 400 });
+    expect(await listContributions(env)).toHaveLength(0);
+    expect(await submit('context-test-guide')).toEqual({ success: true });
+    const [item] = await listContributions(env);
+    expect(item.message).toContain('Student guide: Context test guide');
+    expect(item.message).toContain('Guide slug: context-test-guide');
+    expect(item.message).toContain('Improvement: Missing information');
+    expect(item.message).toContain(valid.message);
+    await deleteContribution(item.id, 'admin', env);
+    resetRateLimits();
   });
 
   test('only verified valid submissions are saved; role checks protect review and deletion', async () => {

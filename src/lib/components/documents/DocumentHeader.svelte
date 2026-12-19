@@ -1,5 +1,6 @@
 <script lang="ts">
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+  import ShareControls from '#lib/components/ShareControls.svelte';
   import type { ArticleFreshness } from '#lib/freshness';
   import type { DocumentCategoryMeta } from '#lib/document-schema';
 
@@ -8,11 +9,13 @@
     shortDescription?: string;
     categoryMeta: DocumentCategoryMeta;
     formattedDate: string;
+    pageUrl: string;
+    onSuggest?: (event: MouseEvent) => void;
     freshness?: ArticleFreshness;
     verifiedBy?: string;
   }
 
-  const { name, shortDescription, categoryMeta, formattedDate, freshness, verifiedBy }: Props = $props();
+  const { name, shortDescription, categoryMeta, formattedDate, freshness, verifiedBy, pageUrl, onSuggest }: Props = $props();
 </script>
 
 <header class="border-b border-border-subtle pb-6">
@@ -35,7 +38,8 @@
     </p>
   {/if}
 
-  <div class="mt-4 flex flex-wrap items-center gap-2">
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
     <p class="text-xs font-medium text-ink-secondary">
       Last Updated: {formattedDate}
     </p>
@@ -71,6 +75,8 @@
         Verified by {verifiedBy}
       </span>
     {/if}
+    </div>
+    <ShareControls title={name} articleUrl={pageUrl} {onSuggest} kind="document" />
   </div>
 
   {#if freshness?.status === 'stale'}

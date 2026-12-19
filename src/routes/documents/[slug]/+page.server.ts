@@ -1,3 +1,4 @@
+import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate } from '#lib/articles';
@@ -26,6 +27,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   ]);
 
   return {
+    turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     siteOrigin: baseOrigin,
     documentUrl,
     doc,

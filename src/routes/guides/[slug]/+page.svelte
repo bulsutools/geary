@@ -23,6 +23,8 @@
 />
 
 <ArticleLayout
+  guideSlug={data.guideSlug}
+  turnstileSiteKey={data.turnstileSiteKey}
   title={data.title}
   formattedDate={data.formattedDate}
   freshness={data.freshness}

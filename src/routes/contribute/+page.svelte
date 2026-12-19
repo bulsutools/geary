@@ -3,15 +3,11 @@
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import { enhance } from '$app/forms';
-  import { onMount, untrack } from 'svelte';
+  import { untrack } from 'svelte';
+  import ContributionVerification from '#lib/components/ContributionVerification.svelte';
 
   const { data, form }: PageProps = $props();
 
-  type Turnstile = {
-    render: (element: HTMLElement, options: Record<string, unknown>) => string;
-    reset: (id: string) => void;
-    remove: (id: string) => void;
-  };
   const submitted = untrack(() => form && 'values' in form ? form.values : undefined);
   let type = $state(submitted?.type ?? '');
   let message = $state(submitted?.message ?? '');
@@ -20,51 +16,13 @@
   let email = $state(submitted?.email ?? '');
   let privacyAccepted = $state(submitted?.privacyAccepted === 'yes');
   let token = $state('');
-  let widgetError = $state(false);
+  let verificationAttempt = $state(0);
   let submitting = $state(false);
   let submitError = $state('');
-  let widgetContainer: HTMLDivElement;
-  let widgetId: string | undefined;
-  let disposed = false;
-  let scriptTimer: ReturnType<typeof setTimeout> | undefined;
-  const turnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
-
   function resetWidget() {
     token = '';
-    if (widgetId) turnstile()?.reset(widgetId);
+    verificationAttempt += 1;
   }
-
-  function loadWidget() {
-    if (!data.turnstileSiteKey || disposed) { widgetError = true; return; }
-    widgetError = false;
-    const render = () => {
-      const api = turnstile();
-      if (!api || disposed || !widgetContainer) return;
-      if (widgetId) api.remove(widgetId);
-      try { widgetId = api.render(widgetContainer, {
-        sitekey: data.turnstileSiteKey,
-        size: 'flexible',
-        'response-field': false,
-        callback: (value: string) => { token = value; widgetError = false; },
-        'expired-callback': () => { token = ''; },
-        'error-callback': () => { token = ''; widgetError = true; },
-      }); } catch { widgetError = true; }
-    };
-    if (turnstile()) { render(); return; }
-    const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async = true;
-    script.onload = () => { clearTimeout(scriptTimer); render(); };
-    script.onerror = () => { clearTimeout(scriptTimer); script.remove(); if (!disposed) widgetError = true; };
-    clearTimeout(scriptTimer);
-    scriptTimer = setTimeout(() => { script.remove(); if (!disposed) widgetError = true; }, 10000);
-    document.head.appendChild(script);
-  }
-
-  onMount(() => {
-    loadWidget();
-    return () => { disposed = true; clearTimeout(scriptTimer); if (widgetId) turnstile()?.remove(widgetId); };
-  });
 
   const canonicalUrl = $derived(new URL('/contribute', data.siteOrigin).href);
   const ogImageUrl = $derived(new URL('/og-image.png', data.siteOrigin).href);
@@ -135,17 +93,14 @@
             <input type="email" name="email" bind:value={email} maxlength="254" autocomplete="email" class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
           </label>
         </div>
-        <div bind:this={widgetContainer}></div>
+        {#key verificationAttempt}
+          <ContributionVerification siteKey={data.turnstileSiteKey} bind:token />
+        {/key}
         <label class="flex items-start gap-2 text-sm text-ink-secondary">
           <input type="checkbox" name="privacyAccepted" value="yes" bind:checked={privacyAccepted} required class="mt-0.5 h-4 w-4 shrink-0 accent-brand-crimson" />
           <span>I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" class="text-brand-crimson underline">Privacy Policy</a>.</span>
         </label>
         <input type="hidden" name="cf-turnstile-response" value={token} />
-        {#if widgetError || !data.turnstileSiteKey}
-          <div role="alert" class="text-sm text-brand-crimson">Verification is unavailable. Please try again.
-            {#if data.turnstileSiteKey}<button type="button" onclick={loadWidget} class="font-semibold underline">Retry verification</button>{/if}
-          </div>
-        {/if}
         {#if submitError || form?.error}<p role="alert" class="text-sm text-brand-crimson">{submitError || form?.error}</p>{/if}
         <button type="submit" disabled={submitting || !type || !message.trim() || !privacyAccepted || !token} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Sending…' : 'Submit contribution'}</button>
       </form>

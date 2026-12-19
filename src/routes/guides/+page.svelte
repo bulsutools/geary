@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResourceSearch from '#lib/components/ResourceSearch.svelte';
   import type { PageProps } from './$types';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
@@ -9,6 +10,10 @@
   import { CATEGORY_ICON_PATHS } from '../../data/categories';
 
   const { data }: PageProps = $props();
+  let query = $state('');
+  $effect(() => { query = page.url.searchParams.get('q') ?? ''; });
+  const searchTerms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
+
 
   const initialCategory = $derived.by<string>(() => {
     const param = page.url.searchParams.get('category');
@@ -41,9 +46,10 @@
   );
 
   const filteredArticles = $derived(
-    activeCategory === 'all'
-      ? sortedArticles
-      : sortedArticles.filter((article) => article.category === activeCategory),
+    sortedArticles.filter((article) =>
+      (activeCategory === 'all' || article.category === activeCategory) &&
+      searchTerms.every((term) => `${article.title} ${article.preview}`.toLowerCase().includes(term)),
+    ),
   );
 
   const categoryIconBySlug = $derived(
@@ -67,9 +73,15 @@
 />
 
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-  <h1 class="mb-6 font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
-    Student Guides
+  <h1 class="flex items-center gap-3 font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7 shrink-0 text-brand-crimson sm:h-8 sm:w-8">
+      <path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7" />
+    </svg>
+    <span>Student Guides</span>
   </h1>
+  <p class="mt-2.5 mb-6 text-pretty text-base leading-relaxed text-ink-secondary">Browse practical guides to enrollment, academics, scholarships, and student life at BulSU.</p>
+
+  <ResourceSearch bind:query resource="Student Guides" />
 
   <div class="mb-5 lg:hidden">
     <Select.Root type="single" bind:value={activeCategory}>
@@ -158,6 +170,8 @@
     <div class="min-w-0 flex-1 grid grid-cols-1 gap-4 md:grid-cols-2">
       {#each filteredArticles as article (article.slug)}
         <ArticleCard {article} icon={categoryIconBySlug.get(article.category)} />
+      {:else}
+        <p role="status" class="col-span-full py-6 text-sm text-ink-secondary">No matching student guides. Try another search.</p>
       {/each}
     </div>
   </Tabs.Root>

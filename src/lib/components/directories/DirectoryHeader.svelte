@@ -1,16 +1,19 @@
 <script lang="ts">
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+  import ShareControls from '#lib/components/ShareControls.svelte';
   import type { ArticleFreshness } from '#lib/freshness';
 
   interface Props {
     title: string;
     description: string;
     formattedDate: string;
+    pageUrl: string;
+    onSuggest?: (event: MouseEvent) => void;
     freshness?: ArticleFreshness;
     verifiedBy?: string;
   }
 
-  const { title, description, formattedDate, freshness, verifiedBy }: Props = $props();
+  const { title, description, formattedDate, freshness, verifiedBy, pageUrl, onSuggest }: Props = $props();
 </script>
 
 <header class="border-b border-border-subtle pb-6">
@@ -30,7 +33,8 @@
     {description}
   </p>
 
-  <div class="mt-4 flex flex-wrap items-center gap-2">
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
     <p class="text-xs font-medium text-ink-secondary">
       Last Updated: {formattedDate}
     </p>
@@ -66,6 +70,8 @@
         Verified by {verifiedBy}
       </span>
     {/if}
+    </div>
+    <ShareControls title={title} articleUrl={pageUrl} {onSuggest} kind="directory" />
   </div>
 
   {#if freshness?.status === 'stale'}
