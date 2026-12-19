@@ -1,3 +1,7 @@
+// OSM-derived geographic data: © OpenStreetMap contributors, ODbL 1.0.
+// https://www.openstreetmap.org/copyright
+// https://opendatacommons.org/licenses/odbl/1-0/
+// See CAMPUS-MAP-LICENSING.md for the scope of this notice.
 import {
   SHOW_CAMPUS_2,
   type CampusBuilding,

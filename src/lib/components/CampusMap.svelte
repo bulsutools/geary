@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { untrack } from 'svelte';
+  import { CAMPUS_MAP_DATA_ATTRIBUTION as mapAttribution } from '#lib/map-attribution';
   import type { CampusBuilding, MapApiResponse } from '#lib/map-types';
   import {
     DEFAULT_MAP_VIEWBOX,
@@ -408,7 +409,7 @@
     </g>
   </svg>
 
-  <div class="pointer-events-none absolute inset-0 z-20 flex flex-col lg:right-auto lg:w-[392px] lg:gap-2.5 lg:p-4 xl:w-[412px]">
+  <div class="pointer-events-none absolute inset-0 bottom-8 z-20 flex flex-col lg:right-auto lg:bottom-12 lg:w-[392px] lg:gap-2.5 lg:p-4 xl:w-[412px]">
     <div class="pointer-events-auto shrink-0 p-3 pb-0 lg:p-0">
       <CampusMapSearch
         {query}
@@ -428,7 +429,7 @@
     />
   </div>
 
-  <div class="pointer-events-none absolute right-3 bottom-28 z-10 flex flex-col items-center gap-2 lg:right-4 lg:bottom-4">
+  <div class="pointer-events-none absolute right-3 bottom-36 z-10 flex flex-col items-center gap-2 lg:right-4 lg:bottom-16">
     <div
       role="img"
       aria-label="Compass pointing North"
@@ -499,7 +500,7 @@
 
   <div
     aria-label="Map legend"
-    class="pointer-events-auto absolute right-16 bottom-4 z-10 hidden items-center gap-3.5 rounded-full border border-border-subtle bg-surface-card/95 px-4 py-2 text-xs text-ink-secondary shadow-md backdrop-blur-xs lg:flex"
+    class="pointer-events-auto absolute right-4 bottom-4 z-10 hidden h-9 items-center gap-3.5 rounded-full border border-border-subtle bg-surface-card/95 px-4 text-xs text-ink-secondary shadow-md backdrop-blur-xs lg:flex"
   >
     <span class="inline-flex items-center gap-1.5">
       <span class="h-2.5 w-2.5 rounded-xs border border-brand-gold bg-brand-crimson-solid"></span>
@@ -525,6 +526,14 @@
       <span class="h-2 w-2 rounded-full bg-blue-600"></span>
       Building Entrance
     </span>
+  </div>
+
+  <div role="group" aria-label="Map attribution" class="absolute inset-x-0 bottom-0 z-30 flex h-8 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-2 text-xs text-ink-primary shadow-md lg:right-auto lg:bottom-4 lg:left-4 lg:h-9 lg:px-4">
+    <a href={mapAttribution.sourceUrl} class="rounded-sm font-medium hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">{mapAttribution.credit}</a>
+    <a href="/terms#campus-map-data" class="inline-flex items-center gap-1 rounded-sm hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
+      <img src="/favicon.svg" alt="" width="14" height="14" />
+      Directory by Geary
+    </a>
   </div>
 </section>
 
