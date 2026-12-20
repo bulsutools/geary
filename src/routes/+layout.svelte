@@ -55,7 +55,7 @@
   );
   const hideFooter = $derived(!isError && (pathname === '/map' || pathname === '/calendar'));
   const lockViewport = $derived(!isError && pathname === '/map');
-  const lockDesktopViewport = $derived(!isError && pathname === '/calendar');
+  const calendarWorkspace = $derived(!isError && pathname === '/calendar');
   const isHome = $derived(!isError && pathname === '/');
   const isAdmin = $derived(pathname === '/admin' || pathname.startsWith('/admin/'));
   const hideChrome = $derived(isAdmin);
@@ -87,8 +87,8 @@
 <div
   class={lockViewport
     ? 'flex h-dvh min-h-0 flex-col overflow-hidden'
-    : lockDesktopViewport
-      ? 'flex min-h-dvh flex-col md:h-dvh md:min-h-0 md:overflow-hidden'
+    : calendarWorkspace
+      ? 'flex h-dvh min-h-0 flex-col overflow-hidden'
       : isHome || isError
         ? 'flex min-h-dvh flex-col'
         : 'contents'}
@@ -108,8 +108,8 @@
     id="main-content"
     class={lockViewport
       ? 'min-h-0 flex-1 overflow-hidden'
-      : lockDesktopViewport
-        ? 'flex-1 md:min-h-0 md:overflow-hidden'
+      : calendarWorkspace
+        ? 'min-h-0 flex-1 overflow-hidden'
         : isHome || isError
           ? 'flex flex-1 flex-col'
           : 'flex-1'}

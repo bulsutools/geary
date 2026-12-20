@@ -11,10 +11,10 @@
 
 <SeoHead
   title={`Academic Calendar (${data.calendar.meta.academicYear}) - Geary`}
-  description="Searchable and filterable Bulacan State University Academic Calendar for AY 2026-2027 covering Undergraduate, Graduate School, Laboratory High School, College of Law, College of Medicine, and Holidays."
+  description={`Searchable and filterable Bulacan State University Academic Calendar for ${data.calendar.meta.academicYear}, with academic events and holidays.`}
   {canonicalUrl}
   {ogImageUrl}
 />
 
 <h1 class="sr-only">Academic Calendar</h1>
-<AcademicCalendar events={data.calendar.events} guideActions={data.guideActions} />
+<AcademicCalendar meta={data.calendar.meta} events={data.calendar.events} guideActions={data.guideActions} />

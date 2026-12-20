@@ -45,9 +45,7 @@ test('invalid directory IDs fall back and calendar agenda links resolve to the r
   await expect(page.getByRole('button', { name: /Office of the University Registrar/ })).toBeVisible();
 
   await page.goto('/calendar?month=2027-04&event=2027-04-10');
-  await expect(page.getByRole('link', { name: 'How to file a class petition' })).toHaveCount(0);
-  await page.getByRole('button', { name: /View details for .*petition/i }).filter({ visible: true }).first().click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: /petition/i });
   await expect(dialog).toBeVisible();
   const procedure = dialog.getByRole('link', { name: 'How to file a class petition' });
   await expect(procedure).toHaveAttribute('href', '/guides/academic-load-prerequisites-and-residency#file-a-class-petition');

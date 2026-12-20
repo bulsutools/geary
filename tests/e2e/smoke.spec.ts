@@ -337,7 +337,10 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
   test('calendar search and filters use keyboard controls and respect reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/calendar');
+    await expect(page.locator('[data-calendar-workspace-ready]')).toHaveAttribute('data-calendar-workspace-ready', 'true');
+    await page.getByRole('button', { name: /Search calendar/i }).click();
     const search = page.getByRole('combobox', { name: 'Search academic calendar events' });
+    await expect(search).toHaveAttribute('data-calendar-ready', 'true');
     await search.fill('Start of Classes');
     const results = page.getByRole('listbox', { name: 'Calendar search results' });
     await expect(results.getByRole('option').first()).toBeVisible();
@@ -345,17 +348,13 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await search.press('ArrowDown');
     await search.press('Enter');
     await expect(results).toBeHidden();
-    await expect(search).toHaveValue('Start of Classes');
+    await expect(page.getByRole('dialog', { name: /Start of Classes/i })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/month=2026-06/);
 
-    await page.getByRole('button', { name: /Filters/ }).click();
-    const filters = page.getByRole('dialog', { name: 'Calendar filters' });
-    await expect(filters).toBeVisible();
-    expect(await filters.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
-    await filters.getByRole('button', { name: 'All Events' }).click();
-    await expect(filters.getByRole('button', { name: 'All Events' })).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Escape');
-    await expect(filters).toBeHidden();
+    const sidebar = page.getByRole('complementary', { name: 'Calendar sidebar' });
+    await sidebar.getByRole('button', { name: 'All Events', exact: true }).click();
+    await expect(sidebar.getByRole('button', { name: 'All Events', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('search empty states remain accessible in all three comboboxes', async ({ page }) => {
@@ -366,7 +365,12 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       ['/map', 'Search offices, services, or buildings'],
     ]) {
       await page.goto(route);
+      if (route === '/calendar') {
+        await expect(page.locator('[data-calendar-workspace-ready]')).toHaveAttribute('data-calendar-workspace-ready', 'true');
+        await page.getByRole('button', { name: /Search calendar/i }).click();
+      }
       const search = page.getByRole('combobox', { name: label }).first();
+      if (route === '/calendar') await expect(search).toHaveAttribute('data-calendar-ready', 'true');
       await search.fill('zzzznonexistent');
       await expect(page.getByRole('listbox').first()).toBeVisible();
       const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

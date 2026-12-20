@@ -34,14 +34,24 @@ export const CALENDAR_MONTHS: readonly CalendarMonthMeta[] = [
 
 export function calendarMonths(events: readonly CalendarEvent[]): readonly CalendarMonthMeta[] {
   const months = new Map(CALENDAR_MONTHS.map((month) => [month.month, month]));
-  for (const event of events) {
-    if (!isValidCalendarMonth(event.month) || months.has(event.month)) continue;
-    const date = new Date(event.month + '-01T00:00:00Z');
-    months.set(event.month, {
-      month: event.month,
+  function add(month: string) {
+    if (!isValidCalendarMonth(month) || months.has(month)) return;
+    const date = new Date(month + '-01T00:00:00Z');
+    months.set(month, {
+      month,
       label: date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-      shortLabel: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + " '" + event.month.slice(2, 4),
+      shortLabel: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + " '" + month.slice(2, 4),
     });
+  }
+  for (const event of events) {
+    add(event.month);
+    for (const span of parseEventDateSpans(event).spans) {
+      const start = parseMonthKey(span.start.slice(0, 7));
+      const end = parseMonthKey(span.end.slice(0, 7));
+      for (let monthIndex = start.year * 12 + start.month - 1; monthIndex <= end.year * 12 + end.month - 1; monthIndex++) {
+        add(Math.floor(monthIndex / 12) + '-' + pad2(monthIndex % 12 + 1));
+      }
+    }
   }
   return [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
@@ -109,6 +119,14 @@ export function formatIsoDateReadable(isoDate: string): string {
   const weekday = date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
   const year = date.getUTCFullYear();
   return `${month} ${day}, ${weekday}, ${year}`;
+}
+
+const calendarDayFormatter = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+
+export function formatCalendarDay(isoDate: string): string {
+  return calendarDayFormatter.format(new Date(isoDate + 'T00:00:00Z'));
 }
 
 export interface EventDateSpan {
@@ -243,6 +261,38 @@ function monthBounds(monthKey: string): { start: string; end: string } {
   };
 }
 
+export interface CalendarScheduleEntry {
+  event: CalendarEvent;
+  spans: EventDateSpan[];
+}
+
+export interface CalendarScheduleGroup {
+  date: string;
+  entries: CalendarScheduleEntry[];
+}
+
+/** List each event once per month, using its earliest day within that month. */
+export function buildMonthSchedule(month: string, events: readonly CalendarEvent[]): CalendarScheduleGroup[] {
+  const { start, end } = monthBounds(month);
+  const groups = new Map<string, CalendarScheduleEntry[]>();
+  for (const event of events) {
+    const { spans, tba } = parseEventDateSpans(event);
+    const visibleSpans = spans.filter((span) => span.start <= end && span.end >= start)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    if (!visibleSpans.length && (!tba || event.month !== month)) continue;
+    const date = visibleSpans[0] ? (visibleSpans[0].start < start ? start : visibleSpans[0].start) : '';
+    const entries = groups.get(date) ?? [];
+    entries.push({ event, spans: visibleSpans });
+    groups.set(date, entries);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a || '9999-99').localeCompare(b || '9999-99'))
+    .map(([date, entries]) => ({
+      date,
+      entries: entries.sort((a, b) => a.event.title.localeCompare(b.event.title) || a.event.id.localeCompare(b.event.id)),
+    }));
+}
+
 /** Counts matching events active in each of the 13 academic calendar months (including cross-month spans). */
 export function countMatchingEventsByMonth(
   events: readonly CalendarEvent[],
@@ -297,6 +347,7 @@ export interface MonthGridModel {
 }
 
 export const DESKTOP_MAX_EVENT_LANES = 2;
+export const CALENDAR_WORKSPACE_WEEKS = 6;
 
 function addDaysIso(isoDate: string, offset: number): string {
   const [y, m, d] = isoDate.split('-').map((v) => Number.parseInt(v, 10));
@@ -307,12 +358,14 @@ function addDaysIso(isoDate: string, offset: number): string {
 export function buildMonthGrid(
   monthKey: string,
   events: readonly CalendarEvent[],
+  maxEventLanes = DESKTOP_MAX_EVENT_LANES,
+  minimumWeeks = 0,
 ): MonthGridModel {
   const { year, month } = parseMonthKey(monthKey);
   const firstOfMonth = new Date(Date.UTC(year, month - 1, 1));
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const leadingPad = firstOfMonth.getUTCDay(); // 0 = Sun .. 6 = Sat
-  const totalCells = Math.ceil((leadingPad + daysInMonth) / 7) * 7;
+  const totalCells = Math.max(minimumWeeks, Math.ceil((leadingPad + daysInMonth) / 7)) * 7;
   const gridStartIso = addDaysIso(formatIsoDate(year, month, 1), -leadingPad);
   const gridEndIso = addDaysIso(gridStartIso, totalCells - 1);
 
@@ -383,30 +436,35 @@ export function buildMonthGrid(
     }
 
     rawSegments.sort((a, b) => {
-      if (a.startCol !== b.startCol) return a.startCol - b.startCol;
-      const spanA = a.endCol - a.startCol;
-      const spanB = b.endCol - b.startCol;
-      if (spanB !== spanA) return spanB - spanA;
-      return a.event.title.localeCompare(b.event.title);
+      const multiDay = (segment: typeof a) => segment.startCol !== segment.endCol
+        || segment.continuesBefore || segment.continuesAfter;
+      return Number(multiDay(b)) - Number(multiDay(a))
+        || a.startCol - b.startCol
+        || (b.endCol - b.startCol) - (a.endCol - a.startCol)
+        || a.event.title.localeCompare(b.event.title)
+        || a.event.id.localeCompare(b.event.id);
     });
 
-    const laneEndCols: number[] = [];
+    // Occupied day columns in each lane. A single-day event can fit before
+    // a later multi-day bar that already claimed the same lane.
+    const laneDays: number[] = [];
     const placedSegments: GridWeekSegment[] = [];
 
     for (const seg of rawSegments) {
-      let lane = laneEndCols.findIndex((endCol) => endCol < seg.startCol);
+      const daysMask = ((1 << (seg.endCol - seg.startCol + 1)) - 1) << seg.startCol;
+      let lane = laneDays.findIndex((occupied) => (occupied & daysMask) === 0);
       if (lane === -1) {
-        lane = laneEndCols.length;
-        laneEndCols.push(seg.endCol);
+        lane = laneDays.length;
+        laneDays.push(daysMask);
       } else {
-        laneEndCols[lane] = seg.endCol;
+        laneDays[lane]! |= daysMask;
       }
       placedSegments.push({ ...seg, lane });
     }
 
-    const visibleSegments = placedSegments.filter((s) => s.lane < DESKTOP_MAX_EVENT_LANES);
+    const visibleSegments = placedSegments.filter((s) => s.lane < maxEventLanes);
     for (const seg of placedSegments) {
-      if (seg.lane >= DESKTOP_MAX_EVENT_LANES) {
+      if (seg.lane >= maxEventLanes) {
         for (let col = seg.startCol; col <= seg.endCol; col += 1) {
           days[col]!.overflowCount += 1;
         }
