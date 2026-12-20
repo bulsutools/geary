@@ -82,57 +82,6 @@
   </h1>
   <p class="mt-2.5 mb-6 text-pretty text-base leading-relaxed text-ink-secondary">Browse practical guides to enrollment, academics, scholarships, and student life at BulSU.</p>
 
-  <ResourceSearch bind:query bind:sort resource="Student Guides" />
-
-  <div class="mb-5 lg:hidden">
-    <Select.Root type="single" bind:value={activeCategory}>
-      <Select.Trigger
-        aria-label="Filter student guides by category"
-        class="group flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-border-strong bg-surface-card px-3.5 text-sm text-ink-primary hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-brand-crimson"
-      >
-        <span class="truncate">
-          <span class="text-ink-muted">Category</span>
-          <span class="ml-1 font-medium text-ink-primary">{activeCategoryLabel}</span>
-        </span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0 text-brand-crimson motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
-          <path d="m5 7.5 5 5 5-5" />
-        </svg>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content
-          sideOffset={6}
-          class="geary-popover z-50 max-h-80 min-w-[var(--bits-select-anchor-width)] overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
-        >
-          <Select.Item
-            value="all"
-            label="View all"
-            class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-            </svg>
-            <span>View all</span>
-          </Select.Item>
-          {#each data.categories as category (category.slug)}
-            <Select.Item
-              value={category.slug}
-              label={category.title}
-              class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
-                <path d={CATEGORY_ICON_PATHS[category.icon]} />
-              </svg>
-              <span>{category.title}</span>
-            </Select.Item>
-          {/each}
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
-  </div>
-
   <Tabs.Root bind:value={activeCategory} class="flex flex-col gap-6 lg:flex-row-reverse lg:items-start lg:gap-8">
     <aside class="hidden lg:sticky lg:top-24 lg:block lg:w-56 lg:shrink-0">
       <p class="mb-2.5 px-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">
@@ -168,12 +117,65 @@
       </Tabs.List>
     </aside>
 
-    <div class="min-w-0 flex-1 grid grid-cols-1 gap-4 md:grid-cols-2">
-      {#each filteredArticles as article (article.slug)}
-        <ArticleCard {article} icon={categoryIconBySlug.get(article.category)} />
-      {:else}
-        <p role="status" class="col-span-full py-6 text-sm text-ink-secondary">No matching student guides. Try another search.</p>
-      {/each}
+    <div class="min-w-0 flex-1">
+      <ResourceSearch bind:query bind:sort resource="Student Guides" />
+
+      <div class="mb-5 lg:hidden">
+        <Select.Root type="single" bind:value={activeCategory}>
+          <Select.Trigger
+            aria-label="Filter student guides by category"
+            class="group flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-border-strong bg-surface-card px-3.5 text-sm text-ink-primary hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          >
+            <span class="truncate">
+              <span class="text-ink-muted">Category</span>
+              <span class="ml-1 font-medium text-ink-primary">{activeCategoryLabel}</span>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0 text-brand-crimson motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
+              <path d="m5 7.5 5 5 5-5" />
+            </svg>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Content
+              sideOffset={6}
+              class="geary-popover z-50 max-h-80 min-w-[var(--bits-select-anchor-width)] overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
+            >
+              <Select.Item
+                value="all"
+                label="View all"
+                class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+                <span>View all</span>
+              </Select.Item>
+              {#each data.categories as category (category.slug)}
+                <Select.Item
+                  value={category.slug}
+                  label={category.title}
+                  class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:bg-surface-subtle data-selected:font-semibold"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted">
+                    <path d={CATEGORY_ICON_PATHS[category.icon]} />
+                  </svg>
+                  <span>{category.title}</span>
+                </Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Portal>
+        </Select.Root>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {#each filteredArticles as article (article.slug)}
+          <ArticleCard {article} icon={categoryIconBySlug.get(article.category)} />
+        {:else}
+          <p role="status" class="col-span-full py-6 text-sm text-ink-secondary">No matching student guides. Try another search.</p>
+        {/each}
+      </div>
     </div>
   </Tabs.Root>
 </div>

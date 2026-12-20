@@ -39,12 +39,6 @@ export async function initializeRelationships(db: GearyDb) {
         targetDomain: 'map', targetId: destination.location ? `${destination.building}::${destination.location}` : destination.building,
       });
     }
-    if (resources.has('directory:student-organizations')) {
-      drafts.push({
-        id: crypto.randomUUID(), kind: 'directory-procedure', ownerDomain: 'directory', ownerId: 'student-organizations',
-        targetDomain: 'guide', targetId: 'bulsu-student-organizations-guide', label: 'How to join or start a student organization',
-      });
-    }
     for (const item of mapProcedures) {
       const ownerId = `${item.building}::${item.location}`;
       if (!resources.has('map:' + ownerId)) continue;
