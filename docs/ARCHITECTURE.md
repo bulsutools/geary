@@ -13,6 +13,8 @@
 
 This document specifies Geary's technology stack, SSR and edge-caching pipeline, Markdown content ingestion pipeline, Svelte 5 component responsibilities, TypeScript and Zod contracts, and repository layout. Contributors working on content, routes, or UI components share these boundaries so pull requests stay isolated and reviewable.
 
+For features that connect Geary domains, follow the [Cross-Feature Integration principle](./DESIGN_SYSTEM.md#13-cross-feature-integration) when deciding which domain owns the data and how to reference it.
+
 ## 2. Technology stack
 
 | Layer | Technology | Role in Geary | Architectural rationale |
@@ -92,6 +94,22 @@ Adding or editing a single `.md` file in `src/content/articles/` automatically p
 4. **Home hero (`/`):** Provides search and links to the calendar, map, and contribution page.
 5. **Search & sitemap endpoints (`/search-index.json`, `/sitemap.xml`):** Serializes the article's `slug`, `title`, body `preview`, `category`, `categoryLabel`, and `headings` array via pure `buildSearchIndex()`, and lists the canonical URL in `/sitemap.xml`.
 6. **Ask corpus (`/ask-index.json`):** Serializes article and information page passages, academic calendar events, and campus map locations as retrievable `AskIndexItem` entries with source URLs. Calendar entries include the academic year, date, category, and applicable change notice, and link to `/calendar` with month and event query parameters; map entries identify their parent building and available floor details, and link to `/map` with building and optional location query parameters.
+
+### 3.4 Cross-feature references
+
+Each structured relationship has one owner. Guides own document, office (including receiving, contact and payment) and physical-destination references. Documents own their issuing office. Office Directory records own their physical location, and directory collections own explanatory guide links. Map locations own procedure links. Calendar events own procedure, form, office and venue references. Reverse actions and directions resolve from these records and current titles and locations. A Directories `?record=` link still focuses its record.
+
+Two additive migrations create the relationship table and add calendar lifecycle and event cycle fields. The first admin integration visit or explicit seed imports the reviewed pilot associations against live IDs. The initialization marker makes this a one-time operation. Existing issuing-office JSON remains readable for legacy releases and display copy. Once initialized, the managed association owns the issuer and its derived directions. Public loaders fetch relationships near the current resource and omit unavailable or review-pending actions.
+
+Geary uses the existing content keys for identity. Display names may change independently. Guide and document slugs are fixed by their existing editors. Document and Directory legacy guide redirects stay in place and appear as legacy references in the inventory. An in-place identity migration would require a compatible alias and review of incoming references. The editors preserve directory record, building, location and event IDs through ordinary edits.
+
+The admin inventory combines structured rows with detected internal URLs from rendered guide links and supported document and directory fields. It validates guide anchors and map parent-child references. It identifies unavailable and historical targets without claiming that a reference is factually accurate. Contextual links are not persisted as structured relationships. Detection covers the supported explicit resource URLs, including the production origin and current admin origin. Generic search URLs and external pages are outside this check.
+
+Deletion checks current incoming references and removes only outgoing relationships owned by the resource being deleted. Deleting a building also checks its child locations before the existing building cascade. Validation and deletion share the libSQL write transaction with the changes. Newly added contextual links are validated in their originating save transactions, and removing guide anchors checks incoming use. Admin edits and relationship changes invalidate public caches through the existing cache path.
+
+Calendar rescheduling retains the event ID. The calendar resolves an old month hint using the event's current date. Cancelled and archived events remain visible in admin and are omitted from the public calendar and related actions. Guide windows require an active, confirmed, upcoming date in the current academic cycle. Cycle rollover preserves the previous cycle on existing events and never copies a relationship to another event by title. Calendar audiences are tracked on each association and flagged when changed. Campus and semester applicability still require editorial judgment.
+
+Seed initializes new datasets and preserves existing guide, document, directory, map and calendar records and managed relationships. Deploy migrations before the new app code. Use the existing editorial workflow to publish updates to existing content.
 
 ## 4. Component architecture and responsibilities
 

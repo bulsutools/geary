@@ -311,3 +311,8 @@ Following organization standards from `bulsutools/room-tba`, automated checks ru
 | `.github/workflows/dependency-review.yml` | `pull_request` | Audits `bun.lock` via `bun audit --audit-level=high` (blocks high/critical CVEs). |
 | `.github/workflows/codeql.yml` | `pull_request`, `push: [main]`, weekly cron | Static application security testing (SAST) for `javascript-typescript`. |
 
+
+
+### Cross-feature integration
+
+Run `bun test tests/unit/resource-links.test.ts tests/unit/managed-relationships.test.ts` for checked-in links, compatible targets, stable identities, office reassignment and reverse links, contextual references, concurrent deletion safeguards, reseeding and calendar lifecycle. Both files run in CI with the existing unit suite. Against a disposable seeded database, run `bunx playwright test tests/e2e/resource-integrations.spec.ts` after a build. Check focused office records at desktop and mobile widths, keyboard navigation to Map, invalid record fallback, Calendar-to-Guide navigation, and the authenticated editor-to-public creation and removal flow. Empty relationships must leave the source page usable. Review official sources separately for campus applicability, dates, and venues.

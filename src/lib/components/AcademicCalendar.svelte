@@ -1,4 +1,6 @@
 <script lang="ts">
+  import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
+  import type { ResourceAction } from '#lib/resource-links';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { tick, untrack } from 'svelte';
@@ -14,7 +16,7 @@
   } from '#lib/calendar-types';
   import {
     buildMonthGrid,
-    CALENDAR_MONTHS,
+    calendarMonths,
     countMatchingEventsByMonth,
     filterCalendarEvents,
     formatIsoDateReadable,
@@ -63,15 +65,26 @@
 
   interface Props {
     events: readonly CalendarEvent[];
+    guideActions?: Record<string, ResourceAction[]>;
   }
 
-  const { events }: Props = $props();
+  const { events, guideActions = {} }: Props = $props();
+
+  let eventDetailsOpen = $state(false);
+  let detailsEvent = $state<CalendarEvent>();
+  let detailsTrigger = $state<HTMLElement>();
+  function openEventDetails(event: MouseEvent, entry: CalendarEvent) {
+    detailsEvent = entry;
+    detailsTrigger = event.currentTarget as HTMLElement;
+    eventDetailsOpen = true;
+  }
 
   const todayIso = getTodayIso();
+  const months = $derived(calendarMonths(events));
   const initialParamMonth = page.url.searchParams.get('month');
   const initialMonth = isValidCalendarMonth(initialParamMonth)
     ? initialParamMonth
-    : getDefaultCalendarMonth();
+    : untrack(() => getDefaultCalendarMonth(new Date(), months));
 
   let query = $state('');
   let selectedCategories = $state<CalendarCategory[]>(['all', 'undergraduate', 'holiday']);
@@ -119,26 +132,26 @@
   const filteredEvents = $derived(
     filterCalendarEvents(events, query, selectedCategories),
   );
-  const monthMatchCounts = $derived(countMatchingEventsByMonth(filteredEvents));
+  const monthMatchCounts = $derived(countMatchingEventsByMonth(filteredEvents, months));
   const gridModel = $derived(buildMonthGrid(activeMonth, filteredEvents));
   const searchTerms = $derived(query.trim().split(/\s+/).filter(Boolean));
   const hasActiveFilters = $derived(searchTerms.length > 0 || selectedCategories.length > 0);
   const showSearchResults = $derived(searchResultsOpen && searchTerms.length > 0);
 
   const activeMonthIndex = $derived(
-    CALENDAR_MONTHS.findIndex((item) => item.month === activeMonth),
+    months.findIndex((item) => item.month === activeMonth),
   );
-  const activeMonthMeta = $derived(CALENDAR_MONTHS[activeMonthIndex] ?? CALENDAR_MONTHS[0]!);
+  const activeMonthMeta = $derived(months[activeMonthIndex] ?? months[0]!);
   const prevMatchingMonth = $derived.by(() => {
     for (let i = activeMonthIndex - 1; i >= 0; i -= 1) {
-      const m = CALENDAR_MONTHS[i]!;
+      const m = months[i]!;
       if (!hasActiveFilters || (monthMatchCounts[m.month] ?? 0) > 0) return m.month;
     }
     return null;
   });
   const nextMatchingMonth = $derived.by(() => {
-    for (let i = activeMonthIndex + 1; i < CALENDAR_MONTHS.length; i += 1) {
-      const m = CALENDAR_MONTHS[i]!;
+    for (let i = activeMonthIndex + 1; i < months.length; i += 1) {
+      const m = months[i]!;
       if (!hasActiveFilters || (monthMatchCounts[m.month] ?? 0) > 0) return m.month;
     }
     return null;
@@ -213,7 +226,7 @@
   });
 
   function selectMonth(monthKey: string) {
-    if (!isValidCalendarMonth(monthKey)) return;
+    if (!months.some(({ month }) => month === monthKey)) return;
     activeMonth = monthKey;
   }
 
@@ -272,7 +285,7 @@
   }
 
   function jumpToToday() {
-    const targetMonth = getDefaultCalendarMonth();
+    const targetMonth = getDefaultCalendarMonth(new Date(), months);
     activeMonth = targetMonth;
     selectedDate = todayIso.startsWith(`${targetMonth}-`) ? todayIso : '';
     selectedEventId = null;
@@ -655,12 +668,13 @@
               {#each selectedDayEvents as event (event.id)}
                 {@const isFocused = selectedEventId === event.id}
                 <li
-                  class={`cal-cat-${event.category} rounded-lg border p-3.5 transition-colors ${
+                  class={`cal-cat-${event.category} relative rounded-lg border p-3.5 transition-colors ${
                     isFocused
                       ? 'border-brand-crimson bg-brand-crimson-wash/30'
                       : 'border-border-subtle bg-canvas-paper/60'
                   }`}
                 >
+                  <button type="button" aria-haspopup="dialog" aria-label={`View details for ${event.title}`} onclick={(click) => openEventDetails(click, event)} class="absolute inset-0 z-10 rounded-lg hover:bg-surface-subtle/30 focus-visible:outline-2 focus-visible:outline-brand-crimson"></button>
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="cal-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium">
                       <span aria-hidden="true" class="cal-dot h-1.5 w-1.5 rounded-full"></span>
@@ -896,13 +910,14 @@
                   {#each selectedDayEvents as event (event.id)}
                     {@const isFocused = selectedEventId === event.id}
                     <li
-                      class={`cal-cat-${event.category} rounded-lg border p-3 ${
+                      class={`cal-cat-${event.category} relative rounded-lg border p-3 ${
                         isFocused
                           ? 'border-brand-crimson bg-brand-crimson-wash/30'
                           : 'border-border-subtle bg-canvas-paper/60'
                       }`}
                     >
-                      <div class="flex flex-wrap items-center justify-between gap-2">
+                      <button type="button" aria-haspopup="dialog" aria-label={`View details for ${event.title}`} onclick={(click) => openEventDetails(click, event)} class="absolute inset-0 z-10 rounded-lg hover:bg-surface-subtle/30 focus-visible:outline-2 focus-visible:outline-brand-crimson"></button>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="cal-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium">
                           <span aria-hidden="true" class="cal-dot h-1.5 w-1.5 rounded-full"></span>
                           <span>{CALENDAR_CATEGORY_MAP[event.category].label}</span>
@@ -944,6 +959,16 @@
       </div>
   </div>
 </section>
+
+{#if detailsEvent}
+  <EntryDetailsDialog bind:open={eventDetailsOpen} title={detailsEvent.title}
+    description={`${formatEventCardDate(detailsEvent)} · ${CALENDAR_CATEGORY_MAP[detailsEvent.category].label}`}
+    actions={guideActions[detailsEvent.id] ?? []} origin="calendar" returnFocus={detailsTrigger}>
+    {#if detailsEvent.subjectToPresidentialChange}
+      <p class="mt-3 text-sm text-ink-secondary">The BulSU University President is granted authority to approve changes to this event as necessary.</p>
+    {/if}
+  </EntryDetailsDialog>
+{/if}
 
 <style>
   @media (prefers-reduced-motion: no-preference) {

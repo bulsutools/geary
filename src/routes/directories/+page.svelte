@@ -8,13 +8,14 @@
 
   const { data }: PageProps = $props();
   let query = $state('');
+  let sort = $state('updated');
   $effect(() => { query = page.url.searchParams.get('q') ?? ''; });
   const searchTerms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
 
 
   const filteredCollections = $derived(data.collections.filter((collection) =>
     searchTerms.every((term) => `${collection.title} ${collection.description}`.toLowerCase().includes(term)),
-  ));
+  ).sort((a, b) => sort === 'updated' ? new Date(b.updatedDate).getTime() - new Date(a.updatedDate).getTime() || a.title.localeCompare(b.title) : (sort === 'name-asc' ? 1 : -1) * a.title.localeCompare(b.title)));
 
   const canonicalUrl = $derived(new URL('/directories', data.siteOrigin).href);
   const ogImageUrl = $derived(new URL('/og-image.png', data.siteOrigin).href);
@@ -41,7 +42,7 @@
   </h1>
   <p class="mt-2.5 mb-6 max-w-2xl text-base leading-relaxed text-ink-secondary">Explore BulSU programs, campus offices, and recognized student organizations.</p>
 
-  <ResourceSearch bind:query resource="Directories" />
+  <ResourceSearch bind:query bind:sort resource="Directories" />
 
   <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
     {#each filteredCollections as collection (collection.slug)}

@@ -16,7 +16,14 @@
   "summary": {
     "fee": "₱50 per page",
     "processingTime": "6–13 days",
-    "issuingOffice": "Office of the University Registrar",
+    "resources": [
+    {
+      "label": "Graduation requirements for a Graduated TOR",
+      "href": "/guides/bulsu-graduation-requirements#documents-to-claim-your-graduated-tor",
+      "note": "Use this if you are completing graduation clearance."
+    }
+  ],
+  "issuingOffice": "Office of the University Registrar",
     "extra": [
       {
         "label": "Legal outer limit",
@@ -119,6 +126,7 @@
   ],
   "issuingOffice": {
     "id": "registrar",
+    "directoryRecordId": "main-campus-office-of-the-university-registrar",
     "name": "Office of the University Registrar",
     "campus": "Main Campus",
     "mapHref": "/map?building=flores-hall&location=registrar"

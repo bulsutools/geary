@@ -15,6 +15,7 @@
 2. **Scope doc updates:** Update `docs/*.md` ONLY when adding/removing routes, changing API/data schemas, or altering MVP scope. Skip doc updates for UI tweaks, bug fixes, copy changes, and article edits.
 3. **Context diet:** Never read large files whole (`docs/*.md`, `src/lib/server/data/campus-map.ts`, `src/lib/server/data/academic-calendar.ts`, `src/lib/server/repositories/admin.ts`). Search for the symbol/section first and read targeted line ranges.
 4. **Articles (`src/content/articles/`):** Follow `docs/WRITING_FRAMEWORK.md` and run the `humanizer` skill. For live Turso content edits via MCP, use `scripts/mcp-admin.ts` (`bun scripts/mcp-admin.ts`).
+5. **Cross-feature work:** When planning, implementing, or reviewing work that connects Geary's core domains, read and apply [Cross-Feature Integration](docs/DESIGN_SYSTEM.md#13-cross-feature-integration).
 
 ## Development
 

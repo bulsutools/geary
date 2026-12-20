@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmResourceRemoval } from '#lib/admin-relationship-impact';
   import { enhance } from '$app/forms';
   import { DOCUMENT_CATEGORIES } from '#lib/document-schema';
   import type { ActionData, PageData } from './$types';
@@ -139,8 +140,8 @@
                 <form
                   method="POST"
                   action="?/delete"
-                  use:enhance={({ cancel }) => {
-                    if (!confirm(`Delete "${doc.name}"?`)) cancel();
+                  use:enhance={async ({ cancel }) => {
+                    if (!await confirmResourceRemoval({ domain: 'document', id: doc.slug })) cancel();
                   }}
                 >
                   <input type="hidden" name="slug" value={doc.slug} />

@@ -70,7 +70,7 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function isSafeHref(href: string): boolean {
+export function isSafeHref(href: string): boolean {
   const trimmed = href.trim();
   if (!trimmed || trimmed.startsWith('/') || trimmed.startsWith('#')) return true;
   try {

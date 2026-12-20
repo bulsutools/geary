@@ -1,7 +1,7 @@
 ---
 title: "How to Shift Programs in BulSU"
 category: "enrollment"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -86,6 +86,8 @@ BulSU also allows or recommends shifting when your grades drop under Academic De
 Failing more than 75% of your enrolled subjects in 1 semester, or 50% or more while on probation, disqualifies you from the university.
 
 ## Contacts
+
+[University Admissions Office contact details for Main Campus](/directories/bulsu-offices?record=main-campus-university-admissions-office).
 
 - Email: **admissions@bulsu.edu.ph**
 - Facebook: [BulSU Admissions Office](https://www.facebook.com/BulSUAdmissionsOffice)

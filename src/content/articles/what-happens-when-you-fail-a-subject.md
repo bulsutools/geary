@@ -1,7 +1,7 @@
 ---
 title: "What Happens When You Fail a Subject?"
 category: "academics"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 source: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
 sourceUrl: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
 ---
@@ -53,4 +53,4 @@ Failing grades affect awards and financial aid:
 - Schedule an individual follow-up session with the Guidance and Counseling Services Center, which supports probationary students and students with low grades in rebuilding study habits.
 - Petition for a special class if a failed subject is not offered next semester. Irregular students need at least **10 requesting students**, Dean approval, and filing within the college's semester petition window.
 
-If you face dismissal from BulSU, the Office of the University Registrar still issues your transfer credentials once your clearance is complete.
+If you face dismissal from BulSU, the Office of the University Registrar still issues your [transfer credentials](/documents/transfer-credentials) once your clearance is complete.

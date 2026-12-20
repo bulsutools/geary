@@ -35,6 +35,7 @@
       { label: 'Calendar', href: '/admin/calendar', icon: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16' },
       { label: 'Campus Map', href: '/admin/map', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
       { label: 'Contributions', href: '/admin/contributions', icon: 'M4 4h16v13H8l-4 3z M8 9h8 M8 13h5' },
+      { label: 'Integration', href: '/admin/integrations', icon: 'M10 13a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7 M14 11a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7' },
     ];
     if (data.adminUser?.role === 'admin') {
       items.push({ label: 'Users', href: '/admin/users', icon: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' });

@@ -11,6 +11,7 @@
 
   const { data }: PageProps = $props();
   let query = $state('');
+  let sort = $state('updated');
   $effect(() => { query = page.url.searchParams.get('q') ?? ''; });
 
 
@@ -38,7 +39,7 @@
       data.documents,
       query,
       activeCategory === 'all' ? 'all' : (activeCategory as DocumentCategorySlug),
-    ),
+    ).sort((a, b) => sort === 'updated' ? b.updatedDate.localeCompare(a.updatedDate) || a.name.localeCompare(b.name) : (sort === 'name-asc' ? 1 : -1) * a.name.localeCompare(b.name)),
   );
 
   const canonicalUrl = $derived(new URL('/documents', data.siteOrigin).href);
@@ -68,7 +69,7 @@
   </h1>
   <p class="mt-2.5 mb-6 max-w-2xl text-base leading-relaxed text-ink-secondary">Find the requirements, fees, and steps for requesting BulSU documents.</p>
 
-  <ResourceSearch bind:query resource="Documents" />
+  <ResourceSearch bind:query bind:sort resource="Documents" />
 
   <div class="mb-5 lg:hidden">
     <Select.Root type="single" bind:value={activeCategory}>

@@ -1,7 +1,7 @@
 ---
 title: "BulSU Library Guide"
 category: "campus"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "Bulacan State University Citizen's Charter 2026 (1st Edition) - Office of the University Library"
     url: "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
@@ -11,7 +11,7 @@ sources:
     url: "https://www.facebook.com/BulSUeLibrary/posts/pfbid02ons4RYQghqDZtGNeYLz5awmwsYPksQxP2nz7WxTX9NQKN3Zw1MWjWgbfJwPzUsqFl"
 ---
 
-The BulSU e-Library on the Main Campus gives registered students free study spaces, iPads, computer stations, print and digital collections, online research help, and official Turnitin plagiarism checking.
+The [BulSU e-Library on the Main Campus](/map?building=e-library) gives registered students free study spaces, iPads, computer stations, print and digital collections, online research help, and official Turnitin plagiarism checking.
 
 ## Operating hours
 
@@ -43,8 +43,8 @@ Check your campus library page for updates.
 
 Both tech spaces inside the Main Campus e-Library are free on a first-come, first-served basis for library-registered students. Bring your BulSU ID and log in at the counter.
 
-- Learning Commons (Ground Floor) has collaborative study areas and iPads for research and coursework.
-- Smart Device Zone (6th Floor) has desktop computers with free internet and access to subscribed and open online databases.
+- [Learning Commons](/map?building=e-library&location=elib-learning-commons) (Ground Floor) has collaborative study areas and iPads for research and coursework.
+- [Smart Device Zone](/map?building=e-library&location=elib-smart-device-zone) (6th Floor) has desktop computers with free internet and access to subscribed and open online databases.
 
 Each session lasts **1 hour and 30 minutes**. You can request a 30-minute extension if no one else is waiting.
 
@@ -57,7 +57,7 @@ Use Library Information and Research Assistance (LIRA) when you need help findin
 
 ## Request Turnitin plagiarism and AI checking
 
-All library-registered Laboratory High School, undergraduate, and graduate students can request free Turnitin plagiarism and AI checking before submitting research papers, capstones, or theses. Processing takes **5 working days**.
+The [Turnitin desk](/map?building=e-library&location=elib-plagiarism-desk) offers free plagiarism and AI checking to library-registered Laboratory High School, undergraduate, and graduate students before submitting research papers, capstones, or theses. Processing takes **5 working days**.
 
 Submit your paper through the [Main Campus Plagiarism Check Form](https://bit.ly/bulsuplagscan). External campuses may use a separate campus submission link.
 
@@ -90,4 +90,4 @@ For in-person questions about plagiarism or AI checking, visit the 4th or 5th fl
 | Theses and Dissertations | Room use only | Available inside for literature reviews |
 | Cartographic and Audio-Visual Materials | Room use or classroom use | Submit a written request letter at least 1 day ahead for classroom use |
 
-Return borrowed items and settle any library fees before the end of each semester. Pending library obligations will hold your clearance for [TOR and certificate requests](/documents/transcript-of-records) or [graduation](/guides/bulsu-graduation-requirements).
+Return borrowed items and settle any library fees before the end of each semester. Pending library obligations will hold your clearance for [Transcript of Records requests](/documents/transcript-of-records) or [graduation](/guides/bulsu-graduation-requirements).

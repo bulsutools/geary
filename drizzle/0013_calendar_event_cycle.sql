@@ -1,0 +1,1 @@
+ALTER TABLE `calendar_events` ADD `academic_cycle` text;

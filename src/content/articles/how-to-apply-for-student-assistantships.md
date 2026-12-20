@@ -2,7 +2,7 @@
 title: "How to Apply for Student Assistantships"
 category: "careers"
 categoryIcon: "careers"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU PPESO - Institutional Student Assistant (ISA) Program A.Y. 2026-2027 (Jul 2, 2026)"
     url: "https://www.facebook.com/bulsu.ppeso/posts/pfbid0jbDVz9DTGPQJinuN1hzsV4BVHQ4KnRGTsyhcxaGH7bRdtSqNmQDzqbw52dWvS7nJl"
@@ -33,7 +33,7 @@ Prepare these mandatory documents:
 
 - Accomplished ISA Application Form, picked up at the Placement Office during the announced distribution window
 - Certificate of Registration (COR) for the current semester
-- Certificate of Grades (COG) from the previous semester
+- Certificate of Grades (COG) from the previous semester (see [how to request a copy](/documents/certificate-of-grades) if you need one)
 - Updated Class Schedule showing your daily vacant hours
 
 If your assigned office asks for it during screening, also prepare a signed parental consent form.
@@ -45,7 +45,7 @@ Returning ISAs only need a Recommendation Letter for reappointment from their as
 ## Apply for an ISA slot
 
 1. Watch the [BulSU-PPESO Facebook page](https://www.facebook.com/bulsu.ppeso) for the opening post right before or at the start of each semester. Windows are very short: some semesters distribute forms for **1 day only** and cap intake early (the January 2026 intake capped applications at **60 applicants**).
-2. Pick up your ISA Application Form at the Placement Office on the Ground Floor of Roxas Hall on the announced distribution day.
+2. Pick up your ISA Application Form at the [Placement Office in Roxas Hall](/map?building=roxas-hall&location=ppeso-office) on the announced distribution day.
 3. Return your filled-out form, COR, COG, and updated class schedule to the Placement Office within the **2-to-4-day filing window**.
 4. Clear office assignment screening and attend the mandatory **ISA Orientation and Work Ethics** session before starting duty.
 

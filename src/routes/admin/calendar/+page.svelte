@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { confirmApplicabilityChange, confirmResourceRemoval } from '#lib/admin-relationship-impact';
+  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
+  import { onMount, untrack } from 'svelte';
+  import { page } from '$app/state';
+  import { enhance } from '$app/forms';
   import { Dialog } from 'bits-ui';
   import type { PageProps } from './$types';
   import type { CalendarCategory, CalendarEvent } from '#lib/calendar-types';
@@ -31,7 +36,7 @@
   const { data, form }: PageProps = $props();
 
   const todayIso = getTodayIso();
-  const defaultMonth = getDefaultCalendarMonth();
+  const defaultMonth = untrack(() => getDefaultCalendarMonth(new Date(), data.months));
   const defaultSelected = getDefaultSelectedDate(defaultMonth);
 
   let activeMonth = $state(defaultMonth);
@@ -45,6 +50,7 @@
   let addEventDialogOpen = $state(false);
   let dayEventsDialogOpen = $state(false);
 
+  let editLifecycle = $state<NonNullable<CalendarEvent['lifecycle']>>('active');
   let editId = $state('');
   let editStartDate = $state(defaultSelected);
   let editEndDate = $state(defaultSelected);
@@ -123,6 +129,7 @@
     Boolean(loadedEvent) &&
       (editTitle !== loadedEvent!.title ||
         editCategory !== loadedEvent!.category ||
+        editLifecycle !== (loadedEvent!.lifecycle ?? 'active') ||
         editPresidential !== Boolean(loadedEvent!.subjectToPresidentialChange) ||
         derivedEditDate.month !== loadedEvent!.month ||
         derivedEditDate.dateText !== loadedEvent!.dateText),
@@ -146,6 +153,7 @@
     selectionMode = 'event';
     selectedDate = '';
     editId = event.id;
+    editLifecycle = event.lifecycle ?? 'active';
     const { spans, tba } = parseEventDateSpans(event);
     if (spans.length > 0) {
       editStartDate = spans[0]!.start;
@@ -164,6 +172,11 @@
     }
     dayEventsDialogOpen = false;
   }
+
+  onMount(() => {
+    const event = data.events.find((item) => item.id === page.url.searchParams.get('event'));
+    if (event) selectEvent(event);
+  });
 
   function openAddEvent(prefillDate?: string) {
     const date = prefillDate || selectedDate || getDefaultSelectedDate(activeMonth);
@@ -233,6 +246,7 @@
         Edit Calendar
       </button>
       {#if selectionMode === 'event' && loadedEvent}
+        <AdminRelationshipLink domain="calendar" id={loadedEvent.id} />
         <button
           type="button"
           onclick={() => {
@@ -456,8 +470,19 @@
       <form
         method="POST"
         action="?/saveMeta"
-        onsubmit={() => {
+        use:enhance={({ cancel }) => {
+          if (metaAcademicYear !== data.meta.academicYear && !window.confirm(
+            'Changing the academic year keeps existing events in their original cycle. Previous cycle deadlines will stop appearing as upcoming on guides. Continue?',
+          )) {
+            cancel();
+            return;
+          }
           isSubmitting = true;
+          return async ({ update, result }) => {
+            await update();
+            isSubmitting = false;
+            if (result.type === 'success') metaDialogOpen = false;
+          };
         }}
         class="mt-4 grid grid-cols-1 gap-3.5"
       >
@@ -507,11 +532,29 @@
         id="modal-edit-event-form"
         method="POST"
         action="?/saveEvent"
-        onsubmit={() => {
+        use:enhance={async ({ cancel }) => {
+          if (loadedEvent && (editCategory !== loadedEvent.category || editLifecycle !== (loadedEvent.lifecycle ?? 'active'))) {
+            if (!await confirmApplicabilityChange({ domain: 'calendar', id: loadedEvent.id })) {
+              cancel();
+              return;
+            }
+          }
           isSubmitting = true;
+          return async ({ update, result }) => {
+            await update();
+            isSubmitting = false;
+            if (result.type === 'success') editEventDialogOpen = false;
+          };
         }}
         class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2"
       >
+        <label class="block text-sm">Event status
+          <select name="lifecycle" bind:value={editLifecycle} class="mt-1 block h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3">
+            <option value="active">Active</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="archived">Archived</option>
+          </select>
+        </label>
         <input type="hidden" name="id" value={editId} />
         <input type="hidden" name="month" value={derivedEditDate.month} />
         <input type="hidden" name="dateText" value={derivedEditDate.dateText} />
@@ -582,8 +625,15 @@
         <form
           method="POST"
           action="?/deleteEvent"
-          onsubmit={() => {
-            isSubmitting = true;
+          use:enhance={async ({ cancel }) => {
+            if (!await confirmResourceRemoval({ domain: 'calendar', id: editId })) {
+              cancel();
+              return;
+            }
+            return async ({ update, result }) => {
+              if (result.type === 'success') editEventDialogOpen = false;
+              await update();
+            };
           }}
         >
           <input type="hidden" name="id" value={editId} />
@@ -627,8 +677,16 @@
       <form
         method="POST"
         action="?/saveEvent"
-        onsubmit={() => {
+        use:enhance={() => {
           isSubmitting = true;
+          return async ({ update, result }) => {
+            await update();
+            isSubmitting = false;
+            if (result.type === 'success') {
+              addTitle = '';
+              addEventDialogOpen = false;
+            }
+          };
         }}
         class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2"
       >

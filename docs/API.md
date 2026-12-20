@@ -21,7 +21,7 @@ Returns AY 2026–2027 BulSU academic calendar metadata, category definitions, a
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `category` | `string` | Filter by category ID (`all`, `undergraduate`, `graduate-school`, `laboratory-high-school`, `college-of-law`, `college-of-medicine`, `holiday`). Repeat param or comma-separate for multiple. |
-| `month` | `string` | Filter by `YYYY-MM` (`2026-06` through `2027-06`). |
+| `month` | `string` | Filter by `YYYY-MM`. A valid month with no matching active events returns an empty list. |
 | `q` | `string` | Multi-token case-insensitive search across event title, date text, month label, and category label. |
 
 Invalid `category` or `month` values return `400 Bad Request`.

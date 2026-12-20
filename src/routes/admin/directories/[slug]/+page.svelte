@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { confirmApplicabilityChange, confirmResourceRemoval } from '#lib/admin-relationship-impact';
+  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
+  import { onMount, untrack } from 'svelte';
+  import { page } from '$app/state';
+  import type { DirectoryLink } from '#lib/directory-schema';
   import { enhance } from '$app/forms';
   import type { ActionData, PageData } from './$types';
 
@@ -31,7 +35,7 @@
   let recIsNew = $state(false);
   let recEmails = $state('');
   let recPhone = $state('');
-  let recFacebookUrl = $state('');
+  let recordLinks = $state<DirectoryLink[]>([]);
   let recAliases = $state('');
   let recDetails = $state('');
 
@@ -73,7 +77,7 @@
     recIsNew = false;
     recEmails = '';
     recPhone = '';
-    recFacebookUrl = '';
+    recordLinks = [];
     recAliases = '';
     recDetails = '';
     modalOpen = true;
@@ -83,13 +87,13 @@
     editId = rec.id;
     recName = rec.name;
     recAliases = (rec.aliases ?? []).join(', ');
+    recordLinks = 'links' in rec ? structuredClone(rec.links) : [];
     if (dir.slug === 'student-organizations' && 'scope' in rec) {
       recAcronym = rec.acronym ?? '';
       recScope = rec.scope;
       recCategory = rec.category ?? '';
       recCollegeAbbr = rec.college?.abbr ?? '';
       recCollegeName = rec.college?.name ?? '';
-      recFacebookUrl = rec.links[0]?.url ?? '';
     } else if (dir.slug === 'bulsu-programs' && 'examType' in rec) {
       recCampus = rec.campus;
       recCollegeAbbr = rec.college?.abbr ?? '';
@@ -102,14 +106,17 @@
       recLocation = rec.location;
       recEmails = rec.emails.join('; ');
       recPhone = rec.phone ?? '';
-      recFacebookUrl = rec.links[0]?.url ?? '';
     } else if ('details' in rec || 'category' in rec) {
       recCategory = ('category' in rec ? rec.category : '') ?? '';
       recDetails = ('details' in rec ? rec.details : '') ?? '';
-      recFacebookUrl = ('links' in rec ? rec.links[0]?.url : '') ?? '';
     }
     modalOpen = true;
   }
+
+  onMount(() => {
+    const record = dir.records.find((item) => item.id === page.url.searchParams.get('record'));
+    if (record) openEditModal(record);
+  });
 
   const recordJsonPayload = $derived.by(() => {
     const id = editId || slugify(recCampus ? `${recCampus}-${recName}` : recName) || `rec-${Date.now()}`;
@@ -128,9 +135,7 @@
         ...(recScope === 'college-based' && recCollegeAbbr.trim() && recCollegeName.trim()
           ? { college: { abbr: recCollegeAbbr.trim(), name: recCollegeName.trim() } }
           : {}),
-        links: recFacebookUrl.trim()
-          ? [{ label: 'Facebook', url: recFacebookUrl.trim(), kind: 'facebook' }]
-          : [],
+        links: recordLinks.filter((item) => item.label.trim() && item.url.trim()),
         aliases,
       });
     }
@@ -161,9 +166,7 @@
           .map((s) => s.trim())
           .filter(Boolean),
         ...(recPhone.trim() ? { phone: recPhone.trim() } : {}),
-        links: recFacebookUrl.trim()
-          ? [{ label: 'Facebook', url: recFacebookUrl.trim(), kind: 'facebook' }]
-          : [],
+        links: recordLinks.filter((item) => item.label.trim() && item.url.trim()),
         aliases,
       });
     }
@@ -173,9 +176,7 @@
       name: recName.trim(),
       ...(recCategory.trim() ? { category: recCategory.trim() } : {}),
       ...(recDetails.trim() ? { details: recDetails.trim() } : {}),
-      links: recFacebookUrl.trim()
-        ? [{ label: 'Link', url: recFacebookUrl.trim(), kind: 'other' }]
-        : [],
+      links: recordLinks.filter((item) => item.label.trim() && item.url.trim()),
       aliases,
     });
   });
@@ -259,6 +260,7 @@
     {/if}
   </form>
 
+  <div><AdminRelationshipLink domain="directory" id={dir.slug} /></div>
   <section class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-1 items-center gap-3">
@@ -311,7 +313,8 @@
                 {/if}
               </td>
               <td class="whitespace-nowrap px-4 py-2.5 text-right">
-                <div class="inline-flex items-center gap-2">
+                <div class="inline-flex flex-wrap items-center gap-2">
+                  <AdminRelationshipLink domain="directory" id={`${dir.slug}:${rec.id}`} label="Relationships" />
                   <button
                     type="button"
                     onclick={() => openEditModal(rec)}
@@ -322,8 +325,8 @@
                   <form
                     method="POST"
                     action="?/deleteRecord"
-                    use:enhance={({ cancel }) => {
-                      if (!confirm(`Delete "${rec.name}"?`)) cancel();
+                    use:enhance={async ({ cancel }) => {
+                      if (!await confirmResourceRemoval({ domain: 'directory', id: `${dir.slug}:${rec.id}` })) cancel();
                     }}
                   >
                     <input type="hidden" name="recordId" value={rec.id} />
@@ -349,14 +352,22 @@
     <form
       method="POST"
       action="?/saveRecord"
-      use:enhance={() => {
-        return async ({ update }) => {
+      use:enhance={async ({ cancel }) => {
+        const previous = dir.records.find((record) => record.id === editId);
+        if (dir.slug === 'bulsu-offices' && previous && 'campus' in previous && recCampus !== previous.campus) {
+          if (!await confirmApplicabilityChange({ domain: 'directory', id: `${dir.slug}:${previous.id}` })) {
+            cancel();
+            return;
+          }
+        }
+        return async ({ update, result }) => {
           await update();
-          modalOpen = false;
+          if (result.type === 'success') modalOpen = false;
         };
       }}
-      class="w-full max-w-lg rounded-xl border border-border-subtle bg-surface-card p-5 shadow-xl space-y-4"
+      class="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-5 shadow-xl"
     >
+      {#if editId}<AdminRelationshipLink domain="directory" id={`${dir.slug}:${editId}`} />{/if}
       <input type="hidden" name="recordJson" value={recordJsonPayload} />
       <div class="flex items-center justify-between">
         <h3 id="record-modal-title" class="font-heading text-base font-bold text-ink-primary">
@@ -402,10 +413,6 @@
               </div>
             </div>
           {/if}
-          <div>
-            <label for="rec-fb" class="block text-xs font-medium text-ink-secondary">Facebook URL</label>
-            <input id="rec-fb" type="url" bind:value={recFacebookUrl} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
-          </div>
         {:else if dir.slug === 'bulsu-programs'}
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -457,10 +464,6 @@
             <label for="off-emails" class="block text-xs font-medium text-ink-secondary">Emails (semicolon-separated)</label>
             <input id="off-emails" type="text" bind:value={recEmails} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
           </div>
-          <div>
-            <label for="off-fb" class="block text-xs font-medium text-ink-secondary">Facebook URL</label>
-            <input id="off-fb" type="url" bind:value={recFacebookUrl} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
-          </div>
         {:else}
           <div>
             <label for="cust-cat" class="block text-xs font-medium text-ink-secondary">Category / Group (optional)</label>
@@ -470,10 +473,27 @@
             <label for="cust-details" class="block text-xs font-medium text-ink-secondary">Details (optional)</label>
             <input id="cust-details" type="text" bind:value={recDetails} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
           </div>
-          <div>
-            <label for="cust-link" class="block text-xs font-medium text-ink-secondary">Official Link URL (optional)</label>
-            <input id="cust-link" type="url" bind:value={recFacebookUrl} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
-          </div>
+        {/if}
+
+        {#if dir.slug !== 'bulsu-programs'}
+          <fieldset class="space-y-2">
+            <legend class="text-xs font-medium text-ink-secondary">Record links</legend>
+            {#each recordLinks as item, index (index)}
+              <div class="grid gap-1 rounded border border-border-subtle p-2 sm:grid-cols-2">
+                <input aria-label="Link label" placeholder="Label" bind:value={item.label} class="min-w-0 rounded border border-border-strong bg-canvas-paper px-2 py-1 text-xs" />
+                <input aria-label="Link URL" placeholder="URL" type="url" bind:value={item.url} class="min-w-0 rounded border border-border-strong bg-canvas-paper px-2 py-1 text-xs" />
+                <select aria-label="Link type" bind:value={item.kind} class="rounded border border-border-strong bg-canvas-paper px-2 py-1 text-xs">
+                  <option value="facebook">Facebook</option>
+                  <option value="website">Website</option>
+                  <option value="email">Email</option>
+                  <option value="phone">Phone</option>
+                  <option value="other">Other</option>
+                </select>
+                <button type="button" class="text-xs text-brand-crimson" onclick={() => { recordLinks = recordLinks.filter((_, itemIndex) => itemIndex !== index); }}>Remove link</button>
+              </div>
+            {/each}
+            <button type="button" class="text-xs font-medium text-brand-crimson" onclick={() => { recordLinks = [...recordLinks, { label: '', url: '', kind: 'website' }]; }}>Add link</button>
+          </fieldset>
         {/if}
 
         <div>

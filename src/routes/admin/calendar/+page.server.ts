@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { CALENDAR_MONTHS } from '#lib/calendar';
+import { CALENDAR_MONTHS, calendarMonths } from '#lib/calendar';
 import {
   deleteCalendarEvent,
   updateCalendarMeta,
@@ -9,12 +9,12 @@ import {
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 
 export const load: PageServerLoad = async ({ platform }) => {
-  const dataset = await loadCalendarDataset(platform?.env);
+  const dataset = await loadCalendarDataset(platform?.env, true);
   return {
     meta: dataset.meta,
     categories: dataset.categories,
     events: dataset.events,
-    months: CALENDAR_MONTHS,
+    months: calendarMonths(dataset.events),
   };
 };
 
@@ -54,12 +54,13 @@ export const actions: Actions = {
     try {
       await upsertCalendarEvent(
         {
-          id: String(form.get('id') ?? '').trim() || `evt-${crypto.randomUUID().slice(0, 8)}`,
+          id: String(form.get('id') ?? '').trim() || `evt-${crypto.randomUUID()}`,
           month,
           monthLabel,
           dateText: String(form.get('dateText') ?? ''),
           title: String(form.get('title') ?? ''),
           category: String(form.get('category') ?? ''),
+          lifecycle: (form.get('lifecycle') ?? undefined) as 'active' | 'cancelled' | 'archived' | undefined,
           subjectToPresidentialChange: form.get('subjectToPresidentialChange') === 'on',
         },
         locals.adminUser!.githubLogin,

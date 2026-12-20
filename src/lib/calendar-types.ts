@@ -20,6 +20,8 @@ export interface CalendarEvent {
   title: string;
   category: CalendarCategory;
   subjectToPresidentialChange?: boolean;
+  lifecycle?: 'active' | 'cancelled' | 'archived';
+  academicCycle?: string;
 }
 
 export const ACADEMIC_CALENDAR_META = {

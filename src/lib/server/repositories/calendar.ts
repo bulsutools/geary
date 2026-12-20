@@ -9,7 +9,7 @@ import {
 import { getDb, type DbEnv } from '#lib/server/db';
 import { calendarEvents, calendarMeta } from '#lib/server/db/schema';
 
-export async function loadCalendarDataset(runtimeEnv?: DbEnv): Promise<CalendarApiResponse> {
+export async function loadCalendarDataset(runtimeEnv?: DbEnv, includeInactive = false): Promise<CalendarApiResponse> {
   const db = await getDb(runtimeEnv);
 
   const [metaRow] = await db.select().from(calendarMeta).limit(1);
@@ -27,8 +27,12 @@ export async function loadCalendarDataset(runtimeEnv?: DbEnv): Promise<CalendarA
       }
     : ACADEMIC_CALENDAR_META;
 
-  const events: CalendarEvent[] = eventRows.map((row) => ({
+  const events: CalendarEvent[] = eventRows.filter((row) => includeInactive || row.lifecycle === 'active').map((row) => ({
     id: row.id,
+    ...(includeInactive ? {
+      lifecycle: row.lifecycle as CalendarEvent['lifecycle'],
+      academicCycle: row.academicCycle ?? meta.academicYear,
+    } : {}),
     month: row.month,
     monthLabel: row.monthLabel,
     dateText: row.dateText,

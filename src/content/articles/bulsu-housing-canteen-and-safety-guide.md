@@ -1,7 +1,7 @@
 ---
 title: "BulSU Canteen, Dormitories, and Safety"
 category: "campus"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU Office of Safety, Security, and Disaster Risk Management - Nationwide Simultaneous Earthquake Drill Advisories (Sep-Nov 2026)"
     url: "https://www.facebook.com/ossdrrm/posts/pfbid0vsG5NgwAtSH4dmd2o47q8tzUjVoh3uronxUriENfmEqEBTKNsL7ayPeqXihJDqL4l"
@@ -17,7 +17,7 @@ These food safety, housing, security, and disaster drill rules apply across the 
 
 The Office of Food Services supervises both the University Canteen and private concessionaires under Department of Health standards. Food handlers complete annual medical exams, and stalls undergo random food safety sampling alongside price and nutrition checks.
 
-The University Canteen and Dining Hall runs on self-service. Follow these dining rules:
+The University Canteen and Dining Hall runs on self-service. At Main Campus, [find the University Canteen on the map](/map?building=bsu-canteen). Follow these dining rules:
 
 - Return soiled trays and bottles to the designated tray area and dispose of trash properly.
 - Keep noise down inside the dining area.

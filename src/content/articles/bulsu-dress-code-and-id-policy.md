@@ -1,7 +1,7 @@
 ---
 title: "BulSU Dress Code, Grooming, and ID Policy"
 category: "policies"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU Office of the Chancellors - Uniform Policy & Mandatory Wearing Advisories A.Y. 2026-2027 (Jun-Jul 2026)"
     url: "https://www.facebook.com/CICTLSCofficialpage/posts/pfbid0diGFB7rNR8T76R7aJYkUFmEgH9j9yrDu3d6hdEDXppnHW881u5kGxc5f4n1BitvKl"
@@ -68,6 +68,6 @@ Wear your BulSU ID visibly whenever you enter or walk around campus. Only 2 temp
 ### If you lost your ID
 
 1. Report the loss immediately to the Office of Student Affairs and Services (OSAS) and the Office of the University Registrar.
-2. Use a notarized Affidavit of Loss for temporary gate entry while you process a replacement. It is accepted for **only 3 days**.
+2. Use a notarized Affidavit of Loss for temporary gate entry while you [request a replacement ID](/documents/student-id-replacement). It is accepted for **only 3 days**.
 
 Never lend, alter, or swap photos on a BulSU ID. Security guards confiscate tampered IDs on the spot and escort you straight to your College Dean for disciplinary action.

@@ -78,6 +78,7 @@
   ],
   "issuingOffice": {
     "id": "registrar",
+    "directoryRecordId": "main-campus-office-of-the-university-registrar",
     "name": "Office of the University Registrar",
     "campus": "Main Campus",
     "mapHref": "/map?building=flores-hall&location=registrar"

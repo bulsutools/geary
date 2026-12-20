@@ -1,7 +1,7 @@
 ---
 title: "BulSU Student Organizations Guide"
 category: "organizations"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU OSOA Main Campus - Organization Recognition & Renewal Advisories (2025-2026)"
     url: "https://www.facebook.com/osobulsu/posts/pfbid02TiNqu21me3RKe342hoDiwf4KCMZTZ8mt69bwwbdixTS2dVNsSwzuKmvMAH3CtMK9l"
@@ -17,7 +17,7 @@ The Office of Student Organizations and Activities (OSOA) and the BulSU-OSO Exec
 
 ## Join a student organization
 
-Membership in recognized BulSU organizations is voluntary and open to all students, including incoming freshmen. You can join more than 1 organization, subject to each group's constitution and voting rules.
+[Browse recognized student organizations](/directories/student-organizations). Membership in recognized BulSU organizations is voluntary and open to all students, including incoming freshmen. You can join more than 1 organization, subject to each group's constitution and voting rules.
 
 Recognized groups fall into 7 categories: college-based and campus-based academic societies, socio-civic, environmental, lifestyle, political, multi-faith (where OSOA remains faith-neutral), and fraternities.
 
