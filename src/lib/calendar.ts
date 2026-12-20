@@ -32,7 +32,19 @@ export const CALENDAR_MONTHS: readonly CalendarMonthMeta[] = [
   { month: '2027-06', label: 'June 2027', shortLabel: "Jun '27" },
 ] as const;
 
-const VALID_MONTH_SET = new Set(CALENDAR_MONTHS.map((m) => m.month));
+export function calendarMonths(events: readonly CalendarEvent[]): readonly CalendarMonthMeta[] {
+  const months = new Map(CALENDAR_MONTHS.map((month) => [month.month, month]));
+  for (const event of events) {
+    if (!isValidCalendarMonth(event.month) || months.has(event.month)) continue;
+    const date = new Date(event.month + '-01T00:00:00Z');
+    months.set(event.month, {
+      month: event.month,
+      label: date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      shortLabel: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + " '" + event.month.slice(2, 4),
+    });
+  }
+  return [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
 
 const MONTH_ABBR_TO_NUM: Record<string, number> = {
   jan: 1,
@@ -70,17 +82,17 @@ export function getTodayIso(today = new Date()): string {
  * Returns the initial month key (`YYYY-MM`) for `/calendar`:
  * today's month if within `2026-06`..`2027-06`, otherwise clamped to the nearest bound.
  */
-export function getDefaultCalendarMonth(today = new Date()): string {
+export function getDefaultCalendarMonth(today = new Date(), months = CALENDAR_MONTHS): string {
   const current = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}`;
-  const first = CALENDAR_MONTHS[0]!.month;
-  const last = CALENDAR_MONTHS[CALENDAR_MONTHS.length - 1]!.month;
+  const first = months[0]!.month;
+  const last = months[months.length - 1]!.month;
   if (current < first) return first;
   if (current > last) return last;
-  return current;
+  return months.find(({ month }) => month >= current)?.month ?? last;
 }
 
 export function isValidCalendarMonth(month: string | null | undefined): month is string {
-  return Boolean(month && VALID_MONTH_SET.has(month));
+  return Boolean(month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month));
 }
 
 export function getDefaultSelectedDate(month: string, today = new Date()): string {
@@ -234,9 +246,10 @@ function monthBounds(monthKey: string): { start: string; end: string } {
 /** Counts matching events active in each of the 13 academic calendar months (including cross-month spans). */
 export function countMatchingEventsByMonth(
   events: readonly CalendarEvent[],
+  months = calendarMonths(events),
 ): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const m of CALENDAR_MONTHS) counts[m.month] = 0;
+  for (const m of months) counts[m.month] = 0;
 
   for (const event of events) {
     const { spans, tba } = parseEventDateSpans(event);
@@ -244,7 +257,7 @@ export function countMatchingEventsByMonth(
       if (event.month in counts) counts[event.month]! += 1;
       continue;
     }
-    for (const m of CALENDAR_MONTHS) {
+    for (const m of months) {
       const { start, end } = monthBounds(m.month);
       if (spans.some((span) => span.start <= end && span.end >= start)) {
         counts[m.month]! += 1;

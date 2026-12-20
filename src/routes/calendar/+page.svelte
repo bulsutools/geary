@@ -17,4 +17,4 @@
 />
 
 <h1 class="sr-only">Academic Calendar</h1>
-<AcademicCalendar events={data.calendar.events} />
+<AcademicCalendar events={data.calendar.events} guideActions={data.guideActions} />

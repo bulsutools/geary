@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ResourceAction } from '#lib/resource-links';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { CAMPUS_MAP_DATA_ATTRIBUTION as mapAttribution } from '#lib/map-attribution';
@@ -15,9 +16,10 @@
 
   interface Props {
     map: MapApiResponse;
+    resourceActions?: Record<string, ResourceAction[]>;
   }
 
-  const { map }: Props = $props();
+  const { map, resourceActions = {} }: Props = $props();
 
   function formatViewBox(vb: ViewBoxRect): string {
     return `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
@@ -430,6 +432,7 @@
     </div>
 
     <BuildingInspector
+      {resourceActions}
       {attributionLinks}
       {attributionDismissed}
       onDismissAttribution={() => (attributionDismissed = true)}

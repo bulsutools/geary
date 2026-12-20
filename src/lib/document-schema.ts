@@ -84,6 +84,7 @@ const resourceSchema = z.object({
 });
 
 const issuingOfficeSchema = z.object({
+  directoryRecordId: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   id: z.string().trim().min(1).optional(),
   name: z.string().trim().min(1),
   campus: z.string().trim().min(1).optional(),

@@ -11,6 +11,7 @@
 
   const { data }: PageProps = $props();
   let query = $state('');
+  let sort = $state('updated');
   $effect(() => { query = page.url.searchParams.get('q') ?? ''; });
   const searchTerms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
 
@@ -42,7 +43,7 @@
   );
 
   const sortedArticles = $derived(
-    [...data.articles].sort((a, b) => b.updatedDate.localeCompare(a.updatedDate) || a.title.localeCompare(b.title)),
+    [...data.articles].sort((a, b) => sort === 'updated' ? b.updatedDate.localeCompare(a.updatedDate) || a.title.localeCompare(b.title) : (sort === 'name-asc' ? 1 : -1) * a.title.localeCompare(b.title)),
   );
 
   const filteredArticles = $derived(
@@ -75,13 +76,13 @@
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
   <h1 class="flex items-center gap-3 font-heading text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7 shrink-0 text-brand-crimson sm:h-8 sm:w-8">
-      <path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7" />
+      <path d="M12 7v14 M3 18V5a2 2 0 0 1 2-2h2a5 5 0 0 1 5 4 5 5 0 0 1 5-4h2a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1h-3a5 5 0 0 0-5 2 5 5 0 0 0-5-2H4a1 1 0 0 1-1-1Z" />
     </svg>
     <span>Student Guides</span>
   </h1>
   <p class="mt-2.5 mb-6 text-pretty text-base leading-relaxed text-ink-secondary">Browse practical guides to enrollment, academics, scholarships, and student life at BulSU.</p>
 
-  <ResourceSearch bind:query resource="Student Guides" />
+  <ResourceSearch bind:query bind:sort resource="Student Guides" />
 
   <div class="mb-5 lg:hidden">
     <Select.Root type="single" bind:value={activeCategory}>

@@ -2,7 +2,7 @@
 title: "BulSU Guidance and Counseling Services"
 category: "health"
 categoryIcon: "health"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU Guidance and Counseling Services Center Main Campus - Six Core Services & Contact Guide (Aug 12, 2025)"
     url: "https://www.facebook.com/BulSUGCSCMain/videos/4208534679418109/"
@@ -18,7 +18,7 @@ Book a session online through the [GCSC Counseling Appointment Form](https://for
 
 | Channel | Details |
 | --- | --- |
-| Main Campus office | RH 104-105, Roxas Hall |
+| Main Campus office | RH 104-105, [Roxas Hall](/map?building=roxas-hall) |
 | Phone | (044) 919-7800, local 1071 or 1072 |
 | Email | **bulsuguidancecenter@bulsu.edu.ph** |
 | Facebook | [BulSU GCSC Main Campus](https://www.facebook.com/BulSUGCSCMain) |

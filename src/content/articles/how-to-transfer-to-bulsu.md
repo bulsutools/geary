@@ -1,7 +1,7 @@
 ---
 title: "How to Transfer to BulSU"
 category: "enrollment"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -80,6 +80,8 @@ Prepare both scanned copies for online filing and physical copies for your Malol
 6. File a request for transfer credit at the Office of the University Registrar. Transferring does not carry over your earned units automatically; the Registrar evaluates your records and submits recommended subject credits to the Vice President for Academic Affairs (VPAA) for final approval.
 
 ## Contacts
+
+[University Admissions Office contact details for Main Campus](/directories/bulsu-offices?record=main-campus-university-admissions-office).
 
 - Email: **admissions@bulsu.edu.ph**
 - Facebook: [BulSU Admissions Office](https://www.facebook.com/BulSUAdmissionsOffice)

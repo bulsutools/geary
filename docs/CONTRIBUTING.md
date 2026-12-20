@@ -41,6 +41,26 @@ The `docs/` folder is the source of truth for Geary's scope, requirements, archi
 
 **Before writing code:** Read the relevant spec file(s). If your change alters scope, features, requirements, user flows, architecture, design tokens, or testing strategy, **update the matching spec in `docs/` first** in the same PR.
 
+When a change connects Geary domains, use the [Cross-Feature Integration principle](./DESIGN_SYSTEM.md#13-cross-feature-integration) to decide whether the connection helps the student and where to surface it.
+
+Review links across Geary domains as part of each change:
+
+1. Does this resource reference an existing resource in another Geary domain?
+2. Would linking that resource meaningfully help the student?
+3. Is the destination accurate, current, and applicable?
+4. Would a reciprocal relationship provide additional value?
+5. Does the integration avoid unnecessary duplication and cognitive effort?
+
+Use canonical relative links in prose for isolated references, such as `[request a replacement ID](/documents/student-id-replacement)`. Use `/directories/bulsu-offices?record=main-campus-office-of-the-university-registrar` for an individual office. The Integration inventory detects supported links, shows legacy destinations and checks whether the target exists.
+
+For a reusable association, open **Cross-Feature Relationships** in the saved resource's editor. Select the purpose, search for the destination, and choose the appropriate campus, audience or guide section where applicable. Edit the relationship on its owner. For example, update an issuing office on the Document, and update directions on the office record. Review the resulting links from both sides when the relationship is reciprocal.
+
+Before removing a resource, open its incoming references and follow the links to the originating editors. Remove or reassign structured relationships and update contextual links in the source content. The server rechecks before permanent deletion. Leave uncertain associations flagged for editorial review until an appropriate source confirms them.
+
+When linking a calendar event to a procedure, verify the academic cycle, audience, term, campus and procedural stage. Enable upcoming dates only for an actionable window at the relevant guide section. Reschedule the existing event when its dates move. Archive or cancel events through the Calendar editor when applicable. Establish a new relationship for a new cycle only after reviewing the new event.
+
+Use **Integration** in the admin navigation to check broken, unavailable, legacy and review items. A technically valid destination still needs factual verification. Run the [cross-feature checks](TESTING.md#cross-feature-integration) before review. See the [architecture](ARCHITECTURE.md#34-cross-feature-references) for ownership and lifecycle behavior and the [implementation record](CROSS_FEATURE_INTEGRATION_IMPLEMENTATION.md) for pending editorial work. Routine seeding preserves existing live records and relationships.
+
 ## 3. Writing and Updating Articles
 
 All articles live in `src/content/articles/` and must follow [WRITING_FRAMEWORK.md](./WRITING_FRAMEWORK.md).

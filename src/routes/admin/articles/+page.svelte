@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmResourceRemoval } from '#lib/admin-relationship-impact';
   import { enhance } from '$app/forms';
   import { Dialog, Popover } from 'bits-ui';
   import { CATEGORY_ICON_PATHS, CATEGORY_ICONS, type CategoryIcon } from '../../../data/categories';
@@ -175,7 +176,9 @@
                 >
                   Edit
                 </a>
-                <form method="POST" action="?/delete" use:enhance>
+                <form method="POST" action="?/delete" use:enhance={async ({ cancel }) => {
+                  if (!await confirmResourceRemoval({ domain: 'guide', id: article.slug })) cancel();
+                }}>
                   <input type="hidden" name="slug" value={article.slug} />
                   <button
                     type="submit"

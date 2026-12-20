@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
   import { untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import { DOCUMENT_CATEGORIES, type DocumentFrontmatter } from '#lib/document-schema';
@@ -26,6 +27,7 @@
   let processingTime = $state(init.summary?.processingTime ?? '');
   let summaryOffice = $state(init.summary?.issuingOffice ?? '');
 
+  const officeDirectoryRecordId = init.issuingOffice?.directoryRecordId ?? '';
   let officeName = $state(init.issuingOffice?.name ?? '');
   let officeCampus = $state(init.issuingOffice?.campus ?? '');
   let officeLocation = $state(init.issuingOffice?.location ?? '');
@@ -35,6 +37,7 @@
 
   let requirements = $state(structuredClone(init.requirements ?? []));
   let steps = $state(structuredClone(init.steps ?? []));
+  let resources = $state(structuredClone(init.resources ?? []));
   let faqs = $state(structuredClone(init.faqs ?? []));
   const notices = $state(structuredClone(init.notices ?? []));
   const initSources = init.sources ?? [];
@@ -77,6 +80,8 @@
         ? {
             issuingOffice: {
               name: officeName.trim(),
+              ...(init.issuingOffice?.id ? { id: init.issuingOffice.id } : {}),
+              ...(officeDirectoryRecordId.trim() ? { directoryRecordId: officeDirectoryRecordId.trim() } : {}),
               ...(officeCampus.trim() ? { campus: officeCampus.trim() } : {}),
               ...(officeLocation.trim() ? { location: officeLocation.trim() } : {}),
               ...(officeHours.trim() ? { hours: officeHours.trim() } : {}),
@@ -105,8 +110,10 @@
           instructions: s.instructions.trim(),
           ...(s.office?.trim() ? { office: s.office.trim() } : {}),
           ...(s.officeMapHref?.trim() ? { officeMapHref: s.officeMapHref.trim() } : {}),
+          ...(s.notice ? { notice: s.notice } : {}),
+          ...(s.links ? { links: s.links.filter((item) => item.label.trim() && item.href.trim()) } : {}),
         })),
-      resources: initialDoc.resources ?? [],
+      resources: resources.filter((item) => item.label.trim() && item.href.trim()),
       notices: notices.filter((n) => n.text.trim()),
       faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
       ...(additionalNotesMarkdown.trim()
@@ -145,7 +152,8 @@
       </h1>
     </div>
 
-    <div class="flex items-center gap-2.5">
+    <div class="flex flex-wrap items-center gap-2.5">
+      {#if mode === 'edit'}<AdminRelationshipLink domain="document" id={initialDoc.slug} />{/if}
       {#if mode === 'edit'}
         <a
           href={`/documents/${slug}`}
@@ -314,6 +322,28 @@
                 <input type="text" bind:value={step.office} placeholder="Office / location (optional)" class="h-8 rounded border border-border-strong bg-surface-card px-2.5 text-xs text-ink-primary" />
                 <input type="text" bind:value={step.officeMapHref} placeholder="Map link e.g. /map?q=... (optional)" class="h-8 rounded border border-border-strong bg-surface-card px-2.5 text-xs text-ink-primary" />
               </div>
+              {#each step.links ?? [] as item, lIdx (lIdx)}
+                <div class="flex flex-wrap gap-2">
+                  <input aria-label="Step link label" bind:value={item.label} class="min-w-0 flex-1 rounded border border-border-strong bg-surface-card px-2 py-1 text-xs" />
+                  <input aria-label="Step link destination" bind:value={item.href} class="min-w-0 flex-1 rounded border border-border-strong bg-surface-card px-2 py-1 text-xs" />
+                  <button type="button" class="text-xs text-brand-crimson" onclick={() => { step.links = step.links?.filter((_, index) => index !== lIdx); }}>Remove link</button>
+                </div>
+              {/each}
+              <button type="button" class="text-xs font-medium text-brand-crimson" onclick={() => { step.links = [...(step.links ?? []), { label: '', href: '' }]; }}>Add step link</button>
+            </div>
+          {/each}
+        </section>
+
+        <section class="space-y-3 rounded-xl border border-border-subtle bg-surface-card p-5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-heading text-base font-bold text-ink-primary">Resource Links</h2>
+            <button type="button" class="text-xs font-medium text-brand-crimson" onclick={() => { resources = [...resources, { label: '', href: '' }]; }}>Add resource link</button>
+          </div>
+          {#each resources as item, index (index)}
+            <div class="flex flex-wrap gap-2">
+              <input aria-label="Resource link label" placeholder="Label" bind:value={item.label} class="min-w-0 flex-1 rounded border border-border-strong bg-canvas-paper px-2 py-1 text-sm" />
+              <input aria-label="Resource link destination" placeholder="Link" bind:value={item.href} class="min-w-0 flex-1 rounded border border-border-strong bg-canvas-paper px-2 py-1 text-sm" />
+              <button type="button" class="text-xs text-brand-crimson" onclick={() => { resources = resources.filter((_, itemIndex) => itemIndex !== index); }}>Remove link</button>
             </div>
           {/each}
         </section>

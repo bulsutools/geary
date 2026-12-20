@@ -1,8 +1,11 @@
+import { initializeRelationships } from '../src/lib/server/managed-relationships';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { eq } from 'drizzle-orm';
 import { getDb } from '../src/lib/server/db';
 import {
   articles,
+  crossFeatureState,
   calendarEvents,
   calendarMeta,
   mapBuildings,
@@ -46,27 +49,20 @@ export async function seedDatabase(url?: string, authToken?: string) {
     TURSO_AUTH_TOKEN: authToken ?? process.env.TURSO_AUTH_TOKEN,
   });
 
-  // Clear existing rows in dependency order so re-seeding is idempotent.
-  await db.delete(articles);
-  await db.delete(mapLocations);
-  await db.delete(mapColleges);
-  await db.delete(mapBuildings);
-  await db.delete(mapParks);
-  await db.delete(mapGates);
-  await db.delete(mapConfig);
-  await db.delete(calendarEvents);
-  await db.delete(calendarMeta);
+  // An initialized calendar belongs to its editors, including deleted events.
+  await db.transaction(async (tx) => {
+    const [existingCalendar] = await tx.select({ id: calendarMeta.id }).from(calendarMeta).limit(1);
+    if (existingCalendar) return;
 
-  await db.insert(calendarMeta).values({
-    id: 'ay-2026-2027',
-    academicYear: ACADEMIC_CALENDAR_META.academicYear,
-    sourceLabel: ACADEMIC_CALENDAR_META.sourceLabel,
-    sourceUrl: ACADEMIC_CALENDAR_META.sourceUrl,
-    presidentialNote: ACADEMIC_CALENDAR_META.presidentialNote,
-  });
+    await tx.insert(calendarMeta).values({
+      id: 'ay-2026-2027',
+      academicYear: ACADEMIC_CALENDAR_META.academicYear,
+      sourceLabel: ACADEMIC_CALENDAR_META.sourceLabel,
+      sourceUrl: ACADEMIC_CALENDAR_META.sourceUrl,
+      presidentialNote: ACADEMIC_CALENDAR_META.presidentialNote,
+    });
 
-  if (ACADEMIC_CALENDAR_EVENTS.length > 0) {
-    await db.insert(calendarEvents).values(
+    await tx.insert(calendarEvents).values(
       ACADEMIC_CALENDAR_EVENTS.map((event, index) => ({
         id: event.id,
         month: event.month,
@@ -77,116 +73,132 @@ export async function seedDatabase(url?: string, authToken?: string) {
         subjectToPresidentialChange: Boolean(event.subjectToPresidentialChange),
         sortOrder: index,
       })),
-    );
-  }
-
-  await db.insert(mapConfig).values({
-    id: 'default',
-    showCampus2: SHOW_CAMPUS_2,
-    viewBox: CAMPUS_MAP_VIEWBOX,
-    perimeterPath: CAMPUS_PERIMETER_PATH,
-    pathsJson: JSON.stringify(CAMPUS_PATHS),
-    campus2PathsJson: JSON.stringify(CAMPUS_2_PATHS),
+    ).onConflictDoNothing();
   });
 
-  if (CAMPUS_PARKS.length > 0) {
-    await db.insert(mapParks).values(
-      CAMPUS_PARKS.map((park, index) => ({
-        name: park.name,
-        svgPath: park.svgPath,
-        centerX: park.center.x,
-        centerY: park.center.y,
+  await db.transaction(async (tx) => {
+    const [existingMap] = await tx.select({ id: mapConfig.id }).from(mapConfig).limit(1);
+    if (existingMap) return;
+    await tx.insert(mapConfig).values({
+      id: 'default',
+      showCampus2: SHOW_CAMPUS_2,
+      viewBox: CAMPUS_MAP_VIEWBOX,
+      perimeterPath: CAMPUS_PERIMETER_PATH,
+      pathsJson: JSON.stringify(CAMPUS_PATHS),
+      campus2PathsJson: JSON.stringify(CAMPUS_2_PATHS),
+    });
+
+    if (CAMPUS_PARKS.length > 0) {
+      await tx.insert(mapParks).values(
+        CAMPUS_PARKS.map((park, index) => ({
+          name: park.name,
+          svgPath: park.svgPath,
+          centerX: park.center.x,
+          centerY: park.center.y,
+          sortOrder: index,
+        })),
+      );
+    }
+
+    if (CAMPUS_GATES.length > 0) {
+      await tx.insert(mapGates).values(
+        CAMPUS_GATES.map((gate, index) => ({
+          name: gate.name,
+          x: gate.x,
+          y: gate.y,
+          kind: gate.kind ?? 'gate',
+          sortOrder: index,
+        })),
+      );
+    }
+
+    if (CAMPUS_BUILDINGS.length > 0) {
+      await tx.insert(mapBuildings).values(
+        CAMPUS_BUILDINGS.map((building, index) => ({
+          id: building.id,
+          name: building.name,
+          shortLabel: building.shortLabel,
+          interactive: building.interactive !== false,
+          floors: building.floors ?? null,
+          svgPath: building.svgPath,
+          centerX: building.center.x,
+          centerY: building.center.y,
+          summary: building.summary,
+          sortOrder: index,
+        })),
+      );
+    }
+
+    const collegeRows = CAMPUS_BUILDINGS.flatMap((building) =>
+      (building.colleges ?? []).map((college, index) => ({
+        id: `${building.id}::${college.id}`,
+        buildingId: building.id,
+        name: college.name,
+        keywordsJson: JSON.stringify(college.keywords ?? []),
         sortOrder: index,
       })),
     );
-  }
+    if (collegeRows.length > 0) {
+      await tx.insert(mapColleges).values(collegeRows);
+    }
 
-  if (CAMPUS_GATES.length > 0) {
-    await db.insert(mapGates).values(
-      CAMPUS_GATES.map((gate, index) => ({
-        name: gate.name,
-        x: gate.x,
-        y: gate.y,
+    const locationRows = CAMPUS_BUILDINGS.flatMap((building) =>
+      building.locations.map((location, index) => ({
+        id: `${building.id}::${location.id}`,
+        buildingId: building.id,
+        name: location.name,
+        floor: location.floor ?? null,
+        category: location.category,
+        keywordsJson: JSON.stringify(location.keywords ?? []),
+        notes: location.notes ?? null,
+        articleSlug: location.articleSlug ?? null,
         sortOrder: index,
       })),
     );
-  }
+    if (locationRows.length > 0) {
+      await tx.insert(mapLocations).values(locationRows);
+    }
 
-  if (CAMPUS_BUILDINGS.length > 0) {
-    await db.insert(mapBuildings).values(
-      CAMPUS_BUILDINGS.map((building, index) => ({
-        id: building.id,
-        name: building.name,
-        shortLabel: building.shortLabel,
-        interactive: building.interactive !== false,
-        floors: building.floors ?? null,
-        svgPath: building.svgPath,
-        centerX: building.center.x,
-        centerY: building.center.y,
-        summary: building.summary,
-        sortOrder: index,
-      })),
-    );
-  }
-
-  const collegeRows = CAMPUS_BUILDINGS.flatMap((building) =>
-    (building.colleges ?? []).map((college, index) => ({
-      id: `${building.id}::${college.id}`,
-      buildingId: building.id,
-      name: college.name,
-      keywordsJson: JSON.stringify(college.keywords ?? []),
-      sortOrder: index,
-    })),
-  );
-  if (collegeRows.length > 0) {
-    await db.insert(mapColleges).values(collegeRows);
-  }
-
-  const locationRows = CAMPUS_BUILDINGS.flatMap((building) =>
-    building.locations.map((location, index) => ({
-      id: `${building.id}::${location.id}`,
-      buildingId: building.id,
-      name: location.name,
-      floor: location.floor ?? null,
-      category: location.category,
-      keywordsJson: JSON.stringify(location.keywords ?? []),
-      notes: location.notes ?? null,
-      articleSlug: location.articleSlug ?? null,
-      sortOrder: index,
-    })),
-  );
-  if (locationRows.length > 0) {
-    await db.insert(mapLocations).values(locationRows);
-  }
+  });
 
   const parsedArticles = loadArticlesFromRawMap(
     collectMarkdownFiles(resolve(process.cwd(), 'src/content/articles')),
   );
-  if (parsedArticles.length > 0) {
-    await db.insert(articles).values(
-      parsedArticles.map((article) => ({
-        slug: article.slug,
-        title: article.data.title,
-        category: article.data.category,
-        categoryIcon: article.data.categoryIcon ?? null,
-        updatedDate: article.data.updatedDate.toISOString(),
-        source: article.data.source ?? null,
-        sourceUrl: article.data.sourceUrl ?? null,
-        sourcesJson: article.data.sources ? JSON.stringify(article.data.sources) : null,
-        body: article.body,
-        html: article.html,
-        headingsJson: JSON.stringify(article.headings),
-        preview: article.preview,
-      })),
-    );
-  }
+  await db.transaction(async (tx) => {
+    const [initialized] = await tx.select().from(crossFeatureState).where(eq(crossFeatureState.id, 'guide-seed'));
+    if (initialized) return;
+    const [existing] = await tx.select({ slug: articles.slug }).from(articles).limit(1);
+    if (!existing) {
+      if (parsedArticles.length > 0) {
+        await tx.insert(articles).values(
+          parsedArticles.map((article) => ({
+            slug: article.slug,
+            title: article.data.title,
+            category: article.data.category,
+            categoryIcon: article.data.categoryIcon ?? null,
+            updatedDate: article.data.updatedDate.toISOString(),
+            source: article.data.source ?? null,
+            sourceUrl: article.data.sourceUrl ?? null,
+            sourcesJson: article.data.sources ? JSON.stringify(article.data.sources) : null,
+            body: article.body,
+            html: article.html,
+            headingsJson: JSON.stringify(article.headings),
+            preview: article.preview,
+          })),
+        );
+      }
+
+    }
+    await tx.insert(crossFeatureState).values({ id: 'guide-seed' });
+  });
+  await initializeRelationships(db);
 
   return {
     articles: parsedArticles.length,
     events: ACADEMIC_CALENDAR_EVENTS.length,
     buildings: CAMPUS_BUILDINGS.length,
-    colleges: collegeRows.length,
-    locations: locationRows.length,
+    colleges: CAMPUS_BUILDINGS.reduce((count, building) => count + (building.colleges?.length ?? 0), 0),
+    locations: CAMPUS_BUILDINGS.reduce((count, building) => count + building.locations.length, 0),
   };
 }
 

@@ -2,7 +2,7 @@
 title: "How Internships and Job Placement Work at BulSU"
 category: "careers"
 categoryIcon: "careers"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU CarDSI - General Internship Orientation 2026 (Nov 10, 2026)"
     url: "https://www.facebook.com/cardsis/posts/pfbid0yh6KYrz3BdMNmbDfAUAxFFpfspFZkQfMddt2XV5gFmfSwwyVruoWtqR8foausVBul"
@@ -65,6 +65,6 @@ Watch [BulSU-PPESO on Facebook](https://www.facebook.com/bulsu.ppeso) for active
 
 ## Office contacts
 
-- PPESO Office: Ground Floor, Roxas Hall
+- [PPESO Office](/map?building=roxas-hall&location=ppeso-office): Ground Floor, Roxas Hall
 - Email: **bulsu.ppeso@bulsu.edu.ph**
 - Facebook: [BulSU-PPESO](https://www.facebook.com/bulsu.ppeso) and [BulSU CarDSI](https://www.facebook.com/cardsis)

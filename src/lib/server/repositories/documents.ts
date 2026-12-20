@@ -3,7 +3,7 @@ import { Marked } from 'marked';
 import { documentSchema, type DocumentCategorySlug, type DocumentFrontmatter } from '#lib/document-schema';
 import type { CompiledDocument } from '#lib/documents';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
-import { documents } from '#lib/server/db/schema';
+import { crossFeatureState, documents } from '#lib/server/db/schema';
 import { ALL_DOCUMENTS } from '../../../content/documents';
 
 const marked = new Marked({ gfm: true, breaks: false });
@@ -59,33 +59,39 @@ function hydrateDocument(row: typeof documents.$inferSelect): CompiledDocument {
 }
 
 export async function ensureDocumentsSeeded(db: GearyDb): Promise<void> {
-  const existing = await db.select({ slug: documents.slug }).from(documents).limit(1);
-  if (existing.length > 0) return;
-
-  for (const doc of ALL_DOCUMENTS) {
-    await db
-      .insert(documents)
-      .values({
-        slug: doc.slug,
-        name: doc.name,
-        category: doc.category,
-        shortDescription: doc.shortDescription,
-        aliasesJson: JSON.stringify(doc.aliases ?? []),
-        summaryJson: doc.summary ? JSON.stringify(doc.summary) : null,
-        requirementsJson: JSON.stringify(doc.requirements ?? []),
-        stepsJson: JSON.stringify(doc.steps ?? []),
-        resourcesJson: JSON.stringify(doc.resources ?? []),
-        issuingOfficeJson: doc.issuingOffice ? JSON.stringify(doc.issuingOffice) : null,
-        noticesJson: JSON.stringify(doc.notices ?? []),
-        faqsJson: JSON.stringify(doc.faqs ?? []),
-        additionalNotesMarkdown: doc.additionalNotesMarkdown ?? null,
-        sourcesJson: JSON.stringify(doc.sources ?? []),
-        updatedDate: doc.updatedDate,
-        verifiedBy: doc.verifiedBy ?? null,
-        legacyArticleSlug: doc.legacyArticleSlug ?? null,
-      })
-      .onConflictDoNothing();
-  }
+  const id = 'document-seed';
+  if ((await db.select().from(crossFeatureState).where(eq(crossFeatureState.id, id)).limit(1)).length) return;
+  await db.transaction(async (tx) => {
+    if ((await tx.select().from(crossFeatureState).where(eq(crossFeatureState.id, id)).limit(1)).length) return;
+    const [existing] = await tx.select({ slug: documents.slug }).from(documents).limit(1);
+    if (!existing) {
+      for (const doc of ALL_DOCUMENTS) {
+        await tx
+          .insert(documents)
+          .values({
+            slug: doc.slug,
+            name: doc.name,
+            category: doc.category,
+            shortDescription: doc.shortDescription,
+            aliasesJson: JSON.stringify(doc.aliases ?? []),
+            summaryJson: doc.summary ? JSON.stringify(doc.summary) : null,
+            requirementsJson: JSON.stringify(doc.requirements ?? []),
+            stepsJson: JSON.stringify(doc.steps ?? []),
+            resourcesJson: JSON.stringify(doc.resources ?? []),
+            issuingOfficeJson: doc.issuingOffice ? JSON.stringify(doc.issuingOffice) : null,
+            noticesJson: JSON.stringify(doc.notices ?? []),
+            faqsJson: JSON.stringify(doc.faqs ?? []),
+            additionalNotesMarkdown: doc.additionalNotesMarkdown ?? null,
+            sourcesJson: JSON.stringify(doc.sources ?? []),
+            updatedDate: doc.updatedDate,
+            verifiedBy: doc.verifiedBy ?? null,
+            legacyArticleSlug: doc.legacyArticleSlug ?? null,
+          })
+          .onConflictDoNothing();
+      }
+    }
+    await tx.insert(crossFeatureState).values({ id });
+  });
 }
 
 export async function loadAllDocumentsFromDb(runtimeEnv?: DbEnv): Promise<CompiledDocument[]> {

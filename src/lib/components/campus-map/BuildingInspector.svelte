@@ -1,4 +1,6 @@
 <script lang="ts">
+  import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
+  import type { ResourceAction } from '#lib/resource-links';
   import { animate } from 'motion';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -19,6 +21,7 @@
   const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
   interface Props {
+    resourceActions: Record<string, ResourceAction[]>;
     attributionLinks: Snippet;
     attributionDismissed: boolean;
     onDismissAttribution: () => void;
@@ -30,6 +33,7 @@
   }
 
   const {
+    resourceActions,
     attributionLinks,
     attributionDismissed,
     onDismissAttribution,
@@ -39,6 +43,15 @@
     onClearLocationHighlight,
     containerEl,
   }: Props = $props();
+
+  let detailsOpen = $state(false);
+  let details = $state<{ title: string; description: string; notes?: string; actions: ResourceAction[] }>();
+  let detailsTrigger: HTMLButtonElement | undefined = $state();
+  function openDetails(event: MouseEvent, entry: NonNullable<typeof details>) {
+    detailsTrigger = event.currentTarget as HTMLButtonElement;
+    details = entry;
+    detailsOpen = true;
+  }
 
   let sheetHandle: HTMLButtonElement | undefined = $state();
   let selectedFloor = $state<string>('all');
@@ -353,6 +366,15 @@
 
   <div class={`min-h-0 flex-1 overflow-y-auto overscroll-contain lg:[scrollbar-gutter:stable] ${selectedBuilding ? 'lg:border-t lg:border-border-subtle' : 'lg:hidden'}`}>
     {#if selectedBuilding}
+      {@const building = selectedBuilding}
+      {#if resourceActions[building.id]?.length && !isMobileCollapsed}
+        <div class="px-4 pt-2">
+          <button type="button" aria-haspopup="dialog"
+            onclick={(event) => openDetails(event, { title: building.name, description: building.summary, actions: resourceActions[building.id] ?? [] })}
+            class="min-h-10 rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          >Building details</button>
+        </div>
+      {/if}
       <div class={`border-t border-border-subtle px-4 py-3 lg:border-t-0 ${isMobileCollapsed ? 'hidden lg:block' : 'block'}`}>
         {#if partitionedLocations.others.length > 0}
           {#if groupedOthers.floorGroups.length > 1}
@@ -392,20 +414,32 @@
 
           <ul bind:this={locationListEl} class="space-y-2 pb-2">
             {#each filteredLocations as loc (loc.id)}
+              {@const building = selectedBuilding}
               {@const isHighlightedLoc = highlightedLocationId === loc.id}
               {@const floorLabel = loc.floor?.trim()}
               <li
                 data-search-match={isHighlightedLoc ? 'true' : undefined}
-                class={`rounded-lg border p-3 transition-colors ${
+                class={`rounded-lg border transition-colors ${
                   isHighlightedLoc
                     ? 'border-brand-crimson bg-brand-crimson-wash/50 ring-1 ring-brand-crimson'
                     : 'border-border-subtle bg-canvas-paper'
                 }`}
               >
-                <p class="text-sm font-semibold text-ink-primary">{loc.name}</p>
-                <p class="mt-0.5 text-xs font-medium text-ink-secondary">
-                  {getLocationType(loc)}{floorLabel ? ` · ${floorLabel}` : ''}
-                </p>
+                <button type="button" aria-haspopup="dialog"
+                  onclick={(event) => openDetails(event, {
+                    title: loc.name,
+                    description: [building.name, getLocationType(loc), floorLabel].filter(Boolean).join(' · '),
+                    notes: loc.notes,
+                    actions: resourceActions[`${building.id}/${loc.id}`] ?? [],
+                  })}
+                  class="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left hover:bg-surface-subtle/60 focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                >
+                  <span>
+                    <span class="block text-sm font-semibold text-ink-primary">{loc.name}</span>
+                    <span class="mt-0.5 block text-xs font-medium text-ink-secondary">{getLocationType(loc)}{floorLabel ? ` · ${floorLabel}` : ''}</span>
+                  </span>
+                  <span aria-hidden="true" class="text-ink-secondary">›</span>
+                </button>
               </li>
             {/each}
           </ul>
@@ -418,3 +452,9 @@
     {/if}
   </div>
 </aside>
+
+{#if details}
+  <EntryDetailsDialog bind:open={detailsOpen} title={details.title} description={details.description} actions={details.actions} origin="map" returnFocus={detailsTrigger}>
+    {#if details.notes}<p class="mt-3 text-sm text-ink-secondary">{details.notes}</p>{/if}
+  </EntryDetailsDialog>
+{/if}

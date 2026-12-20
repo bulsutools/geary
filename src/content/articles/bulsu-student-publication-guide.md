@@ -1,7 +1,7 @@
 ---
 title: "BulSU Student Publication Guide"
 category: "organizations"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-20
 sources:
   - label: "BulSU Student Publications Office - Pacesetter Editorial Board Application & Selection (Mar-Apr 2026)"
     url: "https://www.facebook.com/permalink.php?story_fbid=pfbid028j622rEojbDgvjJNr8eXxKe9yEYvw2R8yYzmMVpbTsHwLzetpbsRBF9Rxty6kA4zl&id=100076097386289"
@@ -37,7 +37,7 @@ You must meet all 5 requirements before filing an editorial board application:
 - Official enrollment in **at least 15 academic units**, certified by your unit head or the University Registrar
 - **At least 1 year of residence** at BulSU
 - Good academic standing with no failing (5.00), incomplete (INC), or conditional (4.00) grade in any subject
-- Certificate of Good Moral Character from the Dean of Student Affairs and Services, with no record of disciplinary action
+- [Certificate of Good Moral Character](/documents/certificate-of-good-moral-character) from the Dean of Student Affairs and Services, with no record of disciplinary action
 - No major position in any student organization and no affiliation with any student political party
 
 Prior campus publication experience is preferred.

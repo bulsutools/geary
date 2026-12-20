@@ -18,6 +18,7 @@ export const load: PageServerLoad = async ({ platform }) => {
           description: meta?.description ?? dir.description,
           icon: (meta?.icon ?? dir.icon) as CategoryIcon,
           recordCount: dir.records.length,
+          updatedDate: dir.updatedDate,
         };
       }),
   };

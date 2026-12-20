@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { confirmApplicabilityChange, confirmResourceRemoval } from '#lib/admin-relationship-impact';
+  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
   import type { CampusLocation, LocationCategory } from '#lib/map-types';
@@ -597,6 +601,14 @@
     locArticleSlug = '';
   }
 
+  onMount(() => {
+    const building = data.buildings.find((item) => item.id === page.url.searchParams.get('building'));
+    if (!building) return;
+    selectBuilding(building.id);
+    const location = building.locations.find((item) => item.id === page.url.searchParams.get('location'));
+    if (location) editLocation(location);
+  });
+
   function editLocation(loc: CampusLocation) {
     locId = loc.id;
     locName = loc.name;
@@ -1015,7 +1027,18 @@
     </div>
   </div>
 
-  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance class="hidden">
+  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={async ({ formData, cancel }) => {
+    const payload = JSON.parse(String(formData.get('payloadJson'))) as { updatedBuildings: { id: string; interactive: boolean }[] };
+    for (const building of payload.updatedBuildings) {
+      const current = data.buildings.find((item) => item.id === building.id);
+      if (current?.interactive !== false && building.interactive === false) {
+        if (!await confirmApplicabilityChange({ domain: 'map', id: building.id })) {
+          cancel();
+          return;
+        }
+      }
+    }
+  }} class="hidden">
     <input type="hidden" name="payloadJson" value={universalPayload} />
   </form>
 
@@ -1189,6 +1212,7 @@
             </button>
           </div>
 
+          <AdminRelationshipLink domain="map" id={selectedBuilding.id} />
           <form id="save-building-form" method="POST" action="?/saveBuilding" class="mt-3 grid grid-cols-2 gap-3">
             <input type="hidden" name="id" value={selectedBuilding.id} />
             <label class="col-span-2 block text-sm">
@@ -1228,8 +1252,10 @@
           <div class="mt-3 flex items-center justify-end">
             <button
               type="button"
-              onclick={() => {
-                deletedBuildingIds = [...deletedBuildingIds, selectedBuilding.id];
+              onclick={async () => {
+                const id = selectedBuilding.id;
+                if (!await confirmResourceRemoval({ domain: 'map', id })) return;
+                deletedBuildingIds = [...deletedBuildingIds, id];
                 selection = null;
               }}
               class="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
@@ -1288,8 +1314,11 @@
                   <p class="text-ink-muted">{data.categoryLabels[loc.category]}{loc.floor ? ` · ${loc.floor}` : ''}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
+                  <AdminRelationshipLink domain="map" id={`${selectedBuilding.id}::${loc.id}`} label="Relationships" />
                   <button type="button" onclick={() => editLocation(loc)} class="cursor-pointer font-medium text-ink-secondary hover:text-brand-crimson">Edit</button>
-                  <form method="POST" action="?/deleteLocation">
+                  <form method="POST" action="?/deleteLocation" use:enhance={async ({ cancel }) => {
+                    if (!await confirmResourceRemoval({ domain: 'map', id: `${selectedBuilding.id}::${loc.id}` })) cancel();
+                  }}>
                     <input type="hidden" name="buildingId" value={selectedBuilding.id} />
                     <input type="hidden" name="locationId" value={loc.id} />
                     <button type="submit" class="cursor-pointer font-medium text-brand-crimson hover:underline">Del</button>
@@ -1310,7 +1339,7 @@
               {/each}
             </select>
             <input name="keywords" bind:value={locKeywords} placeholder="Keywords (comma-separated)" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <input name="articleSlug" bind:value={locArticleSlug} placeholder="Article slug (optional)" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
+            <input name="articleSlug" bind:value={locArticleSlug} placeholder="Legacy guide pointer (optional)" aria-label="Legacy guide pointer" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
             <input name="notes" bind:value={locNotes} placeholder="Notes (optional)" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
             <button type="submit" class="col-span-2 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-xs font-semibold text-white">
               {locId ? 'Update location' : 'Add location'}

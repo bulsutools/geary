@@ -1,4 +1,5 @@
-import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, uniqueIndex, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
 
 export const calendarMeta = sqliteTable('calendar_meta', {
   id: text('id').primaryKey(),
@@ -15,6 +16,8 @@ export const calendarEvents = sqliteTable('calendar_events', {
   dateText: text('date_text').notNull(),
   title: text('title').notNull(),
   category: text('category').notNull(),
+  lifecycle: text('lifecycle').notNull().default('active'),
+  academicCycle: text('academic_cycle'),
   subjectToPresidentialChange: integer('subject_to_presidential_change', { mode: 'boolean' })
     .notNull()
     .default(false),
@@ -215,4 +218,30 @@ export const knowledgeChunks = sqliteTable('knowledge_chunks', {
   contentHash: text('content_hash').notNull(),
   embeddingJson: text('embedding_json'),
   updatedAt: text('updated_at').notNull(),
+});
+
+export const crossFeatureRelationships = sqliteTable('cross_feature_relationships', {
+  id: text('id').primaryKey(),
+  kind: text('kind').notNull(),
+  ownerDomain: text('owner_domain').notNull(),
+  ownerId: text('owner_id').notNull(),
+  targetDomain: text('target_domain').notNull(),
+  targetId: text('target_id').notNull(),
+  section: text('section').notNull().default(''),
+  label: text('label').notNull().default(''),
+  cycle: text('cycle').notNull().default(''),
+  audience: text('audience').notNull().default(''),
+  campus: text('campus').notNull().default(''),
+  upcoming: integer('upcoming', { mode: 'boolean' }).notNull().default(false),
+  review: integer('review', { mode: 'boolean' }).notNull().default(false),
+}, (table) => [
+  index('cross_feature_owner').on(table.ownerDomain, table.ownerId),
+  index('cross_feature_target').on(table.targetDomain, table.targetId),
+  uniqueIndex('cross_feature_unique').on(table.kind, table.ownerDomain, table.ownerId, table.targetDomain, table.targetId, table.section),
+  uniqueIndex('cross_feature_single_owner').on(table.kind, table.ownerDomain, table.ownerId)
+    .where(sql`${table.kind} in ('office-location', 'issuing-office')`),
+]);
+
+export const crossFeatureState = sqliteTable('cross_feature_state', {
+  id: text('id').primaryKey(),
 });

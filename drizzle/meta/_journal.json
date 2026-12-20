@@ -85,6 +85,20 @@
       "when": 1797693223699,
       "tag": "0011_add_knowledge_chunks",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797733350369,
+      "tag": "0012_cross_feature_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797733791203,
+      "tag": "0013_calendar_event_cycle",
+      "breakpoints": true
     }
   ]
 }

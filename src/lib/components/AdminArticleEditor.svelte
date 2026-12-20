@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { Collapsible, Dialog } from 'bits-ui';
   import { getArticleFreshness, normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
@@ -217,7 +218,8 @@
       </h1>
     </div>
 
-    <div class="flex items-center gap-2.5">
+    <div class="flex flex-wrap items-center gap-2.5">
+      {#if mode === 'edit' && initial?.slug}<AdminRelationshipLink domain="guide" id={initial.slug} />{/if}
       <span
         role="status"
         class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${

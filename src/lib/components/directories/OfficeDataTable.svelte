@@ -4,11 +4,12 @@
 
   interface Props {
     records: readonly OfficeRecord[];
+    onDetails: (record: OfficeRecord, event: MouseEvent) => void;
     sort: OfficeSortOrder;
     onSortChange: (value: OfficeSortOrder) => void;
   }
 
-  const { records, sort, onSortChange }: Props = $props();
+  const { onDetails, records, sort, onSortChange }: Props = $props();
   let copiedValue = $state<string | null>(null);
 
   async function copyText(value: string) {
@@ -81,9 +82,11 @@
     </thead>
     <tbody class="divide-y divide-border-subtle">
       {#each records as record (record.id)}
-        <tr id={record.id} class="transition-colors hover:bg-surface-subtle/40">
+        <tr id={record.id} class="relative transition-colors hover:bg-surface-subtle/40 [&_a]:relative [&_a]:z-10 [&_button:not([aria-haspopup])]:relative [&_button:not([aria-haspopup])]:z-10">
           <td class="px-4 py-3 align-top">
-            <span class="block font-medium text-ink-primary">{record.name}</span>
+            <button type="button" aria-haspopup="dialog" onclick={(event) => onDetails(record, event)}
+              class="block text-left font-medium text-ink-primary after:absolute after:inset-0 after:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson"
+            >{record.name}<span aria-hidden="true" class="ml-2 text-ink-secondary">›</span></button>
             <span class="mt-0.5 block text-xs text-ink-muted">{record.location}</span>
           </td>
           <td class="whitespace-nowrap px-4 py-3 align-top text-xs font-medium text-ink-secondary">

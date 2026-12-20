@@ -14,7 +14,13 @@
   "summary": {
     "fee": "₱150",
     "processingTime": "~2 days",
-    "issuingOffice": "Office of the University Registrar (logged with OSAS)"
+    "resources": [
+    {
+      "label": "Campus entry while waiting for a replacement",
+      "href": "/guides/bulsu-dress-code-and-id-policy#if-you-lost-your-id"
+    }
+  ],
+  "issuingOffice": "Office of the University Registrar (logged with OSAS)"
   },
   "requirements": [
     {
@@ -90,6 +96,7 @@
   ],
   "issuingOffice": {
     "id": "registrar",
+    "directoryRecordId": "main-campus-office-of-the-university-registrar",
     "name": "Office of the University Registrar",
     "campus": "Main Campus (with loss report at OSAS)",
     "mapHref": "/map?building=flores-hall&location=registrar"
