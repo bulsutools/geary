@@ -1,980 +1,366 @@
 <script lang="ts">
-  import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
-  import type { ResourceAction } from '#lib/resource-links';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { tick, untrack } from 'svelte';
-  import { animate } from 'motion';
-  import { fade } from 'svelte/transition';
-  import { Combobox, Popover, Toggle } from 'bits-ui';
-  import { flip } from 'svelte/animate';
-  import {
-    CALENDAR_CATEGORIES,
-    CALENDAR_CATEGORY_MAP,
-    type CalendarCategory,
-    type CalendarEvent,
-  } from '#lib/calendar-types';
-  import {
-    buildMonthGrid,
-    calendarMonths,
-    countMatchingEventsByMonth,
-    filterCalendarEvents,
-    formatIsoDateReadable,
-    getDefaultCalendarMonth,
-    getDefaultSelectedDate,
-    getTodayIso,
-    isValidCalendarMonth,
-    parseEventDateSpans,
-  } from '#lib/calendar';
+  import { Select } from 'bits-ui';
+  import { onMount, tick, untrack } from 'svelte';
+  import { fade, slide } from 'svelte/transition';
+  import type { ResourceAction } from '#lib/resource-links';
+  import { ACADEMIC_CALENDAR_META, type CalendarCategory, type CalendarEvent } from '#lib/calendar-types';
+  import { CALENDAR_WORKSPACE_WEEKS, buildMonthGrid, buildMonthSchedule, calendarMonths, filterCalendarEvents, getDefaultCalendarMonth, getTodayIso, parseEventDateSpans } from '#lib/calendar';
   import { bindSearchShortcut } from '#lib/search-shortcut';
+  import CalendarCategories from './calendar/CalendarCategories.svelte';
+  import CalendarContext from './calendar/CalendarContext.svelte';
+  import CalendarIcon from './calendar/CalendarIcon.svelte';
+  import CalendarMiniCalendar from './calendar/CalendarMiniCalendar.svelte';
+  import CalendarMonthGrid from './calendar/CalendarMonthGrid.svelte';
+  import CalendarOverlay from './calendar/CalendarOverlay.svelte';
+  import CalendarSchedule from './calendar/CalendarSchedule.svelte';
+  import CalendarSearch from './calendar/CalendarSearch.svelte';
 
-  const WEEKDAYS_UPPER = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
-  const WEEKDAYS_MOBILE = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-
-  function splitHighlightedParts(
-    text: string,
-    terms: readonly string[],
-  ): Array<{ text: string; match: boolean }> {
-    if (terms.length === 0) return [{ text, match: false }];
-    const escaped = terms
-      .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .sort((a, b) => b.length - a.length);
-    const pattern = new RegExp(`(${escaped.join('|')})`, 'gi');
-    return text.split(pattern).map((part, index) => ({
-      text: part,
-      match: index % 2 === 1,
-    }));
-  }
-
-  function formatEventCardDate(event: CalendarEvent): string {
-    const [monthName = '', year = ''] = event.monthLabel.split(' ');
-    if (event.dateText.trim().toUpperCase() === 'TBA') {
-      return `${monthName} ${year} · TBA`.trim();
-    }
-    return `${monthName} ${event.dateText}, ${year}`.trim();
-  }
-
-  function formatSearchResultDate(event: CalendarEvent): string {
-    const [monthName = '', year = ''] = event.monthLabel.split(' ');
-    if (event.dateText.trim().toUpperCase() === 'TBA') {
-      return `${monthName} ${year} · TBA`.trim();
-    }
-    const formattedDates = event.dateText.trim().replace(/\s+to\s+/gi, '-');
-    return `${monthName} ${formattedDates}, ${year}`.trim();
-  }
-
-  interface Props {
+  const { events, guideActions = {}, meta }: {
     events: readonly CalendarEvent[];
     guideActions?: Record<string, ResourceAction[]>;
-  }
+    meta: typeof ACADEMIC_CALENDAR_META;
+  } = $props();
 
-  const { events, guideActions = {} }: Props = $props();
-
-  let eventDetailsOpen = $state(false);
-  let detailsEvent = $state<CalendarEvent>();
-  let detailsTrigger = $state<HTMLElement>();
-  function openEventDetails(event: MouseEvent, entry: CalendarEvent) {
-    detailsEvent = entry;
-    detailsTrigger = event.currentTarget as HTMLElement;
-    eventDetailsOpen = true;
-  }
-
-  const todayIso = getTodayIso();
+  const buttonClass = 'inline-flex h-11 min-w-11 md:h-10 md:min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-subtle px-2.5 text-sm font-medium hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-default disabled:opacity-50';
+  const today = getTodayIso();
   const months = $derived(calendarMonths(events));
-  const initialParamMonth = page.url.searchParams.get('month');
-  const initialMonth = isValidCalendarMonth(initialParamMonth)
-    ? initialParamMonth
-    : untrack(() => getDefaultCalendarMonth(new Date(), months));
-
-  let query = $state('');
-  let selectedCategories = $state<CalendarCategory[]>(['all', 'undergraduate', 'holiday']);
-  let activeMonth = $state(initialMonth);
+  let activeMonth = $state(untrack(() => months.find((item) => item.month === page.url.searchParams.get('month'))?.month ?? getDefaultCalendarMonth(new Date(), months)));
   let selectedDate = $state('');
-  let selectedEventId = $state<string | null>(null);
-  let mobileAgendaOpen = $state(true);
-  let mobileAgendaEl: HTMLElement | undefined = $state();
-  let filtersOpen = $state(false);
-  let searchResultsOpen = $state(false);
-  let searchKeyboardMoved = $state(false);
-  let highlightedSearchEvent = $state('');
-  let searchInputEl = $state<HTMLInputElement | null>(null);
-  let swipeStart: { x: number; y: number } | null = null;
-  let swipeAxis: 'horizontal' | 'vertical' | null = null;
-  let swipeOffset = $state(0);
-  let swipeAnimating = false;
-  let mobileGridEl: HTMLDivElement | undefined = $state();
-  let desktopGridEl: HTMLDivElement | undefined = $state();
-  let desktopDetailsEl: HTMLElement | undefined = $state();
-  let mobileDetailsEl: HTMLElement | undefined = $state();
-  let reducedMotion = $state(true);
+  let query = $state('');
+  let searchInput = $state<HTMLInputElement | null>(null);
+  let searchButton = $state<HTMLButtonElement>();
+  let searchOpen = $state(false);
+  let todayButton = $state<HTMLButtonElement>();
+  let selectedCategories = $state<CalendarCategory[]>(['all', 'undergraduate', 'holiday']);
+  let mobile = $state(false);
+  let reducedMotion = $state(false);
+  let filterButton = $state<HTMLButtonElement>();
 
-  $effect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => { reducedMotion = media.matches; };
+  onMount(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      mobile = media.matches;
+      reducedMotion = motion.matches;
+    };
     update();
     media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
+    motion.addEventListener('change', update);
+    return () => {
+      media.removeEventListener('change', update);
+      motion.removeEventListener('change', update);
+    };
   });
+  let filtersOpen = $state(false);
+  let monthStripOpen = $state(false);
+  let view = $state<'month' | 'schedule'>('month');
+  let undated = $state(false);
+  let contextOpen = $state(false);
+  let eventDetails = $state<CalendarEvent | null>(null);
+  let anchor = $state<HTMLElement>();
+  let workspace = $state<HTMLElement>();
+  let weekSpace = $state(0);
+  let handledLocation = '';
 
-  $effect(() => {
-    void activeMonth;
-    const grid = desktopGridEl;
-    if (grid && !reducedMotion) animate(grid, { opacity: [0.65, 1] }, { duration: 0.18 });
-  });
-
-  $effect(() => {
-    void selectedDate;
-    void selectedEventId;
-    const elements = [desktopDetailsEl, mobileDetailsEl].filter((element): element is HTMLElement => !!element);
-    if (!reducedMotion && elements.length) animate(elements, { opacity: [0.65, 1] }, { duration: 0.18 });
-  });
-
-  const filteredEvents = $derived(
-    filterCalendarEvents(events, query, selectedCategories),
-  );
-  const monthMatchCounts = $derived(countMatchingEventsByMonth(filteredEvents, months));
-  const gridModel = $derived(buildMonthGrid(activeMonth, filteredEvents));
-  const searchTerms = $derived(query.trim().split(/\s+/).filter(Boolean));
-  const hasActiveFilters = $derived(searchTerms.length > 0 || selectedCategories.length > 0);
-  const showSearchResults = $derived(searchResultsOpen && searchTerms.length > 0);
-
-  const activeMonthIndex = $derived(
-    months.findIndex((item) => item.month === activeMonth),
-  );
-  const activeMonthMeta = $derived(months[activeMonthIndex] ?? months[0]!);
-  const prevMatchingMonth = $derived.by(() => {
-    for (let i = activeMonthIndex - 1; i >= 0; i -= 1) {
-      const m = months[i]!;
-      if (!hasActiveFilters || (monthMatchCounts[m.month] ?? 0) > 0) return m.month;
-    }
-    return null;
-  });
-  const nextMatchingMonth = $derived.by(() => {
-    for (let i = activeMonthIndex + 1; i < months.length; i += 1) {
-      const m = months[i]!;
-      if (!hasActiveFilters || (monthMatchCounts[m.month] ?? 0) > 0) return m.month;
-    }
-    return null;
-  });
-  const canGoPrev = $derived(prevMatchingMonth !== null);
-  const canGoNext = $derived(nextMatchingMonth !== null);
-  const selectedDayEvents = $derived.by(() => {
-    if (!selectedDate) return [];
-    const events = buildMonthGrid(selectedDate.slice(0, 7), filteredEvents).eventsByDate[selectedDate] ?? [];
-    const selected = filteredEvents.find((event) => event.id === selectedEventId);
-    return selected && parseEventDateSpans(selected).tba && !events.some((event) => event.id === selected.id)
-      ? [...events, selected]
-      : events;
-  });
-
-  $effect(() => bindSearchShortcut(() => searchInputEl?.focus()));
-
-  $effect(() => {
-    const grid = mobileGridEl;
-    if (!grid) return;
-    grid.addEventListener('touchmove', moveCalendarSwipe, { passive: false });
-    return () => grid.removeEventListener('touchmove', moveCalendarSwipe);
-  });
-
-  // Sync active month to ?month=YYYY-MM without adding browser history entries.
-  $effect(() => {
-    if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get('month') !== activeMonth) {
-      url.searchParams.set('month', activeMonth);
-      replaceState(url, page.state);
-    }
-  });
-
-  async function selectSearchResult(event: CalendarEvent) {
-    const { spans, tba } = parseEventDateSpans(event);
-    if (!tba && spans.length > 0) {
-      const startDate = spans[0]!.start;
-      const targetMonth = startDate.slice(0, 7);
-      if (isValidCalendarMonth(targetMonth)) {
-        activeMonth = targetMonth;
+  const monthIndex = $derived(months.findIndex((item) => item.month === activeMonth));
+  const monthLabel = $derived(months[monthIndex]?.label ?? activeMonth);
+  const todayDayNum = $derived(today.slice(8, 10).replace(/^0/, ''));
+  const mobileMonthItems = $derived.by(() => {
+    const out: Array<{ kind: 'year'; key: string; label: string } | { kind: 'month'; key: string; month: string; shortLabel: string; label: string }> = [];
+    let prevYear = '';
+    for (const item of months) {
+      const [monthName = item.label, year = ''] = item.label.split(' ');
+      if (year && prevYear && year !== prevYear) {
+        out.push({ kind: 'year', key: `year-${year}`, label: year });
       }
-      selectDay(startDate, event.id);
-    } else {
-      selectMonth(event.month);
-      selectedDate = getDefaultSelectedDate(event.month);
-      selectedEventId = event.id;
+      prevYear = year;
+      out.push({
+        kind: 'month',
+        key: item.month,
+        month: item.month,
+        shortLabel: monthName.slice(0, 3).toLowerCase(),
+        label: item.label,
+      });
     }
-    searchResultsOpen = false;
-    searchInputEl?.blur();
-    mobileAgendaOpen = true;
-    await tick();
-    // Selecting an event should not replace the user's active filter query.
-    if (searchInputEl) searchInputEl.value = query;
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      mobileAgendaEl?.scrollIntoView({ block: 'nearest' });
-    }
-  }
+    return out;
+  });
+  const filteredEvents = $derived(filterCalendarEvents(events, query, selectedCategories));
+  const eventCapacity = $derived(weekSpace ? Math.max(1, Math.floor((weekSpace / CALENDAR_WORKSPACE_WEEKS - 28) / 24) - 1) : 2);
+  const grid = $derived(buildMonthGrid(activeMonth, filteredEvents, eventCapacity, CALENDAR_WORKSPACE_WEEKS));
+  const prevGrid = $derived(monthIndex > 0 ? buildMonthGrid(months[monthIndex - 1]!.month, filteredEvents, eventCapacity, CALENDAR_WORKSPACE_WEEKS) : null);
+  const nextGrid = $derived(monthIndex >= 0 && monthIndex < months.length - 1 ? buildMonthGrid(months[monthIndex + 1]!.month, filteredEvents, eventCapacity, CALENDAR_WORKSPACE_WEEKS) : null);
+  const schedule = $derived(buildMonthSchedule(activeMonth, filteredEvents));
+  const dayEvents = $derived(undated ? grid.tbaEvents : grid.eventsByDate[selectedDate] ?? []);
 
+  $effect(() => bindSearchShortcut(() => { if (!contextOpen && !filtersOpen) void expandSearch(); }));
   $effect(() => {
-    const eventId = page.url.searchParams.get('event');
-    if (!eventId) return;
-    const event = events.find((item) => item.id === eventId);
-    if (!event) return;
+    const id = page.url.searchParams.get('event') ?? '';
+    const month = page.url.searchParams.get('month') ?? '';
+    const location = month + '/' + id;
+    if (location === handledLocation) return;
+    handledLocation = location;
     untrack(() => {
+      if (months.some((item) => item.month === month)) activeMonth = month;
+      const event = events.find((item) => item.id === id);
+      if (!event) return;
       query = '';
-      if (selectedCategories.length > 0 && !selectedCategories.includes(event.category)) {
+      if (selectedCategories.length && !selectedCategories.includes(event.category)) {
         selectedCategories = [...selectedCategories, event.category];
       }
-      void selectSearchResult(event);
+      void revealEvent(event);
     });
   });
 
-  function selectMonth(monthKey: string) {
-    if (!months.some(({ month }) => month === monthKey)) return;
-    activeMonth = monthKey;
+  function navigate(month: string, eventId = '') {
+    if (!months.some((item) => item.month === month)) return;
+    activeMonth = month;
+    const url = new URL(window.location.href);
+    url.searchParams.set('month', month);
+    if (eventId) url.searchParams.set('event', eventId);
+    else url.searchParams.delete('event');
+    handledLocation = month + '/' + eventId;
+    replaceState(url, page.state);
   }
 
   function stepMonth(delta: number) {
-    const target = delta < 0 ? prevMatchingMonth : nextMatchingMonth;
-    if (target) selectMonth(target);
+    const month = months[monthIndex + delta]?.month;
+    if (month) navigate(month);
   }
 
-  function startCalendarSwipe(event: TouchEvent) {
-    if (swipeAnimating) return;
-    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
-    swipeStart = touch ? { x: touch.clientX, y: touch.clientY } : null;
-    swipeAxis = null;
+  function goToToday() {
+    const month = getDefaultCalendarMonth(new Date(), months);
+    navigate(month);
+    selectedDate = today.startsWith(month) ? today : '';
   }
 
-  function moveCalendarSwipe(event: TouchEvent) {
-    const touch = event.touches[0];
-    if (!swipeStart || !touch) return;
-    const dx = touch.clientX - swipeStart.x;
-    const dy = touch.clientY - swipeStart.y;
-    if (!swipeAxis && Math.max(Math.abs(dx), Math.abs(dy)) > 0) {
-      swipeAxis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
-    }
-    if (swipeAxis === 'horizontal') {
-      event.preventDefault();
-      swipeOffset = dx * ((dx > 0 && !canGoPrev) || (dx < 0 && !canGoNext) ? 0.2 : 1);
-    }
-  }
-
-  async function endCalendarSwipe(event: TouchEvent) {
-    const touch = event.changedTouches[0];
-    if (!swipeStart || !touch) return;
-    const dx = touch.clientX - swipeStart.x;
-    swipeStart = null;
-    const grid = mobileGridEl;
-    if (!grid) return;
-    const shouldChange = swipeAxis === 'horizontal' && Math.abs(dx) >= 30 &&
-      (dx < 0 ? canGoNext : canGoPrev);
-    swipeAxis = null;
-    if (Math.abs(swipeOffset) > 5) event.preventDefault();
-    const offset = swipeOffset;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    swipeAnimating = true;
-    if (!reducedMotion && offset !== 0) {
-      const target = shouldChange ? (dx < 0 ? -grid.clientWidth : grid.clientWidth) : 0;
-      await animate(offset, target, {
-        type: 'spring',
-        duration: 0.22,
-        bounce: 0,
-        onUpdate: (value) => { swipeOffset = value; },
-      });
-    }
-    if (shouldChange) activeMonth = (dx < 0 ? nextMatchingMonth : prevMatchingMonth)!;
-    swipeOffset = 0;
-    swipeAnimating = false;
-  }
-
-  function jumpToToday() {
-    const targetMonth = getDefaultCalendarMonth(new Date(), months);
-    activeMonth = targetMonth;
-    selectedDate = todayIso.startsWith(`${targetMonth}-`) ? todayIso : '';
-    selectedEventId = null;
-    mobileAgendaOpen = true;
-  }
-
-  function selectDay(date: string, eventId: string | null = null) {
+  function openDay(date: string, trigger: HTMLElement) {
+    undated = !date;
     selectedDate = date;
-    selectedEventId = eventId;
-    mobileAgendaOpen = true;
+    anchor = trigger;
+    eventDetails = null;
+    contextOpen = true;
   }
 
-  function toggleCategory(category: CalendarCategory) {
-    selectedCategories = selectedCategories.includes(category)
-      ? selectedCategories.filter((item) => item !== category)
-      : [...selectedCategories, category];
+  function openEvent(event: CalendarEvent, date: string, trigger?: HTMLElement) {
+    undated = false;
+    selectedDate = date;
+    anchor = trigger ?? todayButton;
+    eventDetails = event;
+    contextOpen = true;
+  }
+
+  async function revealEvent(event: CalendarEvent, fromSearch = false) {
+    const { spans } = parseEventDateSpans(event);
+    const date = spans[0]?.start ?? '';
+    const month = date.slice(0, 7);
+    navigate(months.some((item) => item.month === month) ? month : event.month, event.id);
+    if (fromSearch) searchOpen = false;
+    await tick();
+    const eventElement = workspace?.querySelector<HTMLElement>('[data-calendar-event="' + CSS.escape(event.id) + '"]');
+    const dateElement = workspace?.querySelector<HTMLElement>('[data-calendar-day="' + date + '"]');
+    openEvent(event, date, eventElement ?? dateElement ?? todayButton);
+  }
+
+  async function expandSearch() {
+    searchOpen = true;
+    await tick();
+    searchInput?.focus();
+  }
+
+  function closeSearch() {
+    searchOpen = false;
+    void tick().then(() => searchButton?.focus());
   }
 </script>
 
-<section
-  aria-label="BulSU Academic Calendar events"
-  class="flex flex-col md:h-full md:min-h-0 md:overflow-hidden"
->
-  <div class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[auto_minmax(0,1fr)] md:gap-4 md:px-6 md:py-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
-    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-canvas-paper px-4 py-2.5 md:col-start-1 md:row-start-1 md:border-0 md:p-0">
-      <div class="flex w-full items-center gap-2">
-        <Combobox.Root type="single" bind:open={() => showSearchResults, (next) => searchResultsOpen = next} inputValue={query} bind:value={() => '', (value) => { const event = filteredEvents.find((item) => item.id === value); if (event) void selectSearchResult(event); }} loop>
-        <div class="relative flex min-w-0 flex-1 items-center">
-          <svg
-            class="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <Combobox.Input
-            bind:ref={searchInputEl}
-            type="search"
-            onfocus={() => {
-              if (searchTerms.length > 0) searchResultsOpen = true;
-            }}
-            oninput={(event) => {
-              query = event.currentTarget.value;
-              searchKeyboardMoved = false;
-              searchResultsOpen = true;
-            }}
-            onkeydown={(event) => {
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                if (!searchKeyboardMoved && event.key === 'ArrowDown' && highlightedSearchEvent === filteredEvents[0]?.id) event.preventDefault();
-                searchKeyboardMoved = true;
-              }
-            }}
-            aria-label="Search academic calendar events"
-            placeholder="Search Academic Calendar..."
-            class="h-9 w-full rounded-lg border border-border-strong bg-surface-card pr-9 pl-9 text-sm text-ink-primary placeholder:text-ink-muted focus:border-brand-crimson focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {#if query}
-            <button
-              type="button"
-              onclick={() => {
-                query = '';
-                searchResultsOpen = false;
-              }}
-              aria-label="Clear calendar search"
-              class="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                class="h-3.5 w-3.5"
-                aria-hidden="true"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
-          {:else}
-            <kbd
-              aria-hidden="true"
-              class="pointer-events-none absolute right-2.5 hidden sm:inline-flex items-center justify-center rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-xs font-medium text-ink-secondary"
-            >
-              /
-            </kbd>
-          {/if}
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && searchOpen && !contextOpen && !filtersOpen) closeSearch(); }} />
 
-            <Combobox.ContentStatic
-              id="calendar-search-results" aria-label="Calendar search results"
-              class="geary-popover absolute top-full left-0 right-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-xl"
-            >
-              {#if filteredEvents.length === 0}
-                <Combobox.Item value="__empty__" disabled class="px-3 py-2.5 text-xs text-ink-secondary">
-                  No matching events found.
-                </Combobox.Item>
-              {:else}
-                <div class="space-y-0.5">
-                  {#each filteredEvents as event (event.id)}
-                      <Combobox.Item
-                        value={event.id} label={event.title}
-                        onHighlight={() => highlightedSearchEvent = event.id}
-                        class="flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson hover:bg-surface-subtle data-highlighted:bg-brand-crimson-wash"
-                      >
-                        <span class="min-w-0 flex-1 text-xs font-medium leading-snug text-ink-primary sm:text-sm">
-                          {#each splitHighlightedParts(event.title, searchTerms) as part, idx (idx)}
-                            {#if part.match}
-                              <mark class="rounded-xs bg-brand-crimson/15 px-0.5 font-semibold text-brand-crimson">{part.text}</mark>
-                            {:else}
-                              {part.text}
-                            {/if}
-                          {/each}
-                        </span>
-                        <span class="shrink-0 text-right text-xs font-medium tabular-nums text-ink-secondary">
-                          {formatSearchResultDate(event)}
-                        </span>
-                      </Combobox.Item>
-                  {/each}
-                </div>
-              {/if}
-            </Combobox.ContentStatic>
+<section bind:this={workspace} data-calendar-workspace-ready={Boolean(workspace)} aria-label="BulSU Academic Calendar events" class="flex h-full min-h-0">
+    <aside id="calendar-sidebar" aria-label="Calendar sidebar" class="hidden w-64 shrink-0 flex-col border-r border-border-subtle md:flex">
+      <div class="min-h-0 space-y-4 overflow-y-auto p-3">
+        <CalendarMiniCalendar month={activeMonth} label={monthLabel} {today} {selectedDate}
+          canPrevious={monthIndex > 0} canNext={monthIndex < months.length - 1} step={stepMonth} onDay={(date) => selectedDate = date} />
+        <div class="border-t border-border-subtle pt-3">
+          <p class="mb-1 text-sm font-semibold">Categories</p>
+          <CalendarCategories bind:selected={selectedCategories} />
         </div>
-        </Combobox.Root>
-
-        <div class="relative shrink-0">
-          <Popover.Root bind:open={filtersOpen}>
-          <Popover.Trigger
-            aria-label={selectedCategories.length > 0 ? `Filters ${selectedCategories.length} active` : 'Filters'}
-            class={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-              filtersOpen || selectedCategories.length > 0
-                ? 'border-brand-crimson bg-brand-crimson-wash text-brand-crimson'
-                : 'border-border-strong bg-surface-card text-ink-primary hover:border-brand-crimson hover:text-brand-crimson'
-            }`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M7 12h10m-7 6h4" />
-            </svg>
-            <span class="hidden sm:inline">Filters</span>
-            {#if selectedCategories.length > 0}
-              <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-crimson px-1 text-[10px] font-bold text-white">
-                {selectedCategories.length}
-              </span>
-            {/if}
-          </Popover.Trigger>
-
-            <Popover.Content
-              align="end" sideOffset={8}
-              aria-label="Calendar filters"
-              class="geary-popover z-40 w-64 rounded-xl border border-border-subtle bg-surface-card p-2 shadow-xl"
+        <div class="border-t border-border-subtle pt-3">
+          <p class="text-sm font-semibold">Source</p>
+          <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+            <a
+              href="https://www.facebook.com/osrbulsu/posts/pfbid0iEHJ2Lru7YEvnEBZo43CKdpJvVJ5PWLn9HaHVpy2a3EnAgmGyxtCK7jBwXz9zB73l"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-brand-crimson hover:underline underline-offset-2"
             >
-              <p class="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
-                Categories
-              </p>
-
-              <div role="group" aria-label="Filter calendar events by category" class="space-y-0.5">
-                <Toggle.Root
-                  pressed={selectedCategories.length === 0}
-                  onPressedChange={() => {
-                    selectedCategories = [];
-                  }}
-                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-[0.98]"
-                >
-                  <span
-                    aria-hidden="true"
-                    class={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
-                      selectedCategories.length === 0
-                        ? 'border-brand-crimson bg-brand-crimson text-white'
-                        : 'border-border-strong bg-transparent'
-                    }`}
-                  >
-                    {#if selectedCategories.length === 0}
-                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" class="h-3 w-3">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 5" />
-                      </svg>
-                    {/if}
-                  </span>
-                  <span>All Events</span>
-                </Toggle.Root>
-
-                <div class="my-1 border-t border-border-subtle"></div>
-
-                {#each CALENDAR_CATEGORIES as cat (cat.id)}
-                  {@const isSelected = selectedCategories.includes(cat.id)}
-                  <Toggle.Root
-                    pressed={isSelected}
-                    onPressedChange={() => toggleCategory(cat.id)}
-                    class={`cal-cat-${cat.id} motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-[0.98] flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={isSelected
-                        ? 'background-color: var(--cal-dot); border-color: var(--cal-dot);'
-                        : 'border-color: var(--cal-dot);'}
-                      class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border-2 text-white transition-colors"
-                    >
-                      {#if isSelected}
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" class="h-3 w-3 dark:text-canvas-paper">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 5" />
-                        </svg>
-                      {/if}
-                    </span>
-                    <span class="truncate">{cat.label}</span>
-                  </Toggle.Root>
-                {/each}
-              </div>
-            </Popover.Content>
-          </Popover.Root>
+              BULSU Office of the Student Regent - BULSU ACADEMIC CALENDAR A.Y. 2026–2027
+            </a>
+          </p>
         </div>
       </div>
+    </aside>
 
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    {#if searchOpen}
+      <div
+        role="search"
+        aria-label="Search calendar"
+        in:fade={{ duration: reducedMotion ? 0 : 150 }}
+        class="flex shrink-0 items-center gap-2 border-b border-border-subtle px-2 py-1.5 md:gap-3 md:px-4"
+      >
+        <button
+          type="button"
+          onclick={closeSearch}
+          aria-label="Back to calendar controls"
+          class={buttonClass}
+        >
+          <CalendarIcon name="previous" />
+        </button>
+        <span class="hidden shrink-0 text-base font-medium text-ink-primary sm:inline">Search</span>
+        <div id="calendar-search" class="min-w-0 flex-1 md:max-w-xl">
+          <CalendarSearch bind:query bind:input={searchInput} results={filteredEvents} onSelect={(event) => { void revealEvent(event, true); }} />
+        </div>
+      </div>
+    {:else}
+    <!-- Mobile Google Calendar-style single-row header -->
+    <div role="group" aria-label="Calendar controls" class="flex shrink-0 items-center justify-between gap-1.5 border-b border-border-subtle px-2 py-1.5 md:hidden">
+      <button
+        type="button"
+        aria-expanded={monthStripOpen}
+        aria-controls="calendar-month-strip"
+        onclick={() => (monthStripOpen = !monthStripOpen)}
+        class="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-lg px-1.5 py-2 text-left font-heading text-lg font-bold text-ink-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson"
+      >
+        <span class="truncate">{monthLabel}</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" class={`h-4 w-4 shrink-0 text-ink-secondary transition-transform ${monthStripOpen ? 'rotate-180' : ''}`}>
+          <path stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
 
+      <div class="flex shrink-0 items-center gap-1">
+        <button type="button"
+          aria-label={query.trim() ? 'Search calendar, search active' : 'Search calendar'}
+          aria-expanded={searchOpen} aria-controls="calendar-search"
+          onclick={() => void expandSearch()} class={buttonClass}><CalendarIcon name="search" /></button>
+        <button type="button" onclick={goToToday} aria-label="Go to today"
+          class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-subtle hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">
+          <span class="grid h-6 w-6 place-items-center rounded border border-current text-[11px] font-bold leading-none">{todayDayNum}</span>
+        </button>
+        <button bind:this={filterButton} type="button" class={buttonClass}
+          aria-haspopup="dialog" aria-expanded={filtersOpen} onclick={() => filtersOpen = !filtersOpen}
+          aria-label={'Filters' + (selectedCategories.length ? ' ' + selectedCategories.length + ' active' : '')}>
+          <CalendarIcon name="filters" />
+          {#if selectedCategories.length}<span class="font-semibold text-brand-crimson">{selectedCategories.length}</span>{/if}
+        </button>
+      </div>
     </div>
 
-      <!-- Desktop 7-column calendar + side detail panel filling remaining viewport -->
-      <div class="hidden md:contents">
-        <section
-          aria-label={`${activeMonthMeta.label} calendar`}
-          class="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card md:col-start-1 md:row-start-2"
-        >
-          <div class="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
-            <h2 class="truncate font-heading text-xl font-bold tracking-tight text-ink-primary md:text-2xl">
-              {activeMonthMeta.label}
-            </h2>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          onclick={jumpToToday}
-          class="inline-flex h-9 items-center rounded-lg border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
-        >
-          Today
-        </button>
-        <button
-          type="button"
-          onclick={() => stepMonth(-1)}
-          disabled={!canGoPrev}
-          aria-label="Previous month"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          onclick={() => stepMonth(1)}
-          disabled={!canGoNext}
-          aria-label="Next month"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-      </div>
-          </div>
-          <div class="grid shrink-0 grid-cols-7 bg-surface-card">
-            {#each WEEKDAYS_UPPER as dayName (dayName)}
-              <div
-                class="border-r border-border-subtle/70 pt-1.5 text-center text-[11px] font-medium tracking-wider text-ink-secondary last:border-r-0"
-              >
-                {dayName}
-              </div>
-            {/each}
-          </div>
-
-          <div
-            bind:this={desktopGridEl}
-            class="grid min-h-0 flex-1"
-            style={`grid-template-rows: repeat(${gridModel.weeks.length}, minmax(0, 1fr));`}
-          >
-            {#each gridModel.weeks as week, weekIdx (weekIdx)}
-              <div class="relative min-h-0 border-b border-border-subtle/70 last:border-b-0">
-                <div class="grid h-full grid-cols-7">
-                  {#each week.days as cell, colIdx (cell.date)}
-                    {@const isSelected = cell.date === selectedDate}
-                    {@const isToday = cell.date === todayIso}
-                    {@const isLastRow = weekIdx === gridModel.weeks.length - 1}
-                    <div class="relative h-full min-h-0 border-r border-border-subtle/70 last:border-r-0">
-                      <button type="button" class:selected-date-motion={isSelected} aria-label={formatIsoDateReadable(cell.date)} aria-pressed={isSelected} onclick={() => selectDay(cell.date)}
-                        class={`flex h-full w-full min-h-0 cursor-pointer flex-col items-center justify-start px-1.5 pt-1 pb-1 text-center transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-                          isLastRow && colIdx === 0 ? 'rounded-bl-2xl' : ''
-                        } ${isLastRow && colIdx === 6 ? 'rounded-br-2xl' : ''} ${
-                          isSelected
-                            ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70'
-                            : cell.inMonth
-                              ? 'bg-surface-card'
-                              : 'bg-surface-card text-ink-secondary'
-                        }`}
-                      >
-                        <span
-                          class={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums ${
-                            isToday
-                              ? 'bg-brand-crimson text-white font-semibold'
-                              : isSelected
-                                ? 'bg-brand-crimson-wash text-brand-crimson font-semibold'
-                                : cell.inMonth
-                                  ? 'text-ink-primary'
-                                  : 'text-ink-secondary'
-                          }`}
-                        >
-                          {cell.day}
-                        </span>
-                      </button>
-
-                      {#if cell.overflowCount > 0}
-                        <span aria-hidden="true" class="pointer-events-none absolute bottom-1 left-1.5 text-[11px] font-semibold leading-normal text-ink-secondary">
-                          {cell.overflowCount} more
-                        </span>
-                      {/if}
-                    </div>
-                  {/each}
-                </div>
-
-                <!-- Google-Calendar-style multi-day solid bars & clean single-day dot rows -->
-                <div class="pointer-events-none absolute inset-x-0 top-7.5 grid grid-cols-7 gap-y-0.5">
-                  {#each week.visibleSegments as seg (`${seg.event.id}-${seg.startCol}-${seg.lane}`)}
-                    {@const isActiveEvent = selectedEventId === seg.event.id}
-                    {@const isSolidBar =
-                      seg.endCol > seg.startCol ||
-                      seg.continuesBefore ||
-                      seg.continuesAfter ||
-                      seg.event.category === 'holiday'}
-                    <div
-                      title={seg.event.title}
-                      style={`grid-column: ${seg.startCol + 1} / ${seg.endCol + 2}; grid-row: ${seg.lane + 1};`}
-                      class={`cal-cat-${seg.event.category} flex h-[20px] min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap px-1.5 text-left text-[11px] leading-none transition-all focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-                        seg.continuesBefore ? 'ml-0 rounded-l-none' : 'ml-1 rounded-l-[5px]'
-                      } ${
-                        seg.continuesAfter ? 'mr-0 rounded-r-none' : 'mr-1.5 rounded-r-[5px]'
-                      } ${
-                        isSolidBar
-                          ? 'bg-[var(--cal-dot)] text-white dark:bg-[var(--cal-bg)] dark:text-[var(--cal-ink)] font-medium'
-                          : 'text-ink-primary font-medium'
-                      } ${
-                        isActiveEvent
-                          ? isSolidBar
-                            ? 'ring-1 ring-inset ring-white/80 dark:ring-brand-crimson'
-                            : 'bg-brand-crimson-wash/60 ring-1 ring-inset ring-brand-crimson'
-                          : ''
-                      }`}
-                    >
-                      {#if !isSolidBar}
-                        <span aria-hidden="true" class="cal-dot h-2 w-2 shrink-0 rounded-full"></span>
-                      {/if}
-                      <span class="min-w-0 overflow-hidden whitespace-nowrap">{seg.event.title}</span>
-                    </div>
-                  {/each}
-                </div>
-              </div>
-            {/each}
-          </div>
-        </section>
-
-        <aside
-          bind:this={desktopDetailsEl}
-          aria-label="Selected day details"
-          class="flex h-full min-h-0 flex-col rounded-2xl border border-border-subtle bg-surface-card p-5 md:col-start-2 md:row-span-2 md:row-start-1"
-        >
-          <div class="shrink-0 border-b border-border-subtle pb-3">
-            <h3 class="font-heading text-base font-bold text-ink-primary">
-              {selectedDate ? formatIsoDateReadable(selectedDate) : 'Select a date'}
-            </h3>
-          </div>
-
-          {#if selectedDayEvents.length === 0}
-            <p class="pt-4 text-sm text-ink-secondary">
-              {selectedDate ? 'No events on this date.' : 'Select a date or search for an event to see its details.'}
-            </p>
+    {#if monthStripOpen}
+      <div
+        id="calendar-month-strip"
+        role="group"
+        aria-label="Jump to month"
+        transition:slide={{ duration: reducedMotion ? 0 : 180 }}
+        class="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle bg-canvas-paper px-2 py-2 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+      >
+        {#each mobileMonthItems as item (item.key)}
+          {#if item.kind === 'year'}
+            <span class="shrink-0 px-1.5 text-xs font-semibold text-ink-secondary">{item.label}</span>
           {:else}
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-            <div
-              role="region"
-              tabindex="0"
-              aria-label="Selected day events"
-              class="mt-4 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-brand-crimson"
+            <button
+              type="button"
+              aria-label={item.label}
+              aria-pressed={item.month === activeMonth}
+              onclick={() => navigate(item.month)}
+              class={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+                item.month === activeMonth
+                  ? 'bg-brand-crimson-solid text-white'
+                  : 'bg-surface-card text-ink-primary hover:bg-surface-subtle'
+              }`}
             >
-              <ul class="space-y-3">
-              {#each selectedDayEvents as event (event.id)}
-                {@const isFocused = selectedEventId === event.id}
-                <li
-                  class={`cal-cat-${event.category} relative rounded-lg border p-3.5 transition-colors ${
-                    isFocused
-                      ? 'border-brand-crimson bg-brand-crimson-wash/30'
-                      : 'border-border-subtle bg-canvas-paper/60'
-                  }`}
-                >
-                  <button type="button" aria-haspopup="dialog" aria-label={`View details for ${event.title}`} onclick={(click) => openEventDetails(click, event)} class="absolute inset-0 z-10 rounded-lg hover:bg-surface-subtle/30 focus-visible:outline-2 focus-visible:outline-brand-crimson"></button>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="cal-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium">
-                      <span aria-hidden="true" class="cal-dot h-1.5 w-1.5 rounded-full"></span>
-                      <span>{CALENDAR_CATEGORY_MAP[event.category].label}</span>
-                    </span>
-                    <span class="text-[11px] font-medium tabular-nums text-ink-secondary">
-                      {formatEventCardDate(event)}
-                    </span>
-                  </div>
-                  <p class="mt-2.5 text-sm font-medium leading-relaxed text-ink-primary">
-                    {#if event.subjectToPresidentialChange}
-                      <span
-                        title="Subject to approval/change by the BulSU University President"
-                        class="mr-1 font-bold text-brand-crimson"
-                      >
-                        *
-                      </span>
-                    {/if}
-                    {#each splitHighlightedParts(event.title, searchTerms) as part, idx (idx)}
-                      {#if part.match}
-                        <mark class="rounded-xs bg-brand-crimson/15 px-0.5 font-semibold text-brand-crimson">{part.text}</mark>
-                      {:else}
-                        {part.text}
-                      {/if}
-                    {/each}
-                  </p>
-                  {#if event.subjectToPresidentialChange}
-                    <p class="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                      The BulSU University President is granted authority to approve changes to this event as necessary.
-                    </p>
-                  {/if}
-                </li>
-              {/each}
-              </ul>
-            </div>
+              {item.shortLabel}
+            </button>
           {/if}
-        </aside>
+        {/each}
       </div>
+    {/if}
 
-      <!-- Mobile Google-Calendar-style near-full-height grid + separate agenda card peeking below -->
-      <div class="flex flex-col gap-3 px-3 pb-4 pt-3 md:hidden">
-        <section
-          aria-label={`${activeMonthMeta.label} calendar`}
-          class="order-1 flex h-[calc(100svh-7.75rem)] min-h-[380px] flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-card"
-        >
-          <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
-            <h2 class="font-heading text-base font-bold tracking-tight text-ink-primary">
-              {activeMonthMeta.label}
-            </h2>
+    <!-- Desktop controls bar -->
+    <div role="group" aria-label="Calendar controls" class="hidden shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-4 py-1.5 md:flex">
+      <button bind:this={todayButton} type="button" onclick={goToToday} class={buttonClass}>Today</button>
+      <button type="button" aria-label="Previous month" disabled={monthIndex <= 0}
+        onclick={() => stepMonth(-1)} class={buttonClass}><CalendarIcon name="previous" /></button>
+      <button type="button" aria-label="Next month" disabled={monthIndex >= months.length - 1}
+        onclick={() => stepMonth(1)} class={buttonClass}><CalendarIcon name="next" /></button>
+      <h2 aria-live="polite" class="min-w-0 font-heading text-xl font-bold">
+        <span class="block truncate px-2">{monthLabel}</span>
+      </h2>
 
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                onclick={jumpToToday}
-                class="inline-flex h-8 items-center rounded-lg border border-border-subtle bg-canvas-paper px-2.5 text-xs font-semibold text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onclick={() => stepMonth(-1)}
-                disabled={!canGoPrev}
-                aria-label="Previous month"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas-paper text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onclick={() => stepMonth(1)}
-                disabled={!canGoNext}
-                aria-label="Next month"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas-paper text-ink-primary transition-colors motion-safe:active:scale-95 hover:border-brand-crimson hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-crimson"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-                </svg>
-              </button>
-            </div>
+      <div class="ml-auto flex items-center gap-1.5">
+        <button bind:this={searchButton} type="button"
+          aria-label={query.trim() ? 'Search calendar, search active' : 'Search calendar'}
+          aria-expanded={searchOpen} aria-controls="calendar-search"
+          onclick={() => void expandSearch()} class={buttonClass}><CalendarIcon name="search" /></button>
+        <Select.Root type="single" bind:value={view}>
+          <Select.Trigger aria-label="Calendar view" class={buttonClass + ' w-28 justify-between'}>
+            {view === 'month' ? 'Month' : 'Schedule'}
+            <CalendarIcon name="down" />
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Content sideOffset={6} align="end"
+              class="geary-popover z-50 min-w-[var(--bits-select-anchor-width)] rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg">
+              <Select.Item value="month" label="Month" class="flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:font-semibold">Month</Select.Item>
+              <Select.Item value="schedule" label="Schedule" class="flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:font-semibold">Schedule</Select.Item>
+            </Select.Content>
+          </Select.Portal>
+        </Select.Root>
+      </div>
+    </div>
+    {/if}
+
+    {#if view === 'month'}
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col pb-2 md:pb-0">
+        <CalendarMonthGrid
+          bind:weekSpace
+          model={grid}
+          prevModel={prevGrid}
+          nextModel={nextGrid}
+          label={monthLabel}
+          {today}
+          {selectedDate}
+          canPrevious={monthIndex > 0}
+          canNext={monthIndex < months.length - 1}
+          onDay={openDay}
+          onEvent={openEvent}
+          onSwipe={stepMonth}
+        />
+        {#if grid.tbaEvents.length}
+          <div class="h-10 shrink-0 bg-surface-card">
+            <button type="button" aria-haspopup="dialog" onclick={(e) => openDay('', e.currentTarget)}
+              class="h-10 w-full cursor-pointer border-t border-border-subtle bg-surface-card px-3 text-left text-xs font-medium text-brand-crimson hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">
+              Dates to be announced ({grid.tbaEvents.length})
+            </button>
           </div>
-
-          <div
-            class="grid shrink-0 grid-cols-7 border-b border-border-subtle/70 bg-surface-card"
-          >
-            {#each WEEKDAYS_MOBILE as dayName, idx (idx)}
-              <div
-                class="py-1 text-center text-[11px] font-medium text-ink-secondary"
-              >
-                {dayName}
-              </div>
-            {/each}
+        {:else if !schedule.length}
+          <div class="h-10 shrink-0 bg-surface-card">
+            <p role="status" class="flex h-10 items-center border-t border-border-subtle px-3 text-xs text-ink-secondary">No matching events in {monthLabel}.</p>
           </div>
-
-          <div
-            role="presentation"
-            bind:this={mobileGridEl}
-            ontouchstart={startCalendarSwipe}
-            ontouchmove={moveCalendarSwipe}
-            ontouchend={endCalendarSwipe}
-            ontouchcancel={() => { swipeStart = null; swipeAxis = null; swipeOffset = 0; }}
-            class="relative grid min-h-0 flex-1"
-            style={`grid-template-rows: repeat(${gridModel.weeks.length}, minmax(0, 1fr)); transform: translateX(${swipeOffset}px);`}
-          >
-            {#each [prevMatchingMonth, nextMatchingMonth] as adjacentMonth, side (side)}
-              {#if adjacentMonth}
-                {@const adjacentGrid = buildMonthGrid(adjacentMonth, filteredEvents)}
-                <div
-                  aria-hidden="true"
-                  class={`pointer-events-none absolute inset-0 grid bg-surface-card ${side === 0 ? '-translate-x-full' : 'translate-x-full'}`}
-                  style={`grid-template-rows: repeat(${adjacentGrid.weeks.length}, minmax(0, 1fr));`}
-                >
-                  {#each adjacentGrid.weeks as week}
-                    <div class="relative min-h-0 border-b border-border-subtle/70 last:border-b-0">
-                      <div class="grid h-full grid-cols-7">
-                        {#each week.days as cell}
-                          <div class={`flex h-full min-h-0 flex-col items-center justify-between border-r border-border-subtle/70 px-0.5 pt-1 pb-0.5 text-center last:border-r-0 ${mobileAgendaOpen && cell.date === selectedDate ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70' : ''}`}>
-                            <span class={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums ${cell.date === todayIso ? 'bg-brand-crimson text-white font-semibold' : mobileAgendaOpen && cell.date === selectedDate ? 'bg-brand-crimson-wash text-brand-crimson font-semibold' : cell.inMonth ? 'text-ink-primary' : 'text-ink-secondary'}`}>
-                              {cell.day}
-                            </span>
-                            {#if cell.overflowCount > 0}
-                              <span class="mt-auto self-start px-1 text-[10px] font-bold leading-none text-ink-secondary">…</span>
-                            {/if}
-                          </div>
-                        {/each}
-                      </div>
-                      <div class="absolute inset-x-0 top-6.5 grid grid-cols-7 gap-y-0.5">
-                        {#each week.visibleSegments as seg}
-                          {@const isSolidBar = seg.endCol > seg.startCol || seg.continuesBefore || seg.continuesAfter || seg.event.category === 'holiday'}
-                          <div
-                            style={`grid-column: ${seg.startCol + 1} / ${seg.endCol + 2}; grid-row: ${seg.lane + 1};`}
-                            class={`cal-cat-${seg.event.category} flex h-[15px] min-w-0 items-center overflow-hidden whitespace-nowrap px-1 text-left text-[9.5px] leading-none font-medium ${seg.continuesBefore ? 'ml-0 rounded-l-none' : 'ml-0.5 rounded-l-[3px]'} ${seg.continuesAfter ? 'mr-0 rounded-r-none' : 'mr-0.5 rounded-r-[3px]'} ${isSolidBar ? 'bg-[var(--cal-dot)] text-white dark:bg-[var(--cal-bg)] dark:text-[var(--cal-ink)]' : 'cal-badge border'}`}
-                          >
-                            <span class="min-w-0 overflow-hidden whitespace-nowrap">{seg.event.title}</span>
-                          </div>
-                        {/each}
-                      </div>
-                    </div>
-                  {/each}
-                </div>
-              {/if}
-            {/each}
-            {#each gridModel.weeks as week, weekIdx (weekIdx)}
-              <div class="relative min-h-0 border-b border-border-subtle/70 last:border-b-0">
-                <div class="grid h-full grid-cols-7">
-                  {#each week.days as cell (cell.date)}
-                    {@const isSelected = mobileAgendaOpen && cell.date === selectedDate}
-                    {@const isToday = cell.date === todayIso}
-                    <button type="button" class:selected-date-motion={isSelected} aria-label={formatIsoDateReadable(cell.date)} aria-pressed={isSelected} onclick={() => selectDay(cell.date)}
-                      class={`flex h-full w-full min-h-0 cursor-pointer flex-col items-center justify-between border-r border-border-subtle/70 px-0.5 pt-1 pb-0.5 text-center transition-colors last:border-r-0 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-crimson ${
-                        isSelected
-                          ? 'bg-brand-crimson-wash/35 ring-1 ring-inset ring-brand-crimson/70'
-                          : cell.inMonth
-                            ? 'bg-surface-card'
-                            : 'bg-surface-card text-ink-secondary'
-                      }`}
-                    >
-                      <span
-                        class={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums ${
-                          isToday
-                            ? 'bg-brand-crimson text-white font-semibold'
-                            : isSelected
-                              ? 'bg-brand-crimson-wash text-brand-crimson font-semibold'
-                              : cell.inMonth
-                                ? 'text-ink-primary'
-                                : 'text-ink-secondary'
-                        }`}
-                      >
-                        {cell.day}
-                      </span>
-
-                      {#if cell.overflowCount > 0}
-                        <span aria-hidden="true" class="mt-auto self-start px-1 text-[10px] font-bold leading-none text-ink-secondary">
-                          …
-                        </span>
-                      {/if}
-                    </button>
-                  {/each}
-                </div>
-
-                <!-- Mobile miniature event bars inside cells -->
-                <div class="pointer-events-none absolute inset-x-0 top-6.5 grid grid-cols-7 gap-y-0.5">
-                  {#each week.visibleSegments as seg (`m-${seg.event.id}-${seg.startCol}-${seg.lane}`)}
-                    {@const isSolidBar =
-                      seg.endCol > seg.startCol ||
-                      seg.continuesBefore ||
-                      seg.continuesAfter ||
-                      seg.event.category === 'holiday'}
-                    <div
-                      title={seg.event.title}
-                      style={`grid-column: ${seg.startCol + 1} / ${seg.endCol + 2}; grid-row: ${seg.lane + 1};`}
-                      class={`cal-cat-${seg.event.category} flex h-[15px] min-w-0 items-center overflow-hidden whitespace-nowrap px-1 text-left text-[9.5px] leading-none font-medium ${
-                        seg.continuesBefore ? 'ml-0 rounded-l-none' : 'ml-0.5 rounded-l-[3px]'
-                      } ${
-                        seg.continuesAfter ? 'mr-0 rounded-r-none' : 'mr-0.5 rounded-r-[3px]'
-                      } ${
-                        isSolidBar
-                          ? 'bg-[var(--cal-dot)] text-white dark:bg-[var(--cal-bg)] dark:text-[var(--cal-ink)]'
-                          : 'cal-badge border'
-                      }`}
-                    >
-                      <span class="min-w-0 overflow-hidden whitespace-nowrap">{seg.event.title}</span>
-                    </div>
-                  {/each}
-                </div>
-              </div>
-            {/each}
-          </div>
-        </section>
-
-        <!-- Separate selected-day events card below the mobile calendar -->
-        {#if mobileAgendaOpen}
-        <div class="relative order-2" bind:this={mobileAgendaEl}>
-          <section
-            bind:this={mobileDetailsEl}
-            aria-label="Selected day agenda"
-            class="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-xs"
-          >
-            <div class="flex items-center justify-between gap-3 border-b border-border-subtle pb-2.5">
-              <h3 class="font-heading text-sm font-bold text-ink-primary">
-                {selectedDate ? formatIsoDateReadable(selectedDate) : 'Select a date'}
-              </h3>
-            </div>
-
-            <div class="pt-3">
-              {#if selectedDayEvents.length === 0}
-                <p class="text-sm text-ink-secondary">
-                  {selectedDate ? 'No events on this date.' : 'Select a date or search for an event to see its details.'}
-                </p>
-              {:else}
-                <ul class="space-y-2.5">
-                  {#each selectedDayEvents as event (event.id)}
-                    {@const isFocused = selectedEventId === event.id}
-                    <li
-                      class={`cal-cat-${event.category} relative rounded-lg border p-3 ${
-                        isFocused
-                          ? 'border-brand-crimson bg-brand-crimson-wash/30'
-                          : 'border-border-subtle bg-canvas-paper/60'
-                      }`}
-                    >
-                      <button type="button" aria-haspopup="dialog" aria-label={`View details for ${event.title}`} onclick={(click) => openEventDetails(click, event)} class="absolute inset-0 z-10 rounded-lg hover:bg-surface-subtle/30 focus-visible:outline-2 focus-visible:outline-brand-crimson"></button>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="cal-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium">
-                          <span aria-hidden="true" class="cal-dot h-1.5 w-1.5 rounded-full"></span>
-                          <span>{CALENDAR_CATEGORY_MAP[event.category].label}</span>
-                        </span>
-                        <span class="text-[11px] font-medium tabular-nums text-ink-secondary">
-                          {formatEventCardDate(event)}
-                        </span>
-                      </div>
-                      <p class="mt-2 text-sm font-medium leading-relaxed text-ink-primary">
-                        {#if event.subjectToPresidentialChange}
-                          <span
-                            title="Subject to approval/change by the BulSU University President"
-                            class="mr-1 font-bold text-brand-crimson"
-                          >
-                            *
-                          </span>
-                        {/if}
-                        {#each splitHighlightedParts(event.title, searchTerms) as part, idx (idx)}
-                          {#if part.match}
-                            <mark class="rounded-xs bg-brand-crimson/15 px-0.5 font-semibold text-brand-crimson">{part.text}</mark>
-                          {:else}
-                            {part.text}
-                          {/if}
-                        {/each}
-                      </p>
-                      {#if event.subjectToPresidentialChange}
-                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-                          The BulSU University President is granted authority to approve changes to this event as necessary.
-                        </p>
-                      {/if}
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
-            </div>
-          </section>
-        </div>
         {/if}
       </div>
+    {:else}
+      <CalendarSchedule groups={schedule} label={monthLabel} {today} {selectedDate} onEvent={openEvent} />
+    {/if}
   </div>
 </section>
 
-{#if detailsEvent}
-  <EntryDetailsDialog bind:open={eventDetailsOpen} title={detailsEvent.title}
-    description={`${formatEventCardDate(detailsEvent)} · ${CALENDAR_CATEGORY_MAP[detailsEvent.category].label}`}
-    actions={guideActions[detailsEvent.id] ?? []} origin="calendar" returnFocus={detailsTrigger}>
-    {#if detailsEvent.subjectToPresidentialChange}
-      <p class="mt-3 text-sm text-ink-secondary">The BulSU University President is granted authority to approve changes to this event as necessary.</p>
-    {/if}
-  </EntryDetailsDialog>
-{/if}
+<CalendarContext {mobile} bind:open={contextOpen} bind:event={eventDetails} {anchor}
+  returnFocus={() => anchor?.isConnected ? anchor : todayButton}
+  date={selectedDate} events={dayEvents} actions={eventDetails ? guideActions[eventDetails.id] ?? [] : []}
+  presidentialNote={meta.presidentialNote} />
 
-<style>
-  @media (prefers-reduced-motion: no-preference) {
-    .selected-date-motion { animation: calendar-select 180ms ease-out; }
-  }
-  @keyframes calendar-select {
-    from { box-shadow: inset 0 0 0 2px transparent; }
-  }
-</style>
+<CalendarOverlay bind:open={filtersOpen} {mobile} anchor={filterButton} title="Calendar filters"
+  id="calendar-filter-title" returnFocus={() => filterButton}>
+  <CalendarCategories bind:selected={selectedCategories} />
+</CalendarOverlay>

@@ -1,5 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
+import type { CalendarEvent } from '../../src/lib/calendar-types';
 import {
   ACADEMIC_CALENDAR_EVENTS,
   CALENDAR_CATEGORIES,
@@ -7,6 +8,9 @@ import {
 } from '../../src/lib/server/data/academic-calendar';
 import {
   buildMonthGrid,
+  buildMonthSchedule,
+  calendarMonths,
+  getTodayIso,
   countMatchingEventsByMonth,
   filterCalendarEvents,
   formatIsoDateReadable,
@@ -130,5 +134,47 @@ describe('TC-UNIT-07: Academic calendar dataset, filtering, and chronological gr
     expect(counts['2026-06']).toBeGreaterThan(0);
     expect(counts['2027-06']).toBeGreaterThan(0);
     expect(formatIsoDateReadable('2026-11-27')).toBe('November 27, Friday, 2026');
+  });
+});
+
+describe('Calendar workspace rendering models', () => {
+  function event(id: string, dateText: string, month = '2026-12'): CalendarEvent {
+    return { id, title: id, dateText, month, monthLabel: 'December 2026', category: 'all' };
+  }
+
+  test('handles four to six weeks, leap day, and today at the local date boundary', () => {
+    expect(buildMonthGrid('2026-02', []).weeks).toHaveLength(4);
+    expect(buildMonthGrid('2026-12', []).weeks).toHaveLength(5);
+    expect(buildMonthGrid('2026-08', []).weeks).toHaveLength(6);
+    const leap = event('Leap day', '29', '2028-02');
+    const february = buildMonthGrid('2028-02', [leap]);
+    expect(february.eventsByDate['2028-02-29']).toEqual([leap]);
+    expect(february.weeks.at(-1)?.days.some((day) => !day.inMonth)).toBe(true);
+    expect(getTodayIso(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+    expect(getTodayIso(new Date(2027, 0, 1))).toBe('2027-01-01');
+  });
+
+  test('prioritizes continuous bars and retains the complete day list when lanes overflow', () => {
+    const inputs = [event('A single day', '20'), event('A conflict', '22'), event('Z continuous', '21 to Jan 3'),
+      event('Long'.repeat(100), '22')];
+    const model = buildMonthGrid('2026-12', inputs, 1);
+    const week = model.weeks.find((row) => row.days.some(({ date }) => date === '2026-12-22'))!;
+    expect(week.visibleSegments.map(({ event, lane }) => [event.id, lane])).toEqual([['Z continuous', 0], ['A single day', 0]]);
+    expect(week.days.find(({ day }) => day === 22)?.overflowCount).toBe(2);
+    expect(model.eventsByDate['2026-12-22']).toHaveLength(3);
+    const followingWeek = model.weeks.at(-1)!;
+    expect(followingWeek.visibleSegments[0]).toMatchObject({ continuesBefore: true, continuesAfter: true, startCol: 0, endCol: 6 });
+  });
+
+  test('lists cross-month and disjoint spans once per month, sorted before undated events', () => {
+    const continuation = event('Continues from December', '29 to Jan 5');
+    const events = [event('Undated', 'TBA', '2027-01'), continuation, event('Disjoint', '6, 8, 20', '2027-01')];
+    const groups = buildMonthSchedule('2027-01', events);
+    expect(groups.map(({ date, entries }) => [date, entries.map(({ event }) => event.id)])).toEqual([
+      ['2027-01-01', ['Continues from December']], ['2027-01-06', ['Disjoint']], ['', ['Undated']],
+    ]);
+    expect(groups[1]?.entries[0]?.spans).toHaveLength(3);
+    expect(buildMonthSchedule('2027-02', events)).toEqual([]);
+    expect(calendarMonths([event('Future cross-month', '29 to Jan 5', '2027-12')]).at(-1)?.month).toBe('2028-01');
   });
 });
