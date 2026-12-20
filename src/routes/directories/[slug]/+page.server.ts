@@ -1,7 +1,7 @@
 import { managedDirectoryLinks } from '#lib/server/public-relationships';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error } from '@sveltejs/kit';
-import { existingGuideSlugs, officeDirectoryActions } from '#lib/server/resource-integrations';
+import { officeDirectoryActions } from '#lib/server/resource-integrations';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate } from '#lib/articles';
 import { getArticleFreshness } from '#lib/freshness';
@@ -50,12 +50,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   return {
     turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     directory,
-    procedureLinks: await managedDirectoryLinks(directory.slug, platform?.env).catch(() => []) ?? (
-      directory.slug === 'student-organizations'
-      && (await existingGuideSlugs(['bulsu-student-organizations-guide'], platform?.env)).size > 0
-        ? [{ href: '/guides/bulsu-student-organizations-guide', label: 'How to join or start a student organization', destination: 'guide' as const }]
-        : []
-    ),
+    procedureLinks: await managedDirectoryLinks(directory.slug, platform?.env).catch(() => []) ?? [],
     officeActions: !('isCustom' in directory) && directory.slug === 'bulsu-offices'
       ? await officeDirectoryActions(directory.records, platform?.env) : {},
     categories,
