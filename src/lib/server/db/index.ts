@@ -51,6 +51,15 @@ async function resolveDbCredentials(runtimeEnv?: DbEnv): Promise<{ url: string; 
 export async function getDb(runtimeEnv?: DbEnv): Promise<GearyDb> {
   const { url, authToken } = await resolveDbCredentials(runtimeEnv);
 
+  // Only cache local SQLite clients (file:/:memory:). On Cloudflare Workers, reusing
+  // a remote @libsql/client/web HttpClient across requests retains Hrana _endpointPromise
+  // and stream-close microtasks from an earlier request context, triggering Error 1101.
+  const isLocal = url.startsWith('file:') || url === ':memory:';
+  if (!isLocal) {
+    const client = await createLibsqlClient(url, authToken);
+    return drizzle(client, { schema });
+  }
+
   const cacheKey = `${url}::${authToken ?? ''}`;
   const existing = cachedDbs.get(cacheKey);
   if (existing) {
