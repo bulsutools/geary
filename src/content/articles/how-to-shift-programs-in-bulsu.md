@@ -87,7 +87,7 @@ Failing more than 75% of your enrolled subjects in 1 semester, or 50% or more wh
 
 ## Contacts
 
-[University Admissions Office contact details for Main Campus](/directories/bulsu-offices?record=main-campus-university-admissions-office).
+[University Admissions Office contact details for Main Campus](/directories/main-campus-locations?record=e-library%3A%3Aadmissions-office).
 
 - Email: **admissions@bulsu.edu.ph**
 - Facebook: [BulSU Admissions Office](https://www.facebook.com/BulSUAdmissionsOffice)

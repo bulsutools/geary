@@ -148,9 +148,9 @@ describe('Pure buildSearchIndex() schema contract (TC-UNIT-05)', () => {
   });
 
   test('derives location type labels and ranks unified articles, events, and locations', () => {
-    expect(getLocationTypeLabel({ name: 'Office of the University Registrar', category: 'administration' })).toBe('Office');
-    expect(getLocationTypeLabel({ name: 'Canteen Stall 1', category: 'food-housing' })).toBe('Food Stall');
-    expect(getLocationTypeLabel({ name: 'Main Library', category: 'library' })).toBe('Library');
+    expect(getLocationTypeLabel({ name: 'Office of the University Registrar', category: 'offices' })).toBe('Office');
+    expect(getLocationTypeLabel({ name: 'Canteen Stall 1', category: 'food' })).toBe('Food Stall');
+    expect(getLocationTypeLabel({ name: 'Main Library', category: 'libraries' })).toBe('Library');
     expect(getLocationTypeLabel({ name: 'University Clinic', category: 'student-services' })).toBe('Clinic');
 
     const unified: UnifiedSearchItem[] = [

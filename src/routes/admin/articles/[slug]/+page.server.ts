@@ -1,3 +1,4 @@
+import { loadGuideCardResources } from '#lib/server/guide-card-resolution';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getArticleVerifierName, resolveArticleVerification, upsertArticle, verifyArticleToday } from '#lib/server/repositories/admin';
@@ -21,6 +22,7 @@ export const load: PageServerLoad = async ({ params, url, platform, locals }) =>
   if (!article) error(404, 'Article not found');
 
   return {
+    cardResources: await loadGuideCardResources(article.html, platform?.env).catch(() => []),
     saved: url.searchParams.get('saved') === '1',
     categories: dynamicCategories.map((c) => c.slug),
     verifierName,

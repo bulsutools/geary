@@ -338,5 +338,5 @@ For A.Y. 2026-2027 orientation, the BulSU University Calendar listed **July 18, 
 
 ### Contact UAO and ICTO Helpdesk
 
-- **[University Admissions Office (Main Campus)](/directories/bulsu-offices?record=main-campus-university-admissions-office):** Beside the College of Law Building, Brgy. Guinhawa, Malolos. Email **admissions@bulsu.edu.ph**, call (044) 919-7800 loc. 1087, or message the [BulSU Admissions Office Facebook page](https://www.facebook.com/BulSUAdmissionsOffice).
+- **[University Admissions Office (Main Campus)](/directories/main-campus-locations?record=e-library%3A%3Aadmissions-office):** Beside the College of Law Building, Brgy. Guinhawa, Malolos. Email **admissions@bulsu.edu.ph**, call (044) 919-7800 loc. 1087, or message the [BulSU Admissions Office Facebook page](https://www.facebook.com/BulSUAdmissionsOffice).
 - **ICTO Helpdesk (portal and ALAB SMS bugs):** Submit a ticket on the [BulSU ICTO Helpdesk](https://icto-helpdesk.bulsu.edu.ph/) under Information System Support. No account is needed; attach PNG, JPG, or PDF screenshots up to 10 MB and keep your ticket number. You can also email **icto@bulsu.edu.ph** or visit the ICTO office at Natividad Hall on Main Campus.

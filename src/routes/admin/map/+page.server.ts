@@ -8,6 +8,7 @@ import {
   deleteMapLocation,
   deleteMapPark,
   updateMapBuilding,
+  updateMapBuildings,
   updateMapConfigPaths,
   upsertMapCollege,
   upsertMapGate,
@@ -163,7 +164,6 @@ export const actions: Actions = {
           category: String(form.get('category') ?? ''),
           keywords: parseKeywords(form.get('keywords')),
           notes: String(form.get('notes') ?? '') || undefined,
-          articleSlug: String(form.get('articleSlug') ?? '') || undefined,
         },
         locals.adminUser!.githubLogin,
         platform?.env,
@@ -327,9 +327,6 @@ export const actions: Actions = {
           platform?.env,
         );
       }
-      for (const b of payload.updatedBuildings ?? []) {
-        await updateMapBuilding(b, actor, platform?.env);
-      }
       for (const id of payload.deletedBuildingIds ?? []) {
         await deleteMapBuilding(id, actor, platform?.env);
       }
@@ -366,6 +363,7 @@ export const actions: Actions = {
         );
       }
 
+      await updateMapBuildings(payload.updatedBuildings ?? [], actor, platform?.env);
       return { saved: true };
     } catch (err) {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to save map changes' });

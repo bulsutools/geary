@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { confirmApplicabilityChange, confirmResourceRemoval } from '#lib/admin-relationship-impact';
-  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
-  import { onMount } from 'svelte';
+  import DirectoryRelationships from '#lib/components/DirectoryRelationships.svelte';
+  import { onMount, tick } from 'svelte';
+  import { Dialog, DropdownMenu, Select, Tabs } from 'bits-ui';
   import { page } from '$app/state';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
   import type { CampusLocation, LocationCategory } from '#lib/map-types';
-  import { DEFAULT_MAP_VIEWBOX, type ViewBoxRect } from '#lib/map-search';
+  import { DEFAULT_MAP_VIEWBOX, groupLocationsByFloor, type ViewBoxRect } from '#lib/map-search';
   import {
     clientPointToSvg,
     computeCentroid,
@@ -25,6 +25,36 @@
     | { type: 'gate'; index: number }
     | { type: 'path'; group: 'main' | 'campus2'; index: number }
     | null;
+
+  const featureTypes = {
+    buildings: { label: 'Buildings', search: 'buildings', icon: 'M4 21V8l8-5 8 5v13M2 21h20M9 21v-5h6v5M9 10h.01M15 10h.01' },
+    parks: { label: 'Parks', search: 'parks', icon: 'M12 22v-5M12 2l-5 7h3l-5 7h14l-5-7h3z' },
+    gates: { label: 'Gates', search: 'gates', icon: 'M3 21V5h4v16m10 0V5h4v16M7 8h10M7 17h10M12 8v9' },
+    entrances: { label: 'Building entrances', search: 'entrances', icon: 'M13 4h6v16h-6M4 12h11m-4-4 4 4-4 4' },
+    walkways: { label: 'Walkways', search: 'walkways', icon: 'M4 20c10 0 3-16 13-16m-7 16c10 0 3-16 11-16' },
+  } as const;
+  type FeatureType = keyof typeof featureTypes;
+  interface FeatureRow {
+    key: string;
+    name: string;
+    target: NonNullable<Selection>;
+    detail?: string;
+  }
+  type CreationTool = Exclude<ToolMode, 'select'>;
+  const drawingTools = [
+    { id: 'rect', label: 'Rectangle', activeLabel: 'Draw rectangle' },
+    { id: 'polygon', label: 'Polygon', activeLabel: 'Draw polygon' },
+    { id: 'path', label: 'Walkway', activeLabel: 'Draw walkway' },
+  ] as const;
+  const markerTools = [
+    { id: 'gate', label: 'Gate', activeLabel: 'Add gate' },
+    { id: 'building-entrance', label: 'Building entrance', activeLabel: 'Add building entrance' },
+  ] as const;
+  type ToolOption = { id: CreationTool; label: string; activeLabel: string };
+  const toolButton = 'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-45';
+  const activeTool = 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson';
+  const inactiveTool = 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-brand-crimson hover:text-ink-primary';
+  const featureTypeOptions = Object.keys(featureTypes) as FeatureType[];
 
   interface PendingShape {
     kind: 'closed' | 'gate' | 'building-entrance';
@@ -49,6 +79,11 @@
   let tool = $state<ToolMode>('select');
   let selection = $state<Selection>(null);
   let directoryQuery = $state('');
+  let featureType = $state<FeatureType>('buildings');
+  let featureList = $state<HTMLDivElement>();
+  let featureScrollTop = 0;
+  let returnFeatureKey: string | undefined;
+  let searchFromInspector = $state(false);
   let pendingShape = $state<PendingShape | null>(null);
   let createTarget = $state<'building' | 'park'>('building');
 
@@ -122,14 +157,31 @@
     dragBasePoints = pendingParsed.points.map((p) => ({ ...p }));
   }
 
+  const inspectorTabStyle = 'cursor-pointer border-b-2 border-transparent px-2.5 py-2 text-sm font-medium text-ink-secondary hover:text-ink-primary data-[state=active]:border-brand-crimson data-[state=active]:text-brand-crimson';
+  const inspectorButton = 'inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-border-subtle px-2.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-50';
+  const inspectorField = 'min-w-0 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm';
+  let buildingTab = $state('locations');
+  let locationOpen = $state(false);
+  let locationSaving = $state(false);
+  let locationError = $state('');
+  let locationTrigger: HTMLButtonElement | undefined;
+  let addLocationButton = $state<HTMLButtonElement>();
+  let buildingContentRefreshes = 0;
+
+  const selectedEntityId = $derived.by(() => {
+    if (selection?.type === 'building') return 'building:' + selection.id;
+    if (selection?.type === 'park' && selectedPark?.id) return 'park:' + selectedPark.id;
+    if (selection?.type === 'gate' && selectedGate?.id && selectedGate.id > 0) return 'gate:' + selectedGate.id;
+    return undefined;
+  });
+
   // Locations & colleges forms
   let locId = $state('');
   let locName = $state('');
   let locFloor = $state('');
-  let locCategory = $state<LocationCategory>('administration');
+  let locCategory = $state<LocationCategory>('offices');
   let locKeywords = $state('');
   let locNotes = $state('');
-  let locArticleSlug = $state('');
 
   let colId = $state('');
   let colName = $state('');
@@ -169,8 +221,10 @@
   let gateEdits = $state<Record<number, { name: string; x: number; y: number }>>({});
 
   $effect(() => {
-    stagedPaths = [...data.paths];
-    stagedCampus2Paths = [...data.campus2Paths];
+    const { paths, campus2Paths } = data;
+    if (buildingContentRefreshes) return;
+    stagedPaths = [...paths];
+    stagedCampus2Paths = [...campus2Paths];
     deletedBuildingIds = [];
     deletedParkIds = [];
     deletedGateIds = [];
@@ -482,13 +536,73 @@
     clearHistory();
   }
 
-  const filteredBuildings = $derived.by(() => {
-    const q = directoryQuery.trim().toLowerCase();
-    if (!q) return visibleBuildings;
-    return visibleBuildings.filter(
-      (b) => b.name.toLowerCase().includes(q) || b.id.toLowerCase().includes(q),
+  const markerRows = $derived(visibleGates.map((marker, index): FeatureRow => ({
+    key: `gate:${marker.id ?? index}`,
+    name: marker.name,
+    target: { type: 'gate', index },
+  })));
+  const featureRows = $derived<Record<FeatureType, FeatureRow[]>>({
+    buildings: visibleBuildings.map((building) => ({
+      key: building.id,
+      name: building.name,
+      target: { type: 'building', id: building.id },
+      detail: `${building.locations.length} ${building.locations.length === 1 ? 'location' : 'locations'}`,
+    })),
+    parks: visibleParks.map((park, index) => ({
+      key: `park:${park.id ?? index}`,
+      name: park.name,
+      target: { type: 'park', index },
+    })),
+    gates: markerRows.filter((_, index) => visibleGates[index]?.kind !== 'building-entrance'),
+    entrances: markerRows.filter((_, index) => visibleGates[index]?.kind === 'building-entrance'),
+    walkways: [
+      ...stagedPaths.map((_, index): FeatureRow => ({
+        key: `main:${index}`, name: `Main Campus Walkway #${index + 1}`, target: { type: 'path', group: 'main', index },
+      })),
+      ...stagedCampus2Paths.map((_, index): FeatureRow => ({
+        key: `campus2:${index}`, name: `Campus 2 Walkway #${index + 1}`, target: { type: 'path', group: 'campus2', index },
+      })),
+    ],
+  });
+  const searchLabel = $derived(`Search ${featureTypes[featureType].search}`);
+  const filteredFeatures = $derived.by(() => {
+    const query = directoryQuery.trim().toLowerCase();
+    return featureRows[featureType].filter(({ name, target }) =>
+      !query || name.toLowerCase().includes(query) || (target.type === 'building' && target.id.toLowerCase().includes(query)),
     );
   });
+
+  $effect(() => {
+    const list = featureList;
+    if (!list) return;
+    list.scrollTop = featureScrollTop;
+    if (returnFeatureKey) {
+      const row = Array.from(list.querySelectorAll<HTMLButtonElement>('[data-feature-key]'))
+        .find((button) => button.dataset.featureKey === returnFeatureKey);
+      returnFeatureKey = undefined;
+      row?.focus({ preventScroll: true });
+    }
+  });
+
+  function resetFeatureScroll() {
+    featureScrollTop = 0;
+    if (featureList) featureList.scrollTop = 0;
+  }
+
+  function openFeature(row: FeatureRow) {
+    if (featureList) {
+      featureScrollTop = featureList.scrollTop;
+      returnFeatureKey = row.key;
+    }
+    searchFromInspector = false;
+    const target = row.target;
+    switch (target.type) {
+      case 'building': selectBuilding(target.id); break;
+      case 'park': selectPark(target.index); break;
+      case 'gate': selectGate(target.index); break;
+      case 'path': selectPath(target.index, target.group); break;
+    }
+  }
 
   function clearHistory() {
     undoStack = [];
@@ -539,6 +653,9 @@
     if (!b) return;
     pendingShape = null;
     selection = { type: 'building', id: b.id };
+    buildingTab = 'locations';
+    locationOpen = false;
+    locationTrigger = undefined;
     stagedName = b.name;
     stagedShortLabel = b.shortLabel;
     stagedInteractive = b.interactive !== false;
@@ -595,10 +712,9 @@
     locId = '';
     locName = '';
     locFloor = '';
-    locCategory = 'administration';
+    locCategory = 'offices';
     locKeywords = '';
     locNotes = '';
-    locArticleSlug = '';
   }
 
   onMount(() => {
@@ -606,8 +722,16 @@
     if (!building) return;
     selectBuilding(building.id);
     const location = building.locations.find((item) => item.id === page.url.searchParams.get('location'));
-    if (location) editLocation(location);
+    if (location) openLocationEditor(location);
   });
+
+  function openLocationEditor(loc?: CampusLocation, trigger?: HTMLButtonElement) {
+    locationTrigger = trigger;
+    locationError = '';
+    resetLocation();
+    if (loc) editLocation(loc);
+    locationOpen = true;
+  }
 
   function editLocation(loc: CampusLocation) {
     locId = loc.id;
@@ -616,13 +740,23 @@
     locCategory = loc.category;
     locKeywords = (loc.keywords ?? []).join(', ');
     locNotes = loc.notes ?? '';
-    locArticleSlug = loc.articleSlug ?? '';
   }
 
   function resetCollege() {
     colId = '';
     colName = '';
     colKeywords = '';
+  }
+
+  async function refreshBuildingContents(update: (options: { reset: boolean }) => Promise<void>) {
+    // Refresh the saved locations and colleges without clearing pending map edits.
+    buildingContentRefreshes += 1;
+    try {
+      await update({ reset: false });
+      await tick();
+    } finally {
+      buildingContentRefreshes -= 1;
+    }
   }
 
   function setTool(next: ToolMode) {
@@ -941,108 +1075,162 @@
   }
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col gap-3">
-  <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-card px-4 py-2.5">
-    <div class="flex min-w-0 items-center gap-3">
-      <h1 class="truncate font-heading text-base font-bold text-ink-primary sm:text-lg">
-        Campus Map Editor
-      </h1>
-      <span
-        role="status"
-        class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-          isStagedDirty || pendingShape
-            ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson'
-            : 'border-border-subtle bg-canvas-paper text-ink-secondary'
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          class={`h-1.5 w-1.5 rounded-full ${
-            isStagedDirty || pendingShape ? 'bg-brand-crimson' : 'bg-emerald-600 dark:bg-emerald-400'
-          }`}
-        ></span>
-        {pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
-      </span>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-1.5">
-      {#each [
-        { id: 'select', label: 'Select' },
-        { id: 'rect', label: 'Draw Rect' },
-        { id: 'polygon', label: 'Draw Polygon' },
-        { id: 'path', label: 'Draw Walkway' },
-        { id: 'gate', label: 'Add Gate' },
-        { id: 'building-entrance', label: 'Add Building Entrance' },
-      ] as item (item.id)}
-        <button
-          type="button"
-          onclick={() => setTool(item.id as ToolMode)}
-          class={`cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-            tool === item.id
-              ? 'bg-brand-crimson-solid text-white'
-              : 'border border-border-subtle bg-canvas-paper text-ink-secondary hover:border-brand-crimson hover:text-ink-primary'
-          }`}
-        >
-          {item.label}
-        </button>
-      {/each}
-
-      <span aria-hidden="true" class="mx-1 h-5 w-px bg-border-subtle"></span>
-
-      <button
-        type="button"
-        disabled={undoStack.length === 0}
-        onclick={undo}
-        class="cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        Undo
+{#snippet inspectorHeader(name: string, kind: string, remove?: () => void, type?: FeatureType)}
+  <div class="shrink-0 space-y-1 px-3 py-2 sm:px-4">
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-brand-crimson"
+        onclick={() => { commitActiveEditsToMap(); selection = null; }}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
+        Back to features
       </button>
-      <button
-        type="button"
-        disabled={redoStack.length === 0}
-        onclick={redo}
-        class="cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        Redo
-      </button>
-
-      {#if isStagedDirty}
-        <span aria-hidden="true" class="mx-1 h-5 w-px bg-border-subtle"></span>
-        <button
-          type="button"
-          onclick={discardStagedChanges}
-          class="cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
-        >
-          Discard
-        </button>
-        <button
-          type="button"
-          onclick={saveStagedChanges}
-          disabled={pendingShape?.kind === 'building-entrance'}
-          class="cursor-pointer rounded-lg bg-brand-crimson-solid px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Save
-        </button>
+      {#if remove}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger type="button" aria-label={`More ${kind} actions`} class={inspectorButton}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="end" sideOffset={5} class="geary-popover z-50 rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
+              <DropdownMenu.Item class="cursor-pointer rounded-lg px-3 py-2 text-sm text-brand-crimson data-highlighted:bg-brand-crimson-wash"
+                onSelect={() => {
+                  if (!window.confirm(`Delete “${name}”?`)) return;
+                  remove();
+                  selection = null;
+                }}>Delete {kind}</DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       {/if}
     </div>
+    <div class="flex items-start gap-2">
+      {#if type === 'gates' || type === 'entrances'}
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0">
+          <circle cx="12" cy="12" r={type === 'entrances' ? 5 : 7} fill={type === 'entrances' ? '#2563eb' : 'var(--color-brand-gold)'} />
+        </svg>
+      {:else if type}
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 size-4 shrink-0 text-ink-secondary"><path d={featureTypes[type].icon} /></svg>
+      {/if}
+      <div class="min-w-0">
+        <h2 class="break-words font-heading text-base font-bold text-ink-primary">{name}</h2>
+        {#if type && type !== 'walkways'}<p class="text-xs capitalize text-ink-secondary">{kind}</p>{/if}
+      </div>
+    </div>
   </div>
+{/snippet}
 
-  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={async ({ formData, cancel }) => {
-    const payload = JSON.parse(String(formData.get('payloadJson'))) as { updatedBuildings: { id: string; interactive: boolean }[] };
-    for (const building of payload.updatedBuildings) {
-      const current = data.buildings.find((item) => item.id === building.id);
-      if (current?.interactive !== false && building.interactive === false) {
-        if (!await confirmApplicabilityChange({ domain: 'map', id: building.id })) {
-          cancel();
-          return;
-        }
-      }
-    }
-  }} class="hidden">
+{#snippet positionFields(label: string, xName: string, yName: string, hint?: string)}
+  <section class="space-y-2">
+    <h3 class="text-sm font-semibold">{label}</h3>
+    {#if hint}<p class="text-xs text-ink-secondary">{hint}</p>{/if}
+    <div class="grid grid-cols-2 gap-3">
+      <label class="grid min-w-0 gap-1 text-sm">X
+        <input name={xName} type="number" step="0.1" bind:value={stagedX} required class={inspectorField} />
+      </label>
+      <label class="grid min-w-0 gap-1 text-sm">Y
+        <input name={yName} type="number" step="0.1" bind:value={stagedY} required class={inspectorField} />
+      </label>
+    </div>
+  </section>
+{/snippet}
+
+{#snippet shapeFields()}
+  <section class="space-y-2">
+    <h3 class="text-sm font-semibold">Outline</h3>
+    <p class="text-xs text-ink-secondary">Drag the handles on the map to edit the outline.</p>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class={inspectorButton} disabled={!undoStack.length} onclick={undo}>Undo shape edit</button>
+      <button type="button" class={inspectorButton} disabled={!redoStack.length} onclick={redo}>Redo shape edit</button>
+    </div>
+    <details class="border-t border-border-subtle pt-2">
+      <summary class="cursor-pointer py-1 text-sm font-medium">Advanced</summary>
+      <label class="mt-2 grid gap-1 text-sm">SVG path
+        <textarea name="svgPath" rows={3} value={stagedPath} required class={inspectorField + ' font-mono text-xs'}
+          oninput={(event) => {
+            stagedPath = event.currentTarget.value;
+            updateSelectedPath(stagedPath);
+          }}></textarea>
+      </label>
+    </details>
+  </section>
+{/snippet}
+
+{#snippet featureButton(row: FeatureRow)}
+  <button type="button" data-feature-key={row.key} onclick={() => openFeature(row)}
+    class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 text-ink-muted"><path d={featureTypes[featureType].icon} /></svg>
+    <span class="min-w-0 grow break-words">{row.name}</span>
+    {#if row.detail}<span class="shrink-0 text-xs font-normal tabular-nums text-ink-secondary">{row.detail}</span>{/if}
+  </button>
+{/snippet}
+
+
+{#snippet toolMenu(label: string, icon: string, options: readonly ToolOption[])}
+  {@const active = options.find(({ id }) => id === tool)}
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger type="button" class={`${toolButton} ${active ? activeTool : inactiveTool}`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d={icon} /></svg>
+      <span>{active?.activeLabel ?? label}</span>
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="size-3 shrink-0"><path d="m5 7.5 5 5 5-5" /></svg>
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content align="start" sideOffset={5} class="geary-popover z-50 min-w-[var(--bits-dropdown-menu-anchor-width)] rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
+        <DropdownMenu.RadioGroup value={tool} onValueChange={(value) => {
+          const option = options.find(({ id }) => id === value);
+          if (option) setTool(option.id);
+        }}>
+          {#each options as option (option.id)}
+            <DropdownMenu.RadioItem value={option.id} class="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle">
+              {option.label}
+              {#if tool === option.id}
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="size-4 text-brand-crimson"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>
+              {/if}
+            </DropdownMenu.RadioItem>
+          {/each}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>
+{/snippet}
+
+<div class="flex min-h-0 flex-1 flex-col gap-3">
+  <header class="shrink-0 rounded-xl border border-border-subtle bg-surface-card">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4">
+      <h1 class="min-w-0 font-heading text-base font-bold text-ink-primary sm:text-lg">Campus Map Editor</h1>
+      <div class="flex flex-wrap items-center gap-2">
+        <span role="status" class={`inline-flex min-w-[7.5rem] items-center justify-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${
+          isStagedDirty || pendingShape ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-canvas-paper text-ink-secondary'
+        }`}>
+          <span aria-hidden="true" class={`size-1.5 rounded-full ${isStagedDirty || pendingShape ? 'bg-brand-crimson' : 'bg-emerald-600 dark:bg-emerald-400'}`}></span>
+          {pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
+        </span>
+        <button type="button" onclick={discardStagedChanges} disabled={!isStagedDirty} class={`${toolButton} ${inactiveTool}`}>Discard</button>
+        <button type="button" onclick={saveStagedChanges} disabled={!isStagedDirty || pendingShape?.kind === 'building-entrance'}
+          class="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-50">Save changes</button>
+      </div>
+    </div>
+
+    <div role="toolbar" aria-label="Map editing tools" class="flex flex-wrap items-center gap-1.5 border-t border-border-subtle px-3 py-2 sm:px-4">
+      <button type="button" aria-pressed={tool === 'select'} onclick={() => setTool('select')} class={`${toolButton} ${tool === 'select' ? activeTool : inactiveTool}`}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m5 3 14 10-7 1.5-3 6z" /></svg>
+        Select
+      </button>
+      {@render toolMenu('Draw', 'M4 20h4L20 8l-4-4L4 16Zm10-14 4 4', drawingTools)}
+      {@render toolMenu('Add marker', 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Zm-8-3v6m-3-3h6', markerTools)}
+      <div role="group" aria-label="Edit history" class="ml-0.5 flex shrink-0 items-center gap-1.5 border-l border-border-subtle pl-2">
+        <button type="button" aria-label="Undo" title="Undo" disabled={!undoStack.length} onclick={undo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m9 5-5 5 5 5m-5-5h10a5 5 0 0 1 0 10h-2" /></svg>
+        </button>
+        <button type="button" aria-label="Redo" title="Redo" disabled={!redoStack.length} onclick={redo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h2" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance class="hidden">
     <input type="hidden" name="payloadJson" value={universalPayload} />
   </form>
 
-  {#if form?.error}
+  {#if form?.error && !locationOpen}
     <p role="alert" class="shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2 text-sm text-brand-crimson">
       {form.error}
     </p>
@@ -1053,21 +1241,27 @@
       <div class="pointer-events-auto shrink-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md">
         <div class="relative flex items-center">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-          <input type="search" bind:value={directoryQuery} disabled={Boolean(pendingShape)} aria-label="Filter buildings" placeholder="Search buildings..." class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson/30 disabled:cursor-not-allowed disabled:opacity-60" />
+          <input type="search" bind:value={directoryQuery} disabled={Boolean(pendingShape)} aria-label={searchLabel} placeholder={searchLabel + '…'}
+            onfocus={() => { if (selection) searchFromInspector = true; }}
+            oninput={() => { if (selection) searchFromInspector = true; resetFeatureScroll(); }}
+            onkeydown={(event) => { if (event.key === 'Escape') searchFromInspector = false; }}
+            class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson/30 disabled:cursor-not-allowed disabled:opacity-60" />
         </div>
-        {#if selection && directoryQuery.trim()}
-          <div aria-label="Matching buildings" class="max-h-40 overflow-y-auto border-t border-border-subtle p-1">
-            {#each filteredBuildings as b (b.id)}
-              <button type="button" onclick={() => { selectBuilding(b.id); directoryQuery = ''; }} class="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary">
-                <span class="truncate">{b.name}</span><span class="shrink-0 text-xs text-ink-muted">{b.locations.length}</span>
-              </button>
+        {#if selection && searchFromInspector && directoryQuery.trim()}
+          <div aria-label="Matching map features" class="max-h-40 overflow-y-auto border-t border-border-subtle p-1">
+            {#each filteredFeatures as row (row.key)}
+              {@render featureButton(row)}
             {:else}
-              <p class="px-3 py-2 text-sm text-ink-secondary">No matching buildings.</p>
+              <p class="px-3 py-2 text-sm text-ink-secondary">No matching {featureTypes[featureType].search}.</p>
             {/each}
           </div>
         {/if}
       </div>
-      <aside aria-label="Map editor details" class="pointer-events-auto min-h-0 max-h-[42vh] space-y-4 overflow-y-auto rounded-2xl shadow-md [scrollbar-width:thin] lg:max-h-full">
+      {#if pendingShape || selection}
+      <aside aria-label="Map editor details" class={[
+        'pointer-events-auto min-h-0 max-h-[42vh] rounded-2xl shadow-md [scrollbar-width:thin] lg:max-h-full',
+        pendingShape ? 'space-y-4 overflow-y-auto' : 'flex flex-col overflow-hidden',
+      ]}>
       {#if pendingShape}
         <section class="rounded-xl border border-brand-crimson/40 bg-surface-card p-4 sm:p-5">
           <div class="flex items-center justify-between">
@@ -1195,320 +1389,266 @@
           {/if}
         </section>
       {:else if selection?.type === 'building' && selectedBuilding}
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Building · {selectedBuilding.id}
-            </h2>
-            <button
-              type="button"
-              onclick={() => {
-                commitActiveEditsToMap();
-                selection = null;
-              }}
-              class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline"
-            >
-              Deselect
-            </button>
+        {@const building = selectedBuilding}
+        {@const { floorGroups } = groupLocationsByFloor(building.locations)}
+        <Tabs.Root bind:value={buildingTab} class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
+          <div class="shrink-0 border-b border-border-subtle">
+            {@render inspectorHeader(stagedName.trim() || building.name, 'building', () => {
+              deletedBuildingIds = [...deletedBuildingIds, building.id];
+            })}
+            <Tabs.List aria-label="Building inspector" class="flex flex-wrap px-3 sm:px-4">
+              <Tabs.Trigger value="locations" class={inspectorTabStyle}>Locations</Tabs.Trigger>
+              <Tabs.Trigger value="details" class={inspectorTabStyle}>Details</Tabs.Trigger>
+              <Tabs.Trigger value="geometry" class={inspectorTabStyle}>Geometry</Tabs.Trigger>
+            </Tabs.List>
           </div>
 
-          <AdminRelationshipLink domain="map" id={selectedBuilding.id} />
-          <form id="save-building-form" method="POST" action="?/saveBuilding" class="mt-3 grid grid-cols-2 gap-3">
-            <input type="hidden" name="id" value={selectedBuilding.id} />
-            <label class="col-span-2 block text-sm">
-              <span class="font-medium text-ink-primary">Name</span>
-              <input name="name" bind:value={stagedName} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Short Label</span>
-              <input name="shortLabel" bind:value={stagedShortLabel} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Floors</span>
-              <input name="floors" type="number" min="1" bind:value={stagedFloors} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Label X</span>
-              <input name="centerX" type="number" step="0.1" bind:value={stagedX} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Label Y</span>
-              <input name="centerY" type="number" step="0.1" bind:value={stagedY} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="col-span-2 flex items-center gap-2 text-sm text-ink-primary">
-              <input type="checkbox" name="interactive" bind:checked={stagedInteractive} class="h-4 w-4 accent-brand-crimson" />
-              Interactive on public map
-            </label>
-            <label class="col-span-2 block text-sm">
-              <span class="font-medium text-ink-primary">Summary</span>
-              <textarea name="summary" rows={2} bind:value={stagedSummary} required class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm"></textarea>
-            </label>
-            <label class="col-span-2 block text-sm">
-              <span class="font-medium text-ink-primary">SVG Path</span>
-              <textarea name="svgPath" rows={2} bind:value={stagedPath} required class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-1.5 font-mono text-xs"></textarea>
-            </label>
-          </form>
-
-          <div class="mt-3 flex items-center justify-end">
-            <button
-              type="button"
-              onclick={async () => {
-                const id = selectedBuilding.id;
-                if (!await confirmResourceRemoval({ domain: 'map', id })) return;
-                deletedBuildingIds = [...deletedBuildingIds, id];
-                selection = null;
-              }}
-              class="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-            >
-              Delete building
-            </button>
-          </div>
-        </section>
-
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-            Colleges ({selectedBuilding.colleges?.length ?? 0})
-          </h3>
-          <div class="mt-2.5 space-y-1.5">
-            {#each selectedBuilding.colleges ?? [] as col (col.id)}
-              <div class="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs">
-                <span class="font-medium text-ink-primary">{col.name}</span>
-                <form method="POST" action="?/deleteCollege">
-                  <input type="hidden" name="buildingId" value={selectedBuilding.id} />
-                  <input type="hidden" name="collegeId" value={col.id} />
-                  <button type="submit" class="cursor-pointer font-medium text-brand-crimson hover:underline">Remove</button>
-                </form>
-              </div>
-            {/each}
-          </div>
-          <form method="POST" action="?/saveCollege" class="mt-3 grid grid-cols-1 gap-2">
-            <input type="hidden" name="buildingId" value={selectedBuilding.id} />
-            <input type="hidden" name="collegeId" value={colId} />
-            <input name="name" bind:value={colName} required placeholder="Add college name..." class="h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <div class="flex gap-2">
-              <input name="keywords" bind:value={colKeywords} placeholder="Keywords (comma-separated)" class="h-9 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-              <button type="submit" class="cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-1.5 text-xs font-semibold text-white">
-                Add
-              </button>
+          <Tabs.Content value="locations" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-medium text-ink-secondary">{building.locations.length} {building.locations.length === 1 ? 'location' : 'locations'}</p>
+              <button type="button" class={inspectorButton} bind:this={addLocationButton} onclick={(event) => openLocationEditor(undefined, event.currentTarget)}>Add location</button>
             </div>
-          </form>
-        </section>
-
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Locations ({selectedBuilding.locations.length})
-            </h3>
-            {#if locId}
-              <button type="button" onclick={resetLocation} class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline">
-                Cancel edit
-              </button>
-            {/if}
-          </div>
-
-          <div class="mt-2.5 space-y-2">
-            {#each selectedBuilding.locations as loc (loc.id)}
-              <div class="flex items-start justify-between gap-2 rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs">
-                <div class="min-w-0">
-                  <p class="font-medium text-ink-primary">{loc.name}</p>
-                  <p class="text-ink-muted">{data.categoryLabels[loc.category]}{loc.floor ? ` · ${loc.floor}` : ''}</p>
-                </div>
-                <div class="flex shrink-0 items-center gap-2">
-                  <AdminRelationshipLink domain="map" id={`${selectedBuilding.id}::${loc.id}`} label="Relationships" />
-                  <button type="button" onclick={() => editLocation(loc)} class="cursor-pointer font-medium text-ink-secondary hover:text-brand-crimson">Edit</button>
-                  <form method="POST" action="?/deleteLocation" use:enhance={async ({ cancel }) => {
-                    if (!await confirmResourceRemoval({ domain: 'map', id: `${selectedBuilding.id}::${loc.id}` })) cancel();
-                  }}>
-                    <input type="hidden" name="buildingId" value={selectedBuilding.id} />
-                    <input type="hidden" name="locationId" value={loc.id} />
-                    <button type="submit" class="cursor-pointer font-medium text-brand-crimson hover:underline">Del</button>
-                  </form>
-                </div>
-              </div>
+            {#each floorGroups as group (group.floor)}
+              <section>
+                <h3 class="border-b border-border-subtle pb-1.5 text-xs font-semibold text-ink-secondary">{group.floor}</h3>
+                <ul class="divide-y divide-border-subtle">
+                  {#each group.locations as loc (loc.id)}
+                    <li class="flex items-center justify-between gap-2 py-2">
+                      <div class="min-w-0 break-words">
+                        <p class="text-sm font-medium">{loc.name}</p>
+                        <p class="text-xs text-ink-secondary">{data.categoryLabels[loc.category]}</p>
+                      </div>
+                      <div class="flex shrink-0 items-center gap-2">
+                        <button type="button" aria-label={`Edit ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-semibold text-ink-secondary hover:text-brand-crimson" onclick={(event) => openLocationEditor(loc, event.currentTarget)}>Edit</button>
+                        <form method="POST" action="?/deleteLocation" use:enhance={({ cancel }) => {
+                          if (!window.confirm(`Delete “${loc.name}”?`)) return cancel();
+                          return async ({ update }) => refreshBuildingContents(update);
+                        }}>
+                          <input type="hidden" name="buildingId" value={building.id} />
+                          <input type="hidden" name="locationId" value={loc.id} />
+                          <button type="submit" aria-label={`Delete ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline">Delete</button>
+                        </form>
+                      </div>
+                    </li>
+                  {/each}
+                </ul>
+              </section>
+            {:else}
+              <p class="text-sm text-ink-secondary">No locations yet.</p>
             {/each}
-          </div>
+          </Tabs.Content>
 
-          <form method="POST" action="?/saveLocation" class="mt-3 grid grid-cols-2 gap-2.5 border-t border-border-subtle pt-3">
-            <input type="hidden" name="buildingId" value={selectedBuilding.id} />
-            <input type="hidden" name="locationId" value={locId} />
-            <input name="name" bind:value={locName} required placeholder="Location name" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <input name="floor" bind:value={locFloor} placeholder="Floor (e.g. 2nd Floor)" class="h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <select name="category" bind:value={locCategory} class="h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-2 text-xs">
-              {#each Object.entries(data.categoryLabels) as [key, label] (key)}
-                <option value={key}>{label}</option>
-              {/each}
-            </select>
-            <input name="keywords" bind:value={locKeywords} placeholder="Keywords (comma-separated)" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <input name="articleSlug" bind:value={locArticleSlug} placeholder="Legacy guide pointer (optional)" aria-label="Legacy guide pointer" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <input name="notes" bind:value={locNotes} placeholder="Notes (optional)" class="col-span-2 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs" />
-            <button type="submit" class="col-span-2 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-xs font-semibold text-white">
-              {locId ? 'Update location' : 'Add location'}
-            </button>
-          </form>
-        </section>
+          <Tabs.Content value="details" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <div class="grid grid-cols-2 gap-3">
+              <label class="col-span-2 grid gap-1 text-sm">Name
+                <input name="name" bind:value={stagedName} required class={inspectorField} />
+              </label>
+              <label class="grid min-w-0 gap-1 text-sm">Short label
+                <input name="shortLabel" bind:value={stagedShortLabel} required class={inspectorField} />
+              </label>
+              <label class="grid min-w-0 gap-1 text-sm">Floors
+                <input name="floors" type="number" min="1" value={stagedFloors} oninput={(event) => (stagedFloors = event.currentTarget.value)} class={inspectorField} />
+              </label>
+              <label class="col-span-2 grid gap-1 text-sm">Summary
+                <textarea name="summary" rows={2} bind:value={stagedSummary} required class={inspectorField}></textarea>
+              </label>
+              <label class="col-span-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" name="interactive" bind:checked={stagedInteractive} class="size-4 accent-brand-crimson" />
+                Interactive on public map
+              </label>
+            </div>
+            <section class="space-y-2 border-t border-border-subtle pt-3">
+              <h3 class="text-sm font-semibold">Colleges ({building.colleges?.length ?? 0})</h3>
+              <ul class="divide-y divide-border-subtle">
+                {#each building.colleges ?? [] as col (col.id)}
+                  <li class="flex items-center justify-between gap-2 py-2 text-sm">
+                    <span class="min-w-0 break-words">{col.name}</span>
+                    <form method="POST" action="?/deleteCollege" use:enhance={() => async ({ update }) => refreshBuildingContents(update)}>
+                      <input type="hidden" name="buildingId" value={building.id} />
+                      <input type="hidden" name="collegeId" value={col.id} />
+                      <button type="submit" aria-label={`Remove ${col.name}`} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</button>
+                    </form>
+                  </li>
+                {/each}
+              </ul>
+              <form method="POST" action="?/saveCollege" use:enhance={() => async ({ update, result }) => {
+                await refreshBuildingContents(update);
+                if (result.type === 'success') resetCollege();
+              }} class="grid gap-2">
+                <input type="hidden" name="buildingId" value={building.id} />
+                <input type="hidden" name="collegeId" value={colId} />
+                <label class="grid gap-1 text-xs">College name
+                  <input name="name" bind:value={colName} required class={inspectorField} />
+                </label>
+                <label class="grid gap-1 text-xs">Keywords (comma-separated)
+                  <input name="keywords" bind:value={colKeywords} class={inspectorField} />
+                </label>
+                <button type="submit" class={inspectorButton + ' justify-self-start'}>Add college</button>
+              </form>
+            </section>
+          </Tabs.Content>
+
+          <Tabs.Content value="geometry" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <section class="space-y-2">
+              <h3 class="text-sm font-semibold">Label position</h3>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="grid min-w-0 gap-1 text-sm">Label X
+                  <input name="centerX" type="number" step="0.1" bind:value={stagedX} required class={inspectorField} />
+                </label>
+                <label class="grid min-w-0 gap-1 text-sm">Label Y
+                  <input name="centerY" type="number" step="0.1" bind:value={stagedY} required class={inspectorField} />
+                </label>
+              </div>
+            </section>
+            <div class="border-t border-border-subtle pt-3">
+              {@render shapeFields()}
+            </div>
+          </Tabs.Content>
+        </Tabs.Root>
+
+        <Dialog.Root open={locationOpen} onOpenChange={(open) => { if (!locationSaving) locationOpen = open; }}>
+          <Dialog.Portal>
+            <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
+            <Dialog.Content aria-describedby={undefined} class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border-subtle bg-surface-card p-4 shadow-xl sm:p-5"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                (locationTrigger?.isConnected ? locationTrigger : addLocationButton)?.focus({ preventScroll: true });
+              }}>
+              <Dialog.Title class="mb-4 font-heading text-lg font-bold">{locId ? 'Edit location' : 'Add location'}</Dialog.Title>
+              <form method="POST" action="?/saveLocation" class="grid gap-3" use:enhance={() => {
+                locationError = '';
+                locationSaving = true;
+                return async ({ update, result }) => {
+                  await refreshBuildingContents(update);
+                  locationSaving = false;
+                  if (result.type === 'success') locationOpen = false;
+                  else if (result.type === 'failure') locationError = String(result.data?.error ?? 'Could not save this location.');
+                };
+              }}>
+                <input type="hidden" name="buildingId" value={building.id} />
+                <input type="hidden" name="locationId" value={locId} />
+                {#if locationError}<p role="alert" class="rounded-lg bg-brand-crimson-wash p-2 text-sm text-brand-crimson">{locationError}</p>{/if}
+                <label class="grid gap-1 text-sm">Location name
+                  <input name="name" bind:value={locName} required class={inspectorField} />
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="grid min-w-0 gap-1 text-sm">Floor
+                    <input name="floor" bind:value={locFloor} placeholder="e.g. 2nd Floor" class={inspectorField} />
+                  </label>
+                  <label class="grid min-w-0 gap-1 text-sm">Category
+                    <select name="category" bind:value={locCategory} class={inspectorField}>
+                      {#each Object.entries(data.categoryLabels) as [key, label] (key)}<option value={key}>{label}</option>{/each}
+                    </select>
+                  </label>
+                </div>
+                <label class="grid gap-1 text-sm">Keywords (optional)
+                  <input name="keywords" bind:value={locKeywords} placeholder="Comma-separated" class={inspectorField} />
+                </label>
+                <label class="grid gap-1 text-sm">Notes (optional)
+                  <textarea name="notes" bind:value={locNotes} rows={2} class={inspectorField}></textarea>
+                </label>
+                <div class="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-3">
+                  <Dialog.Close type="button" disabled={locationSaving} class={inspectorButton}>Cancel</Dialog.Close>
+                  <button type="submit" disabled={locationSaving} class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{locationSaving ? 'Saving…' : 'Save location'}</button>
+                </div>
+              </form>
+              {#if locId}<DirectoryRelationships entityId={'location:' + building.id + '::' + locId} />{/if}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       {:else if selection?.type === 'park' && selectedPark}
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Park / Green</h2>
-            <button type="button" onclick={() => { commitActiveEditsToMap(); selection = null; }} class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline">Deselect</button>
-          </div>
-          <form id="save-park-form" method="POST" action="?/savePark" class="mt-3 grid grid-cols-2 gap-3">
-            <input type="hidden" name="id" value={selectedPark.id ?? ''} />
-            <label class="col-span-2 block text-sm">
-              <span class="font-medium text-ink-primary">Name</span>
-              <input name="name" bind:value={stagedName} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
+        {@const park = selectedPark}
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
+          {@render inspectorHeader(stagedName.trim() || park.name, 'park', park.id ? () => {
+            deletedParkIds = [...deletedParkIds, park.id!];
+          } : undefined, 'parks')}
+          <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain border-t border-border-subtle p-3 sm:p-4">
+            <label class="grid gap-1 text-sm">Name
+              <input name="name" bind:value={stagedName} required class={inspectorField} />
             </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Center X</span>
-              <input name="centerX" type="number" step="0.1" bind:value={stagedX} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Center Y</span>
-              <input name="centerY" type="number" step="0.1" bind:value={stagedY} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="col-span-2 block text-sm">
-              <span class="font-medium text-ink-primary">SVG Path</span>
-              <textarea name="svgPath" rows={3} bind:value={stagedPath} required class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-1.5 font-mono text-xs"></textarea>
-            </label>
-          </form>
-          <div class="mt-3 flex items-center justify-end">
-            {#if selectedPark.id}
-              <button
-                type="button"
-                onclick={() => {
-                  deletedParkIds = [...deletedParkIds, selectedPark.id!];
-                  selection = null;
-                }}
-                class="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-              >
-                Delete park
-              </button>
-            {/if}
+            {@render positionFields('Center', 'centerX', 'centerY')}
+            <div class="border-t border-border-subtle pt-3">
+              {@render shapeFields()}
+            </div>
           </div>
         </section>
       {:else if selection?.type === 'gate' && selectedGate}
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">{selectedGate.kind === 'building-entrance' ? 'Building Entrance' : 'Gate'}</h2>
-            <button type="button" onclick={() => { commitActiveEditsToMap(); selection = null; }} class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline">Deselect</button>
-          </div>
-          <form id="save-gate-form" method="POST" action="?/saveGate" onsubmit={(event) => event.preventDefault()} class="mt-3 grid grid-cols-2 gap-3">
-            <input type="hidden" name="id" value={selectedGate.id ?? ''} />
-            <input type="hidden" name="kind" value={selectedGate.kind ?? 'gate'} />
-            <label class="col-span-2 block text-sm">
-              <span class="font-medium text-ink-primary">Name</span>
-              <input name="name" bind:value={stagedName} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
+        {@const marker = selectedGate}
+        {@const entrance = marker.kind === 'building-entrance'}
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
+          {@render inspectorHeader(stagedName.trim() || marker.name, entrance ? 'building entrance' : 'gate', marker.id ? () => {
+            const id = marker.id!;
+            if (id < 0) {
+              newEntrances = newEntrances.filter((entry) => entry.id !== id);
+              const { [id]: _removed, ...remaining } = gateEdits;
+              gateEdits = remaining;
+            } else {
+              deletedGateIds = [...deletedGateIds, id];
+            }
+          } : undefined, entrance ? 'entrances' : 'gates')}
+          <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain border-t border-border-subtle p-3 sm:p-4">
+            <label class="grid gap-1 text-sm">Name
+              <input name="name" bind:value={stagedName} required class={inspectorField} />
             </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">X</span>
-              <input name="x" type="number" step="0.1" bind:value={stagedX} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-            <label class="block text-sm">
-              <span class="font-medium text-ink-primary">Y</span>
-              <input name="y" type="number" step="0.1" bind:value={stagedY} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
-            </label>
-          </form>
-          <div class="mt-3 flex items-center justify-end">
-            {#if selectedGate.id}
-              <button
-                type="button"
-                onclick={() => {
-                  const id = selectedGate.id!;
-                  if (id < 0) {
-                    newEntrances = newEntrances.filter((entrance) => entrance.id !== id);
-                    const { [id]: _removed, ...remaining } = gateEdits;
-                    gateEdits = remaining;
-                  } else {
-                    deletedGateIds = [...deletedGateIds, id];
-                  }
-                  selection = null;
-                }}
-                class="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-              >
-                Delete {selectedGate.kind === 'building-entrance' ? 'building entrance' : 'gate'}
-              </button>
-            {/if}
+            {@render positionFields('Marker position', 'x', 'y', 'Drag the marker on the map or enter exact coordinates.')}
           </div>
         </section>
       {:else if selection?.type === 'path'}
         {@const pathIdx = selection.index}
         {@const pathGroup = selection.group}
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              {pathGroup === 'campus2' ? `Campus 2 Walkway #${pathIdx + 1}` : `Walkway #${pathIdx + 1}`}
-            </h2>
-            <button type="button" onclick={() => { commitActiveEditsToMap(); selection = null; }} class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline">Deselect</button>
-          </div>
-          <label class="mt-3 block text-sm">
-            <span class="font-medium text-ink-primary">SVG Path</span>
-            <textarea
-              rows={3}
-              value={stagedPath}
-              oninput={(e) => {
-                stagedPath = e.currentTarget.value;
-                updateSelectedPath(stagedPath);
-              }}
-              class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-1.5 font-mono text-xs"
-            ></textarea>
-          </label>
-          <div class="mt-3 flex items-center justify-end">
-            <button
-              type="button"
-              onclick={() => {
-                if (pathGroup === 'campus2') {
-                  stagedCampus2Paths = stagedCampus2Paths.filter((_, i) => i !== pathIdx);
-                } else {
-                  stagedPaths = stagedPaths.filter((_, i) => i !== pathIdx);
-                }
-                selection = null;
-              }}
-              class="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-            >
-              Delete walkway
-            </button>
-          </div>
-        </section>
-      {:else}
-        <section class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5 space-y-4">
-          <div>
-            <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Buildings ({filteredBuildings.length})
-            </p>
-            <div class="max-h-64 space-y-1 overflow-y-auto [scrollbar-width:thin]">
-              {#each filteredBuildings as b (b.id)}
-                <button
-                  type="button"
-                  onclick={() => { selectBuilding(b.id); directoryQuery = ''; }}
-                  class="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
-                >
-                  <span class="truncate">{b.name}</span>
-                  <span class="shrink-0 text-ink-muted">{b.locations.length}</span>
-                </button>
-              {/each}
-            </div>
-          </div>
-
-          <div>
-            <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Parks ({visibleParks.length}) · Gates ({visibleGates.filter((g) => g.kind !== 'building-entrance').length}) · Entrances ({visibleGates.filter((g) => g.kind === 'building-entrance').length}) · Walkways ({stagedPaths.length})
-            </p>
-            <div class="flex flex-wrap gap-1.5">
-              {#each visibleParks as p, i (p.id ?? p.name)}
-                <button type="button" onclick={() => selectPark(i)} class="cursor-pointer rounded border border-border-subtle bg-canvas-paper px-2 py-1 text-xs text-ink-secondary hover:border-brand-crimson">
-                  {p.name}
-                </button>
-              {/each}
-              {#each visibleGates as g, i (g.id ?? g.name)}
-                <button type="button" onclick={() => selectGate(i)} class="cursor-pointer rounded border border-border-subtle bg-canvas-paper px-2 py-1 text-xs text-ink-secondary hover:border-brand-crimson">
-                  {g.name}
-                </button>
-              {/each}
-            </div>
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
+          {@render inspectorHeader(`${pathGroup === 'campus2' ? 'Campus 2' : 'Main Campus'} Walkway #${pathIdx + 1}`, 'walkway', () => {
+            if (pathGroup === 'campus2') {
+              stagedCampus2Paths = stagedCampus2Paths.filter((_, i) => i !== pathIdx);
+            } else {
+              stagedPaths = stagedPaths.filter((_, i) => i !== pathIdx);
+            }
+          }, 'walkways')}
+          <div class="min-h-0 overflow-y-auto overscroll-contain border-t border-border-subtle p-3 sm:p-4">
+            {@render shapeFields()}
           </div>
         </section>
       {/if}
+      {#if selectedEntityId && !pendingShape}
+        <div class="max-h-64 shrink-0 overflow-y-auto bg-surface-card px-3 pb-3">
+          <DirectoryRelationships entityId={selectedEntityId} />
+        </div>
+      {/if}
       </aside>
+      {:else}
+        <aside aria-label="Map editor details" class="pointer-events-auto flex min-h-0 max-h-[42vh] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md lg:max-h-[min(28rem,100%)]">
+          <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 py-2.5">
+            <span id="map-feature-type-label" class="text-xs font-semibold text-ink-secondary">Feature type</span>
+            <Select.Root type="single" bind:value={featureType} onValueChange={() => { directoryQuery = ''; searchFromInspector = false; resetFeatureScroll(); }}>
+              <Select.Trigger aria-labelledby="map-feature-type-label" class="flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-border-subtle px-2.5 text-left text-sm font-semibold text-ink-primary hover:bg-surface-subtle">
+                {featureTypes[featureType].label}
+                <span class="text-xs font-normal tabular-nums text-ink-secondary">{featureRows[featureType].length}</span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="size-4 shrink-0"><path d="m5 7.5 5 5 5-5" /></svg>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content align="end" sideOffset={5} class="geary-popover z-50 min-w-[var(--bits-select-anchor-width)] rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
+                  {#each featureTypeOptions as type (type)}
+                    <Select.Item value={type} label={featureTypes[type].label} class="flex min-h-10 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:font-semibold">
+                      {featureTypes[type].label}
+                      <span class="text-xs tabular-nums text-ink-secondary">{featureRows[type].length}</span>
+                    </Select.Item>
+                  {/each}
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
+          </div>
+          <div role="region" aria-label="Map features" bind:this={featureList} onscroll={(event) => (featureScrollTop = event.currentTarget.scrollTop)}
+            class="min-h-0 overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
+            {#each filteredFeatures as row (row.key)}
+              {@render featureButton(row)}
+            {:else}
+              <p class="px-3 py-3 text-sm text-ink-secondary">
+                {directoryQuery.trim() ? `No matching ${featureTypes[featureType].search}.` : `No ${featureTypes[featureType].search} yet.`}
+              </p>
+            {/each}
+          </div>
+        </aside>
+      {/if}
     </div>
 
     <section class="absolute inset-0 flex min-h-0 flex-col overflow-hidden" aria-label="Campus map canvas">

@@ -13,7 +13,6 @@
 
 This document specifies Geary's technology stack, SSR and edge-caching pipeline, Markdown content ingestion pipeline, Svelte 5 component responsibilities, TypeScript and Zod contracts, and repository layout. Contributors working on content, routes, or UI components share these boundaries so pull requests stay isolated and reviewable.
 
-For features that connect Geary domains, follow the [Cross-Feature Integration principle](./DESIGN_SYSTEM.md#13-cross-feature-integration) when deciding which domain owns the data and how to reference it.
 
 ## 2. Technology stack
 
@@ -95,21 +94,23 @@ Adding or editing a single `.md` file in `src/content/articles/` automatically p
 5. **Search & sitemap endpoints (`/search-index.json`, `/sitemap.xml`):** Serializes the article's `slug`, `title`, body `preview`, `category`, `categoryLabel`, and `headings` array via pure `buildSearchIndex()`, and lists the canonical URL in `/sitemap.xml`.
 6. **Ask corpus (`/ask-index.json`):** Serializes article and information page passages, academic calendar events, and campus map locations as retrievable `AskIndexItem` entries with source URLs. Calendar entries include the academic year, date, category, and applicable change notice, and link to `/calendar` with month and event query parameters; map entries identify their parent building and available floor details, and link to `/map` with building and optional location query parameters.
 
-### 3.4 Cross-feature references
+### 3.4 Guide resource cards
 
-Each structured relationship has one owner. Guides own document, office (including receiving, contact and payment) and physical-destination references. Documents own their issuing office. Office Directory records own their physical location, and directory collections own explanatory guide links. Map locations own procedure links. Calendar events own procedure, form, office and venue references. Reverse actions and directions resolve from these records and current titles and locations. A Directories `?record=` link still focuses its record.
+The guide editor inserts Markdown card blocks containing canonical Geary URLs. It loads choices on demand from the authenticated `GET /admin/guide-resources` route. Queries are limited to one resource type and at most 40 matching results. An existing guide loads only the resources already used in its card blocks.
 
-Two additive migrations create the relationship table and add calendar lifecycle and event cycle fields. The first admin integration visit or explicit seed imports the reviewed pilot associations against live IDs. The initialization marker makes this a one-time operation. Existing issuing-office JSON remains readable for legacy releases and display copy. Once initialized, the managed association owns the issuer and its derived directions. Public loaders fetch relationships near the current resource and omit unavailable or review-pending actions.
+Guide saves validate new card destinations. Public guides resolve cards against current resources and omit destinations that are no longer available. Calendar cards resolve the event ID to the current month after rescheduling. Card contents belong to the guide and do not modify the linked resource.
 
-Geary uses the existing content keys for identity. Display names may change independently. Guide and document slugs are fixed by their existing editors. Document and Directory legacy guide redirects stay in place and appear as legacy references in the inventory. An in-place identity migration would require a compatible alias and review of incoming references. The editors preserve directory record, building, location and event IDs through ordinary edits.
+### 3.5 Directory tables
 
-The admin inventory combines structured rows with detected internal URLs from rendered guide links and supported document and directory fields. It validates guide anchors and map parent-child references. It identifies unavailable and historical targets without claiming that a reference is factually accurate. Contextual links are not persisted as structured relationships. Detection covers the supported explicit resource URLs, including the production origin and current admin origin. Generic search URLs and external pages are outside this check.
+Each directory collection stores its ordered column definitions, notes, and entry details setting. The admin and public tables read the same definitions for built-in and custom directories. Existing JSON records are adapted to the configured columns, while new cells are stored by stable column key in the record JSON. Changing a column label or position leaves entry values intact.
 
-Deletion checks current incoming references and removes only outgoing relationships owned by the resource being deleted. Deleting a building also checks its child locations before the existing building cascade. Validation and deletion share the libSQL write transaction with the changes. Newly added contextual links are validated in their originating save transactions, and removing guide anchors checks incoming use. Admin edits and relationship changes invalidate public caches through the existing cache path.
+### 3.6 Canonical typed directory collections
 
-Calendar rescheduling retains the event ID. The calendar resolves an old month hint using the event's current date. Cancelled and archived events remain visible in admin and are omitted from the public calendar and related actions. Guide windows require an active, confirmed, upcoming date in the current academic cycle. Cycle rollover preserves the previous cycle on existing events and never copies a relationship to another event by title. Calendar audiences are tracked on each association and flagged when changed. Campus and semester applicability still require editorial judgment.
+Directories owns all structured collections. The typed data modules live under `src/lib/server/directories/`. Existing repository paths re-export their functions for API and route compatibility. The `documents`, `calendar_events`, and typed `map_*` tables hold the authoritative attributes for University Documents, Academic Events, and Campus Locations. Public directory listings are read projections over those tables and never write copies into `directory_records`.
 
-Seed initializes new datasets and preserves existing guide, document, directory, map and calendar records and managed relationships. Deploy migrations before the new app code. Use the existing editorial workflow to publish updates to existing content.
+`directory_entities` registers stable identities for structured records and editorial guides. Database triggers create and remove identities with their typed source rows. `directory_relationships` constrains endpoints with foreign keys, prevents duplicate edges, and limits single-valued office location, document issuer, and containment relationships. Existing legacy relationship rows remain available for migration reconciliation. Building containment derives from the typed parent foreign keys.
+
+The architecture audit and current rollout status are recorded in `DIRECTORY_ARCHITECTURE_AUDIT.md` and `DIRECTORY_IMPLEMENTATION_PROGRESS.md`. Student Guides remains an editorial domain. Specialized interfaces keep their current public URLs.
 
 ## 4. Component architecture and responsibilities
 
@@ -333,6 +334,8 @@ Optional Cloudflare Worker (`mcp/worker.ts`, configured by `mcp/wrangler.toml`) 
 ### 5.3 External runtime integrations
 
 Geary stores content and contributions in Turso and uses Umami for analytics. `POST /api/ask` is a stateless SvelteKit server route that relays the question and retrieved public article excerpts to Cloudflare Workers AI (`platform.env.AI` binding on Cloudflare deployments; model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` or configured equivalent) and returns the answer text; it stores nothing, sets no cookies, and returns `503` when the `AI` binding is unconfigured. Retrieval itself is client-side literal-token matching over `/ask-index.json`, so no embeddings index, Vectorize database, or paid API plan is required. The optional `mcp/` Cloudflare Worker is a separate read-only deployable that serves only the `/corpus.json` endpoint; it is not part of the site route tree and holds no credentials. The `/contribute` form accepts validated community submissions after server-side Cloudflare Turnstile verification. Records are stored privately in Turso and reviewed via `/admin/contributions` and private detail pages at `/admin/contributions/[id]`; only administrators may delete them. Guide, document, and directory edit suggestions use the same action and verification. Optional form fields `contextType`, `contextSlug`, and `improvement` identify the contextual submission. Legacy `guideSlug` submissions remain supported. The server resolves the title from the appropriate repository and stores the title, type, slug, and page path as a readable prefix in the contribution message, with type `correction`. Detail pages share the contribution dialog and prompt, and Turnstile rendering is shared with the Contribute page.
+
+Document office selections store BulSU Offices record IDs in the document summary, procedure steps, and issuing-office metadata. Legacy office labels and saved map addresses remain readable.
 
 ## 6. Project directory structure
 

@@ -1,16 +1,13 @@
+import { extractPlainText, slugifyHeading, type MarkdownHeading } from '../guide-headings.ts';
+export { slugifyHeading, type MarkdownHeading } from '../guide-headings.ts';
+import { parseGuideCardBlock } from '../guide-card-blocks.ts';
 import matter from 'gray-matter';
-import { Marked, type Token, type Tokens } from 'marked';
+import { Marked, type Tokens } from 'marked';
 import { getCategoryBySlug } from '../../data/categories.ts';
 import { getArticlePreview, type ArticleLike } from '../articles.ts';
 import { articleSchema, type ArticleFrontmatter } from '../content-schema.ts';
 import type { FreshnessMode } from '../freshness.ts';
 import type { SearchIndexItem } from '../search.ts';
-
-export interface MarkdownHeading {
-  depth: number;
-  slug: string;
-  text: string;
-}
 
 export interface ParsedArticle extends ArticleLike {
   id: string;
@@ -23,35 +20,6 @@ export interface ParsedArticle extends ArticleLike {
   html: string;
   headings: MarkdownHeading[];
   preview: string;
-}
-
-function extractPlainText(tokens: readonly Token[] | undefined): string {
-  if (!tokens) return '';
-  let out = '';
-  for (const token of tokens) {
-    if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
-      out += extractPlainText(token.tokens);
-    } else if ('text' in token && typeof token.text === 'string') {
-      out += token.text;
-    }
-  }
-  return out;
-}
-
-/** Generate a GitHub-style heading anchor slug with deterministic deduplication. */
-export function slugifyHeading(text: string, seen: Map<string, number>): string {
-  const base = text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '');
-
-  const normalized = base || 'section';
-  const count = seen.get(normalized) ?? 0;
-  seen.set(normalized, count + 1);
-  return count === 0 ? normalized : `${normalized}-${count}`;
 }
 
 /** Extract canonical URL slug from a Markdown file path. */
@@ -122,6 +90,11 @@ export function compileArticle(
           text: plainText,
         });
         return `<h${token.depth} id="${headingSlug}">${innerHtml}</h${token.depth}>\n`;
+      },
+      code(token: Tokens.Code) {
+        if (token.lang !== 'geary-card') return false;
+        const card = parseGuideCardBlock(token.text);
+        return card ? `<div data-geary-card="${escapeHtml(encodeURIComponent(JSON.stringify(card)))}"></div>\n` : '';
       },
       html(token: Tokens.HTML | Tokens.Tag) {
         return escapeHtml(token.raw);

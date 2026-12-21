@@ -38,7 +38,7 @@ If you stop attending without an approved LOA, your residency clock continues to
 
 ## Prepare your documents
 
-Before submitting your request in ALAB, bring these to your campus Registrar’s office. If you study at Main Campus, see the [Registrar’s location and contact details](/directories/bulsu-offices?record=main-campus-office-of-the-university-registrar).
+Before submitting your request in ALAB, bring these to your campus Registrar’s office. If you study at Main Campus, see the [Registrar’s location and contact details](/directories/main-campus-locations?record=flores-hall%3A%3Aregistrar).
 
 - Your letter endorsed by your Dean
 - Your LOA form

@@ -1,6 +1,6 @@
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
-import { loadGuideRelationships } from '#lib/server/calendar-integrations';
+import { resolveInlineGuideCards } from '#lib/server/guide-card-resolution';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate, resolveArticleSources } from '#lib/articles';
 import { getArticleFreshness } from '#lib/freshness';
@@ -58,9 +58,10 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     ]),
   ];
 
+  const inlineCards = await resolveInlineGuideCards(article.html, platform?.env).catch(() => ({}));
   return {
+    inlineCards,
     guideSlug: article.slug,
-    ...await loadGuideRelationships(article.slug, platform?.env),
     turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     activeCategory: categoryMeta.slug,
     title: article.data.title,

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CategoryIcon } from '../data/categories';
 
-export const DIRECTORY_SLUGS = ['student-organizations', 'bulsu-programs', 'bulsu-offices'] as const;
+export const DIRECTORY_SLUGS = ['student-organizations', 'bulsu-programs', 'satellite-campus-offices'] as const;
 export type DirectorySlug = (typeof DIRECTORY_SLUGS)[number];
 
 export interface DirectoryCollectionMeta {
@@ -25,9 +25,9 @@ export const DIRECTORY_COLLECTIONS: readonly DirectoryCollectionMeta[] = [
     icon: 'academics',
   },
   {
-    slug: 'bulsu-offices',
-    title: 'BulSU Offices',
-    description: 'University administrative and student service offices across Main and external campuses.',
+    slug: 'satellite-campus-offices',
+    title: 'Satellite Campus Offices',
+    description: 'Official offices and contact details for BulSU satellite campuses.',
     icon: 'campus',
   },
 ];
@@ -39,11 +39,17 @@ export const directorySourceSchema = z.object({
 
 export const directoryLinkSchema = z.object({
   label: z.string().trim().min(1),
-  url: z.string().trim().url(),
+  url: z.url({ protocol: /^(https?|mailto|tel)$/ }),
   kind: z.enum(['facebook', 'website', 'email', 'phone', 'other']).default('other'),
 });
 
 export const recordVerificationSchema = z.object({
+  subtitle: z.string().optional(),
+  values: z.record(z.string(), z.union([
+    z.string(), z.boolean(), z.array(directoryLinkSchema),
+    z.object({ kind: z.literal('category'), value: z.string() }),
+    z.object({ kind: z.literal('college'), name: z.string(), abbr: z.string() }),
+  ])).optional(),
   source: directorySourceSchema.optional(),
   verifiedDate: z.string().trim().optional(),
   verifiedBy: z.string().trim().min(1).optional(),
@@ -112,7 +118,7 @@ const studentOrganizationsDirectorySchema = z.object({
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).min(1),
-  records: z.array(studentOrgRecordSchema).min(1),
+  records: z.array(studentOrgRecordSchema),
 });
 
 const programsDirectorySchema = z.object({
@@ -124,11 +130,11 @@ const programsDirectorySchema = z.object({
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).min(1),
-  records: z.array(programRecordSchema).min(1),
+  records: z.array(programRecordSchema),
 });
 
 const officesDirectorySchema = z.object({
-  slug: z.literal('bulsu-offices'),
+  slug: z.literal('satellite-campus-offices'),
   title: z.string().trim().min(1),
   description: z.string().trim().min(1),
   icon: z.string().trim().min(1),
@@ -136,7 +142,7 @@ const officesDirectorySchema = z.object({
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).min(1),
-  records: z.array(officeRecordSchema).min(1),
+  records: z.array(officeRecordSchema),
 });
 
 const customDirectorySchema = z.object({

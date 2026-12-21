@@ -1,12 +1,13 @@
 <script lang="ts">
+  import DirectoryRelatedRecords from '../DirectoryRelatedRecords.svelte';
+  import type { ResourceAction } from '#lib/resource-links';
   import { tick } from 'svelte';
   import { CALENDAR_CATEGORY_MAP, type CalendarEvent } from '#lib/calendar-types';
   import { formatCalendarDay, parseEventDateSpans } from '#lib/calendar';
-  import type { ResourceAction } from '#lib/resource-links';
-  import ResourceActionLink from '#lib/components/ResourceActionLink.svelte';
   import CalendarOverlay from './CalendarOverlay.svelte';
 
-  let { open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), actions, presidentialNote }: {
+  let { relationships = {}, open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), presidentialNote }: {
+    relationships?: Record<string, ResourceAction[]>;
     open?: boolean;
     mobile: boolean;
     anchor?: HTMLElement;
@@ -14,7 +15,6 @@
     date: string;
     events: CalendarEvent[];
     event?: CalendarEvent | null;
-    actions: readonly ResourceAction[];
     presidentialNote: string;
   } = $props();
 
@@ -48,11 +48,8 @@
       {/each}
     </ul>
     {#if event.subjectToPresidentialChange}<p class="mt-3 text-sm text-ink-secondary">{presidentialNote}</p>{/if}
-    {#if actions.length}
-      <ul aria-label="Related resources" class="mt-4 border-t border-border-subtle pt-3">
-        {#each actions as action (action.href)}<li><ResourceActionLink {action} origin="calendar" /></li>{/each}
-      </ul>
-    {/if}
+
+    <DirectoryRelatedRecords actions={relationships['event:' + event.id]} />
     {#if showBack}
       <button type="button" onclick={() => showDetails(null)} class="mt-3 min-h-10 cursor-pointer rounded-lg border border-border-strong px-3 text-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">Back to events</button>
     {/if}

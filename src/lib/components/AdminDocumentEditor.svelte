@@ -1,19 +1,23 @@
 <script lang="ts">
-  import AdminRelationshipLink from '#lib/components/AdminRelationshipLink.svelte';
+  import DirectoryRelationships from './DirectoryRelationships.svelte';
   import { untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import { DOCUMENT_CATEGORIES, type DocumentFrontmatter } from '#lib/document-schema';
+  import type { DocumentOfficeOption } from '#lib/document-map-links';
   import { getArticleFreshness } from '#lib/freshness';
 
   interface Props {
     mode: 'create' | 'edit';
     document: DocumentFrontmatter;
     verifierName: string | null;
+    offices: DocumentOfficeOption[];
+    saveAction?: string;
+    verifyAction?: string;
     errorMessage?: string | null;
     savedMessage?: string | null;
   }
 
-  const { mode, document: initialDoc, verifierName, errorMessage = null, savedMessage = null }: Props = $props();
+  const { mode, document: initialDoc, offices, verifierName, errorMessage = null, savedMessage = null, saveAction = '?/save', verifyAction = '?/verifyToday' }: Props = $props();
 
   const init = untrack(() => initialDoc);
   let slug = $state(init.slug);
@@ -25,19 +29,19 @@
 
   let fee = $state(init.summary?.fee ?? '');
   let processingTime = $state(init.summary?.processingTime ?? '');
+  let summaryOfficeId = $state(init.summary?.issuingOfficeDirectoryRecordId);
+  let issuingOfficeId = $state(init.issuingOffice?.directoryRecordId);
+  let issuingOfficeChanged = $state(false);
   let summaryOffice = $state(init.summary?.issuingOffice ?? '');
 
-  const officeDirectoryRecordId = init.issuingOffice?.directoryRecordId ?? '';
   let officeName = $state(init.issuingOffice?.name ?? '');
   let officeCampus = $state(init.issuingOffice?.campus ?? '');
   let officeLocation = $state(init.issuingOffice?.location ?? '');
   let officeHours = $state(init.issuingOffice?.hours ?? '');
   let officeContact = $state(init.issuingOffice?.contact ?? '');
-  let officeMapHref = $state(init.issuingOffice?.mapHref ?? '');
 
   let requirements = $state(structuredClone(init.requirements ?? []));
   let steps = $state(structuredClone(init.steps ?? []));
-  let resources = $state(structuredClone(init.resources ?? []));
   let faqs = $state(structuredClone(init.faqs ?? []));
   const notices = $state(structuredClone(init.notices ?? []));
   const initSources = init.sources ?? [];
@@ -72,21 +76,21 @@
             summary: {
               ...(fee.trim() ? { fee: fee.trim() } : {}),
               ...(processingTime.trim() ? { processingTime: processingTime.trim() } : {}),
-              ...(summaryOffice.trim() ? { issuingOffice: summaryOffice.trim() } : {}),
+              ...(summaryOffice.trim() ? { issuingOffice: summaryOffice.trim(), issuingOfficeDirectoryRecordId: summaryOfficeId } : {}),
             },
           }
         : {}),
       ...(officeName.trim()
         ? {
             issuingOffice: {
+              ...(!issuingOfficeChanged && init.issuingOffice?.id ? { id: init.issuingOffice.id } : {}),
+              directoryRecordId: issuingOfficeId,
+              ...(!issuingOfficeChanged && init.issuingOffice?.mapHref ? { mapHref: init.issuingOffice.mapHref } : {}),
               name: officeName.trim(),
-              ...(init.issuingOffice?.id ? { id: init.issuingOffice.id } : {}),
-              ...(officeDirectoryRecordId.trim() ? { directoryRecordId: officeDirectoryRecordId.trim() } : {}),
               ...(officeCampus.trim() ? { campus: officeCampus.trim() } : {}),
               ...(officeLocation.trim() ? { location: officeLocation.trim() } : {}),
               ...(officeHours.trim() ? { hours: officeHours.trim() } : {}),
               ...(officeContact.trim() ? { contact: officeContact.trim() } : {}),
-              ...(officeMapHref.trim() ? { mapHref: officeMapHref.trim() } : {}),
             },
           }
         : {}),
@@ -106,14 +110,13 @@
       steps: steps
         .filter((s) => s.title.trim() && s.instructions.trim())
         .map((s) => ({
+          ...s,
           title: s.title.trim(),
           instructions: s.instructions.trim(),
           ...(s.office?.trim() ? { office: s.office.trim() } : {}),
           ...(s.officeMapHref?.trim() ? { officeMapHref: s.officeMapHref.trim() } : {}),
-          ...(s.notice ? { notice: s.notice } : {}),
-          ...(s.links ? { links: s.links.filter((item) => item.label.trim() && item.href.trim()) } : {}),
         })),
-      resources: resources.filter((item) => item.label.trim() && item.href.trim()),
+      resources: initialDoc.resources ?? [],
       notices: notices.filter((n) => n.text.trim()),
       faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
       ...(additionalNotesMarkdown.trim()
@@ -136,9 +139,32 @@
     if (!verifiedToggle && hadVerification) return 'clear';
     return 'unchanged';
   });
+  function changeIssuingOffice(office: DocumentOfficeOption | undefined) {
+    issuingOfficeChanged = true;
+    issuingOfficeId = office?.id;
+    officeName = office?.name ?? '';
+    officeCampus = office?.campus ?? '';
+    officeLocation = '';
+    officeHours = '';
+    officeContact = '';
+  }
 </script>
 
-<form method="POST" action="?/save" use:enhance class="flex min-h-0 flex-1 flex-col">
+{#snippet officeSelect(id: string, label: string, officeId: string | undefined, currentName: string | undefined, change: (office: DocumentOfficeOption | undefined) => void)}
+  {@const known = offices.some((office) => office.id === officeId)}
+  <select {id} aria-label={label} value={known ? officeId : currentName ? '__saved' : ''}
+    onchange={(event) => change(offices.find((office) => office.id === event.currentTarget.value))}
+    class="mt-1 h-10 w-full min-w-0 rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary">
+    <option value="">No office</option>
+    {#if !known && currentName}<option value="__saved" disabled>{currentName} (saved label)</option>{/if}
+    {#each offices as office (office.id)}
+      <option value={office.id}>{office.name}{office.campus ? ` · ${office.campus}` : ''}</option>
+    {/each}
+  </select>
+{/snippet}
+
+
+<form method="POST" action={saveAction} use:enhance={() => async ({ update }) => update({ reset: false })} class="flex min-h-0 flex-1 flex-col">
   <input type="hidden" name="payloadJson" value={payloadJson} />
   <input type="hidden" name="verificationAction" value={verificationAction} />
 
@@ -152,8 +178,7 @@
       </h1>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-      {#if mode === 'edit'}<AdminRelationshipLink domain="document" id={initialDoc.slug} />{/if}
+    <div class="flex items-center gap-2.5">
       {#if mode === 'edit'}
         <a
           href={`/documents/${slug}`}
@@ -226,7 +251,10 @@
             </div>
             <div>
               <label for="doc-sum-office" class="block text-xs font-medium text-ink-secondary">Summary Issuing Office</label>
-              <input id="doc-sum-office" type="text" bind:value={summaryOffice} class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
+              {@render officeSelect('doc-sum-office', 'Summary office', summaryOfficeId, summaryOffice, (office) => {
+                summaryOfficeId = office?.id;
+                summaryOffice = office?.name ?? '';
+              })}
             </div>
           </div>
         </section>
@@ -236,7 +264,7 @@
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label for="off-name" class="block text-xs font-medium text-ink-secondary">Office Name</label>
-              <input id="off-name" type="text" bind:value={officeName} class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
+              {@render officeSelect('off-name', 'Issuing office', issuingOfficeId, officeName, changeIssuingOffice)}
             </div>
             <div>
               <label for="off-campus" class="block text-xs font-medium text-ink-secondary">Campus</label>
@@ -253,10 +281,6 @@
             <div>
               <label for="off-contact" class="block text-xs font-medium text-ink-secondary">Contact</label>
               <input id="off-contact" type="text" bind:value={officeContact} class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
-            </div>
-            <div>
-              <label for="off-map" class="block text-xs font-medium text-ink-secondary">Campus Map Link</label>
-              <input id="off-map" type="text" bind:value={officeMapHref} placeholder="/map?q=..." class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
             </div>
           </div>
         </section>
@@ -319,31 +343,12 @@
               </div>
               <textarea rows="2" bind:value={step.instructions} placeholder="Instructions" class="w-full rounded border border-border-strong bg-surface-card p-2.5 text-xs text-ink-primary"></textarea>
               <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input type="text" bind:value={step.office} placeholder="Office / location (optional)" class="h-8 rounded border border-border-strong bg-surface-card px-2.5 text-xs text-ink-primary" />
-                <input type="text" bind:value={step.officeMapHref} placeholder="Map link e.g. /map?q=... (optional)" class="h-8 rounded border border-border-strong bg-surface-card px-2.5 text-xs text-ink-primary" />
+                {@render officeSelect(`step-office-${sIdx}`, `Step ${sIdx + 1} office`, step.officeDirectoryRecordId, step.office, (office) => {
+                  step.officeDirectoryRecordId = office?.id;
+                  step.office = office?.name;
+                  step.officeMapHref = undefined;
+                })}
               </div>
-              {#each step.links ?? [] as item, lIdx (lIdx)}
-                <div class="flex flex-wrap gap-2">
-                  <input aria-label="Step link label" bind:value={item.label} class="min-w-0 flex-1 rounded border border-border-strong bg-surface-card px-2 py-1 text-xs" />
-                  <input aria-label="Step link destination" bind:value={item.href} class="min-w-0 flex-1 rounded border border-border-strong bg-surface-card px-2 py-1 text-xs" />
-                  <button type="button" class="text-xs text-brand-crimson" onclick={() => { step.links = step.links?.filter((_, index) => index !== lIdx); }}>Remove link</button>
-                </div>
-              {/each}
-              <button type="button" class="text-xs font-medium text-brand-crimson" onclick={() => { step.links = [...(step.links ?? []), { label: '', href: '' }]; }}>Add step link</button>
-            </div>
-          {/each}
-        </section>
-
-        <section class="space-y-3 rounded-xl border border-border-subtle bg-surface-card p-5">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="font-heading text-base font-bold text-ink-primary">Resource Links</h2>
-            <button type="button" class="text-xs font-medium text-brand-crimson" onclick={() => { resources = [...resources, { label: '', href: '' }]; }}>Add resource link</button>
-          </div>
-          {#each resources as item, index (index)}
-            <div class="flex flex-wrap gap-2">
-              <input aria-label="Resource link label" placeholder="Label" bind:value={item.label} class="min-w-0 flex-1 rounded border border-border-strong bg-canvas-paper px-2 py-1 text-sm" />
-              <input aria-label="Resource link destination" placeholder="Link" bind:value={item.href} class="min-w-0 flex-1 rounded border border-border-strong bg-canvas-paper px-2 py-1 text-sm" />
-              <button type="button" class="text-xs text-brand-crimson" onclick={() => { resources = resources.filter((_, itemIndex) => itemIndex !== index); }}>Remove link</button>
             </div>
           {/each}
         </section>
@@ -387,7 +392,7 @@
           {#if mode === 'edit'}
             <button
               type="submit"
-              formaction="?/verifyToday"
+              formaction={verifyAction}
               class="w-full cursor-pointer rounded-lg border border-brand-crimson bg-brand-crimson-wash px-3 py-2 text-xs font-semibold text-brand-crimson hover:bg-brand-crimson-solid hover:text-white transition-colors"
             >
               Confirm updated today
@@ -437,3 +442,7 @@
     </div>
   </div>
 </form>
+
+{#if mode === 'edit'}
+  <DirectoryRelationships entityId={'document:' + init.slug} />
+{/if}

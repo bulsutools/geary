@@ -8,6 +8,7 @@
 <AdminDocumentEditor
   mode="edit"
   document={data.document}
+  offices={data.offices}
   verifierName={data.verifierName}
   errorMessage={form?.error ?? null}
   savedMessage={form?.saved || data.saved ? 'Document saved.' : null}

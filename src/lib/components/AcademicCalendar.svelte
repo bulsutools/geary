@@ -4,7 +4,6 @@
   import { Select } from 'bits-ui';
   import { onMount, tick, untrack } from 'svelte';
   import { fade, slide } from 'svelte/transition';
-  import type { ResourceAction } from '#lib/resource-links';
   import { ACADEMIC_CALENDAR_META, type CalendarCategory, type CalendarEvent } from '#lib/calendar-types';
   import { CALENDAR_WORKSPACE_WEEKS, buildMonthGrid, buildMonthSchedule, calendarMonths, filterCalendarEvents, getDefaultCalendarMonth, getTodayIso, parseEventDateSpans } from '#lib/calendar';
   import { bindSearchShortcut } from '#lib/search-shortcut';
@@ -17,9 +16,11 @@
   import CalendarSchedule from './calendar/CalendarSchedule.svelte';
   import CalendarSearch from './calendar/CalendarSearch.svelte';
 
-  const { events, guideActions = {}, meta }: {
+  import type { ResourceAction } from '#lib/resource-links';
+
+  const { events, meta, relationships = {} }: {
     events: readonly CalendarEvent[];
-    guideActions?: Record<string, ResourceAction[]>;
+    relationships?: Record<string, ResourceAction[]>;
     meta: typeof ACADEMIC_CALENDAR_META;
   } = $props();
 
@@ -355,9 +356,9 @@
   </div>
 </section>
 
-<CalendarContext {mobile} bind:open={contextOpen} bind:event={eventDetails} {anchor}
+<CalendarContext {relationships} {mobile} bind:open={contextOpen} bind:event={eventDetails} {anchor}
   returnFocus={() => anchor?.isConnected ? anchor : todayButton}
-  date={selectedDate} events={dayEvents} actions={eventDetails ? guideActions[eventDetails.id] ?? [] : []}
+  date={selectedDate} events={dayEvents}
   presidentialNote={meta.presidentialNote} />
 
 <CalendarOverlay bind:open={filtersOpen} {mobile} anchor={filterButton} title="Calendar filters"

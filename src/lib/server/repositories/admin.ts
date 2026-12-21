@@ -1,7 +1,9 @@
-import { assertGuideSectionsSafe, documentContextLinks, guardedRemoval, htmlLinks, jsonLinks, validateNewContextualLinks } from '#lib/server/relationship-impact';
-import { initializeRelationships, relationshipsInitialized } from '#lib/server/managed-relationships';
-import { issuingOfficeAction } from '#lib/server/resource-integrations';
-import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { syncDocumentIssuer, syncGuideReferences } from '#lib/server/directories/sync-references';
+import { mapPaths } from '#lib/server/db/schema';
+import { structuredCollection } from '#lib/directory-collections';
+import { directoryColumnsSchema, defaultColumns, groupCellSchema, type DirectoryCells, type DirectoryColumn } from '#lib/directory-columns';
+import { validateGuideCardResources } from '#lib/server/guide-card-resolution';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { CALENDAR_CATEGORY_MAP, type CalendarCategory } from '#lib/calendar-types';
 import { LOCATION_CATEGORY_LABELS, type LocationCategory } from '#lib/map-types';
@@ -39,6 +41,7 @@ import {
 } from '#lib/document-schema';
 import {
   customRecordSchema,
+  directoryLinkSchema,
   directorySourceSchema,
   officeRecordSchema,
   programRecordSchema,
@@ -54,7 +57,7 @@ export type AdminRuntimeEnv = DbEnv & CachePurgeEnv;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 async function recordAudit(
-  db: GearyDb,
+  db: Pick<GearyDb, 'insert'>,
   entry: {
     actorLogin: string;
     action: 'create' | 'update' | 'delete';
@@ -114,38 +117,21 @@ export async function getAdminOverview(
         .limit(25)
     : db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.id)).limit(25);
 
-  const [
-    [articleCount],
-    [documentCount],
-    [directoryCount],
-    [eventCount],
-    [buildingCount],
-    [locationCount],
-    [userCount],
-    logs,
-  ] = await Promise.all([
-    db.select({ value: count() }).from(articles),
-    db.select({ value: count() }).from(documents).catch(() => [{ value: 0 }]),
-    db.select({ value: count() }).from(directoryCollections).catch(() => [{ value: 0 }]),
-    db.select({ value: count() }).from(calendarEvents),
-    db.select({ value: count() }).from(mapBuildings),
-    db.select({ value: count() }).from(mapLocations),
-    contentOnly ? Promise.resolve([{ value: 0 }]) : db.select({ value: count() }).from(adminUsers),
+  type OverviewCounts = Record<'articles' | 'documents' | 'directories' | 'events' | 'buildings' | 'locations' | 'users', number>;
+  const users = contentOnly ? sql`0` : sql`(select count(*) from ${adminUsers})`;
+  const [counts, logs] = await Promise.all([
+    db.get<OverviewCounts>(sql`select
+      (select count(*) from ${articles}) as articles,
+      (select count(*) from ${documents}) as documents,
+      (select count(*) from ${directoryCollections}) as directories,
+      (select count(*) from ${calendarEvents}) as events,
+      (select count(*) from ${mapBuildings}) as buildings,
+      (select count(*) from ${mapLocations}) as locations,
+      ${users} as users`),
     logsQuery,
   ]);
 
-  return {
-    counts: {
-      articles: articleCount?.value ?? 0,
-      documents: documentCount?.value ?? 0,
-      directories: directoryCount?.value ?? 0,
-      events: eventCount?.value ?? 0,
-      buildings: buildingCount?.value ?? 0,
-      locations: locationCount?.value ?? 0,
-      users: userCount?.value ?? 0,
-    },
-    logs,
-  };
+  return { counts: counts ?? { articles: 0, documents: 0, directories: 0, events: 0, buildings: 0, locations: 0, users: 0 }, logs };
 }
 
 export async function upsertArticle(
@@ -211,14 +197,9 @@ export async function upsertArticle(
   await db.transaction(async (tx) => {
     const [previous] = await tx.select().from(articles).where(eq(articles.slug, slug)).limit(1);
     if (input.isNew && previous) throw new Error(`An article with slug "${slug}" already exists.`);
-    if (previous) {
-      await assertGuideSectionsSafe(tx, slug, (JSON.parse(previous.headingsJson) as { slug: string }[]).map(({ slug }) => slug),
-        parsed.headings.map(({ slug }) => slug));
-    }
-    await validateNewContextualLinks(tx, 'guide',
-      [...htmlLinks(previous?.html ?? ''), ...(previous?.sourceUrl ? [previous.sourceUrl] : []), ...jsonLinks(JSON.parse(previous?.sourcesJson ?? '[]'))],
-      [...htmlLinks(row.html), ...(row.sourceUrl ? [row.sourceUrl] : []), ...jsonLinks(parsed.data.sources)]);
     await tx.insert(articles).values(row).onConflictDoUpdate({ target: articles.slug, set: row });
+    await validateGuideCardResources(tx, row.html, previous?.html);
+    await syncGuideReferences(tx, slug, row.html);
   });
 
   await recordAudit(db, {
@@ -260,8 +241,7 @@ export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv
   const [existing] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
   if (!existing) throw new Error('Article not found.');
 
-  await guardedRemoval(db, () => [{ domain: 'guide', id: slug }],
-    async (tx) => tx.delete(articles).where(eq(articles.slug, slug)));
+  await db.delete(articles).where(eq(articles.slug, slug));
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -350,7 +330,6 @@ export async function updateCalendarMeta(
 ) {
   const data = calendarMetaSchema.parse(input);
   const db = await getDb(runtimeEnv);
-  await initializeRelationships(db);
 
   await db.transaction(async (tx) => {
     const [previous] = await tx.select().from(calendarMeta).limit(1);
@@ -390,7 +369,6 @@ export async function upsertCalendarEvent(
 ) {
   const data = calendarEventSchema.parse(input);
   const db = await getDb(runtimeEnv);
-  await initializeRelationships(db);
   const existing = await db.transaction(async (tx) => {
     const [previous] = await tx.select().from(calendarEvents).where(eq(calendarEvents.id, data.id)).limit(1);
     const [meta] = await tx.select().from(calendarMeta).limit(1);
@@ -420,8 +398,7 @@ export async function deleteCalendarEvent(id: string, actorLogin: string, runtim
   const [existing] = await db.select().from(calendarEvents).where(eq(calendarEvents.id, id)).limit(1);
   if (!existing) throw new Error('Calendar event not found.');
 
-  await guardedRemoval(db, () => [{ domain: 'calendar', id }],
-    async (tx) => tx.delete(calendarEvents).where(eq(calendarEvents.id, id)));
+  await db.delete(calendarEvents).where(eq(calendarEvents.id, id));
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -505,31 +482,27 @@ export async function updateMapBuilding(
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
 ) {
-  const data = buildingUpdateSchema.parse(input);
+  await updateMapBuildings([input], actorLogin, runtimeEnv);
+}
+
+export async function updateMapBuildings(
+  inputs: z.input<typeof buildingUpdateSchema>[],
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  if (!inputs.length) return;
+  const buildings = z.array(buildingUpdateSchema).parse(inputs);
   const db = await getDb(runtimeEnv);
-  const [existing] = await db.select().from(mapBuildings).where(eq(mapBuildings.id, data.id)).limit(1);
-  if (!existing) throw new Error('Building not found.');
-
-  await db
-    .update(mapBuildings)
-    .set({
-      name: data.name,
-      shortLabel: data.shortLabel,
-      interactive: data.interactive,
-      floors: data.floors,
-      summary: data.summary,
-      ...(data.svgPath !== undefined ? { svgPath: data.svgPath } : {}),
-      ...(data.centerX !== undefined ? { centerX: data.centerX } : {}),
-      ...(data.centerY !== undefined ? { centerY: data.centerY } : {}),
-    })
-    .where(eq(mapBuildings.id, data.id));
-
-  await recordAudit(db, {
-    actorLogin,
-    action: 'update',
-    entityType: 'map_building',
-    entityId: data.id,
-    summary: `Updated building "${data.name}"`,
+  await db.transaction(async (tx) => {
+    for (const { id, ...data } of buildings) {
+      const updated = await tx.update(mapBuildings).set(data)
+        .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
+      if (!updated.length) throw new Error('Building not found.');
+      await recordAudit(tx, {
+        actorLogin, action: 'update', entityType: 'map_building', entityId: id,
+        summary: `Updated building "${data.name}"`,
+      });
+    }
   });
   await invalidatePublicCaches(runtimeEnv);
 }
@@ -543,10 +516,7 @@ export async function deleteMapBuilding(
   const [existing] = await db.select().from(mapBuildings).where(eq(mapBuildings.id, id)).limit(1);
   if (!existing) throw new Error('Building not found.');
 
-  await guardedRemoval(db, async (tx) => {
-    const children = await tx.select({ id: mapLocations.id }).from(mapLocations).where(eq(mapLocations.buildingId, id));
-    return [{ domain: 'map', id }, ...children.map((child) => ({ domain: 'map' as const, id: child.id }))];
-  }, async (tx) => tx.delete(mapBuildings).where(eq(mapBuildings.id, id)));
+  await db.delete(mapBuildings).where(eq(mapBuildings.id, id));
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -790,13 +760,29 @@ export async function updateMapConfigPaths(
   const [existing] = await db.select().from(mapConfig).where(eq(mapConfig.id, 'default')).limit(1);
   if (!existing) throw new Error('Map configuration not found.');
 
-  await db
-    .update(mapConfig)
-    .set({
-      pathsJson: JSON.stringify(data.paths),
-      ...(data.campus2Paths !== undefined ? { campus2PathsJson: JSON.stringify(data.campus2Paths) } : {}),
-    })
-    .where(eq(mapConfig.id, 'default'));
+  await db.transaction(async (tx) => {
+    for (const [campus, paths] of [['main', data.paths], ['campus2', data.campus2Paths]] as const) {
+      if (!paths) continue;
+      const previous = await tx.select().from(mapPaths).where(eq(mapPaths.campus, campus)).orderBy(asc(mapPaths.sortOrder));
+      const remaining = new Map(previous.map((path) => [path.id, path]));
+      // Reserve unchanged paths before assigning IDs to edited paths.
+      const ids = paths.map((path) => {
+        const match = [...remaining.values()].find((item) => item.svgPath === path);
+        if (match) remaining.delete(match.id);
+        return match?.id;
+      });
+      for (let index = 0; index < paths.length; index++) {
+        const unchangedId = ids[index];
+        const previousAtIndex = previous[index];
+        const reused = previousAtIndex && remaining.has(previousAtIndex.id) ? previousAtIndex : [...remaining.values()][0];
+        const id = unchangedId ?? reused?.id ?? crypto.randomUUID();
+        if (!unchangedId) remaining.delete(id);
+        await tx.insert(mapPaths).values({ id, campus, svgPath: paths[index]!, sortOrder: index })
+          .onConflictDoUpdate({ target: mapPaths.id, set: { svgPath: paths[index]!, sortOrder: index } });
+      }
+      for (const id of remaining.keys()) await tx.delete(mapPaths).where(eq(mapPaths.id, id));
+    }
+  });
 
   await recordAudit(db, {
     actorLogin,
@@ -851,16 +837,11 @@ export async function upsertMapLocation(
     category: data.category,
     keywordsJson: JSON.stringify(data.keywords),
     notes: data.notes || null,
-    articleSlug: data.articleSlug || null,
+    articleSlug: data.articleSlug ?? existing?.articleSlug ?? null,
     sortOrder,
   };
 
-  await db.transaction(async (tx) => {
-    const [previous] = await tx.select().from(mapLocations).where(eq(mapLocations.id, compositeId)).limit(1);
-    await validateNewContextualLinks(tx, 'map', previous?.articleSlug ? ['/articles/' + previous.articleSlug] : [],
-      row.articleSlug ? ['/articles/' + row.articleSlug] : []);
-    await tx.insert(mapLocations).values(row).onConflictDoUpdate({ target: mapLocations.id, set: row });
-  });
+  await db.insert(mapLocations).values(row).onConflictDoUpdate({ target: mapLocations.id, set: row });
 
   await recordAudit(db, {
     actorLogin,
@@ -883,8 +864,7 @@ export async function deleteMapLocation(
   const [existing] = await db.select().from(mapLocations).where(eq(mapLocations.id, compositeId)).limit(1);
   if (!existing) throw new Error('Location not found.');
 
-  await guardedRemoval(db, () => [{ domain: 'map', id: compositeId }],
-    async (tx) => tx.delete(mapLocations).where(eq(mapLocations.id, compositeId)));
+  await db.delete(mapLocations).where(eq(mapLocations.id, compositeId));
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -1330,9 +1310,6 @@ export async function upsertDocument(
 
   const db = await getDb(runtimeEnv);
   await ensureDocumentsSeeded(db);
-  if (!await relationshipsInitialized(db) && parsed.issuingOffice?.directoryRecordId && !(await issuingOfficeAction(parsed.issuingOffice, runtimeEnv))) {
-    throw new Error('The issuing office record was not found for that campus. Check the directory record ID and campus.');
-  }
 
   const existing = await db
     .select({ slug: documents.slug })
@@ -1354,16 +1331,15 @@ export async function upsertDocument(
     noticesJson: JSON.stringify(parsed.notices ?? []),
     faqsJson: JSON.stringify(parsed.faqs ?? []),
     additionalNotesMarkdown: parsed.additionalNotesMarkdown ?? null,
-    sourcesJson: JSON.stringify(parsed.sources),
+    sourcesJson: JSON.stringify(parsed.sources ?? []),
     updatedDate: parsed.updatedDate,
     verifiedBy: parsed.verifiedBy ?? null,
     legacyArticleSlug: parsed.legacyArticleSlug ?? null,
   };
 
   await db.transaction(async (tx) => {
-    const [previous] = await tx.select().from(documents).where(eq(documents.slug, parsed.slug)).limit(1);
-    await validateNewContextualLinks(tx, 'document', previous ? documentContextLinks(previous) : [], documentContextLinks(values));
     await tx.insert(documents).values(values).onConflictDoUpdate({ target: documents.slug, set: values });
+    await syncDocumentIssuer(tx, parsed);
   });
 
   await recordAudit(db, {
@@ -1412,10 +1388,10 @@ export async function deleteDocument(
 ) {
   const db = await getDb(runtimeEnv);
   await ensureDocumentsSeeded(db);
-  const deleted = await guardedRemoval(db, () => [{ domain: 'document', id: slug }], async (tx) => tx
+  const deleted = await db
     .delete(documents)
     .where(eq(documents.slug, slug))
-    .returning({ slug: documents.slug, name: documents.name }));
+    .returning({ slug: documents.slug, name: documents.name });
 
   if (deleted.length === 0) {
     throw new Error(`Document "${slug}" not found`);
@@ -1444,6 +1420,7 @@ export async function createDirectoryCollection(
   runtimeEnv?: AdminRuntimeEnv,
 ) {
   const slug = input.slug.trim();
+  if (structuredCollection(slug)) throw new Error('This directory uses its specialized editor.');
   const title = input.title.trim();
   const description = input.description.trim();
   if (!slugPattern.test(slug)) {
@@ -1469,12 +1446,12 @@ export async function createDirectoryCollection(
 
   const today = new Date().toISOString().slice(0, 10);
   await db.transaction(async (tx) => {
-    await validateNewContextualLinks(tx, 'directory', [], jsonLinks(sources));
     await tx.insert(directoryCollections).values({
       slug,
       title,
       description,
       icon,
+      columnsJson: JSON.stringify(defaultColumns),
       updatedDate: today,
       sourcesJson: JSON.stringify(sources),
     });
@@ -1493,44 +1470,47 @@ export async function createDirectoryCollection(
 }
 
 export async function updateDirectoryCollection(
-  input: {
-    slug: string;
+  input: { slug: string; columns?: DirectoryColumn[] } & ({
     title: string;
     description: string;
     updatedDate: string;
     verifiedBy?: string | null;
     sources: DirectorySource[];
-  },
+    icon?: string;
+    notes?: string;
+    showEntryDetails?: boolean;
+  } | { columns: DirectoryColumn[] }),
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
 ) {
-  const title = input.title.trim();
-  const description = input.description.trim();
-  if (!title || !description) {
-    throw new Error('Title and description are required.');
+  const changes: Partial<typeof directoryCollections.$inferInsert> = {};
+  if ('title' in input) {
+    const title = input.title.trim();
+    const description = input.description.trim();
+    if (!title || !description) throw new Error('Title and description are required.');
+    const sources = z.array(directorySourceSchema).min(1).parse(input.sources);
+    Object.assign(changes, {
+      title,
+      description,
+      updatedDate: /^\d{4}-\d{2}-\d{2}$/.test(input.updatedDate.trim()) ? input.updatedDate.trim() : new Date().toISOString().slice(0, 10),
+      verifiedBy: input.verifiedBy?.trim() || null,
+      sourcesJson: JSON.stringify(sources),
+      ...(input.icon !== undefined ? { icon: input.icon.trim() || 'organizations' } : {}),
+      ...(input.notes !== undefined ? { notes: z.string().trim().max(6000).parse(input.notes) || null } : {}),
+      ...(input.showEntryDetails !== undefined ? { showEntryDetails: input.showEntryDetails } : {}),
+    });
   }
-  const sources = z.array(directorySourceSchema).min(1).parse(input.sources);
-  const updatedDate = /^\d{4}-\d{2}-\d{2}$/.test(input.updatedDate.trim())
-    ? input.updatedDate.trim()
-    : new Date().toISOString().slice(0, 10);
+  if (input.columns !== undefined) changes.columnsJson = JSON.stringify(directoryColumnsSchema.parse(input.columns));
 
   const db = await getDb(runtimeEnv);
   await ensureDirectoriesSeeded(db);
-
   const updated = await db.transaction(async (tx) => {
-    const [previous] = await tx.select().from(directoryCollections).where(eq(directoryCollections.slug, input.slug)).limit(1);
-    await validateNewContextualLinks(tx, 'directory', jsonLinks(JSON.parse(previous?.sourcesJson ?? '[]')), jsonLinks(sources));
-    return tx
-    .update(directoryCollections)
-    .set({
-      title,
-      description,
-      updatedDate,
-      verifiedBy: input.verifiedBy?.trim() || null,
-      sourcesJson: JSON.stringify(sources),
-    })
-    .where(eq(directoryCollections.slug, input.slug))
-    .returning({ slug: directoryCollections.slug });
+    const rows = await tx
+      .update(directoryCollections)
+      .set(changes)
+      .where(eq(directoryCollections.slug, input.slug))
+      .returning({ title: directoryCollections.title });
+    return rows;
   });
 
   if (updated.length === 0) {
@@ -1542,7 +1522,7 @@ export async function updateDirectoryCollection(
     action: 'update',
     entityType: 'directory_collection',
     entityId: input.slug,
-    summary: `Updated directory "${title}" (${input.slug})`,
+    summary: `Updated directory "${updated[0]!.title}" (${input.slug})`,
   });
 
   await invalidatePublicCaches(runtimeEnv);
@@ -1582,18 +1562,67 @@ export async function verifyDirectoryToday(
   return today;
 }
 
+/** Translate the editable table into the existing record envelope used by other consumers. */
+export async function saveDirectoryTableRecord(
+  slug: string, raw: unknown, actor: string, env?: AdminRuntimeEnv,
+) {
+  const input = z.object({
+    id: z.string().min(1).max(150), name: z.string().trim().min(1).max(250),
+    subtitle: z.string().trim().max(250).default(''), aliases: z.array(z.string().trim().min(1)).max(50),
+    values: z.record(z.string(), z.unknown()),
+  }).parse(raw);
+  const { loadDirectoryBySlugFromDb } = await import('#lib/server/repositories/directories');
+  const directory = await loadDirectoryBySlugFromDb(slug, env);
+  if (!directory) throw new Error('Directory not found.');
+  const values: DirectoryCells = {};
+  for (const column of directory.columns) {
+    if (column.type === 'name') continue;
+    const value = input.values[column.key];
+    switch (column.type) {
+      case 'text': values[column.key] = z.string().trim().max(2000).parse(value ?? ''); break;
+      case 'checkbox': values[column.key] = z.boolean().parse(value ?? false); break;
+      case 'links': values[column.key] = z.array(directoryLinkSchema).max(20).parse(value ?? []); break;
+      case 'category-college': values[column.key] = groupCellSchema.parse(value ?? { kind: 'category', value: '' }); break;
+    }
+  }
+
+  const existing = directory.records.find(({ id }) => id === input.id);
+  const text = (key: string) => typeof values[key] === 'string' ? values[key] : undefined;
+  const group = values.group;
+  const college = group && typeof group === 'object' && !Array.isArray(group) && group.kind === 'college'
+    ? { name: group.name, abbr: group.abbr || group.name } : undefined;
+  const category = group && typeof group === 'object' && !Array.isArray(group) && group.kind === 'category'
+    ? group.value : text('category');
+  const links = values.links;
+  const data = {
+    ...existing, ...input, values: { ...existing?.values, ...values },
+    acronym: input.subtitle || undefined,
+    ...(!existing || Object.hasOwn(values, 'group') ? { scope: college ? 'college-based' : 'university-wide', college } : {}),
+    ...(!existing || Object.hasOwn(values, 'group') || Object.hasOwn(values, 'category') ? { category: category || undefined } : {}),
+    ...(!existing || Object.hasOwn(values, 'details') ? { details: text('details') || undefined } : {}),
+    ...(!existing || Object.hasOwn(values, 'campus') ? { campus: text('campus') || 'Unspecified' } : {}),
+    ...(!existing || Object.hasOwn(values, 'location') ? { location: text('location') || 'Unspecified' } : {}),
+    ...(!existing || Object.hasOwn(values, 'exam') ? { examType: text('exam')?.toLowerCase() === 'board' ? 'board' : 'non-board' } : {}),
+    ...(!existing || Object.hasOwn(values, 'gwa') ? { minGwa: text('gwa') || 'Unspecified' } : {}),
+    ...(!existing || Object.hasOwn(values, 'new') ? { isNew: values.new === true } : {}),
+    ...(!existing || Object.hasOwn(values, 'links') ? { emails: [], phone: undefined, links: Array.isArray(links) ? links : [] } : {}),
+  };
+  return upsertDirectoryRecord(slug, data, actor, env);
+}
+
 export async function upsertDirectoryRecord(
   directorySlug: string,
   rawRecord: unknown,
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
 ) {
+  if (structuredCollection(directorySlug)) throw new Error('Use the typed record editor for this collection.');
   const parsed =
     directorySlug === 'student-organizations'
       ? studentOrgRecordSchema.parse(rawRecord)
       : directorySlug === 'bulsu-programs'
         ? programRecordSchema.parse(rawRecord)
-        : directorySlug === 'bulsu-offices'
+        : directorySlug === 'satellite-campus-offices'
           ? officeRecordSchema.parse(rawRecord)
           : customRecordSchema.parse(rawRecord);
 
@@ -1618,8 +1647,6 @@ export async function upsertDirectoryRecord(
 
   const now = new Date().toISOString();
   await db.transaction(async (tx) => {
-    const [previous] = await tx.select().from(directoryRecords).where(eq(directoryRecords.id, compositeId)).limit(1);
-    await validateNewContextualLinks(tx, 'directory', jsonLinks(JSON.parse(previous?.dataJson ?? 'null')), jsonLinks(parsed));
     await tx
       .insert(directoryRecords)
       .values({
@@ -1660,10 +1687,10 @@ export async function deleteDirectoryRecord(
   await ensureDirectoriesSeeded(db);
 
   const compositeId = `${directorySlug}:${recordId}`;
-  const deleted = await guardedRemoval(db, () => [{ domain: 'directory', id: compositeId }], async (tx) => tx
+  const deleted = await db
     .delete(directoryRecords)
     .where(and(eq(directoryRecords.id, compositeId), eq(directoryRecords.directorySlug, directorySlug)))
-    .returning({ id: directoryRecords.id, dataJson: directoryRecords.dataJson }));
+    .returning({ id: directoryRecords.id, dataJson: directoryRecords.dataJson });
 
   if (deleted.length === 0) {
     throw new Error(`Record "${recordId}" not found in ${directorySlug}`);

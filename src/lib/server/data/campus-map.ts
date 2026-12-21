@@ -214,7 +214,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "cafa-dean",
         "name": "CAFA Dean's Office",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "CAFA",
           "Dean",
@@ -226,7 +226,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-mt-lab-a",
         "name": "MT Lab A",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "MT Lab A",
           "Medical Technology",
@@ -238,7 +238,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-mt-lab-b",
         "name": "MT Lab B",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "MT Lab B",
           "Medical Technology",
@@ -250,7 +250,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-comp-lab",
         "name": "FH Comp Lab",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "FH Comp Lab",
           "Computer Lab",
@@ -260,7 +260,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-speech-lab",
         "name": "Speech Laboratory",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "Speech Lab",
           "Speech Library",
@@ -271,7 +271,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-avr-a",
         "name": "AVR A",
-        "category": "academic",
+        "category": "events",
         "keywords": [
           "AVR A",
           "Audio Visual Room",
@@ -281,7 +281,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-avr-b",
         "name": "AVR B",
-        "category": "academic",
+        "category": "events",
         "keywords": [
           "AVR B",
           "Audio Visual Room",
@@ -291,7 +291,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-avr",
         "name": "FH AVR",
-        "category": "academic",
+        "category": "events",
         "keywords": [
           "FH AVR",
           "Audio Visual Room",
@@ -301,7 +301,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-cal-library-a",
         "name": "CAL Library A",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "CAL Library A",
           "Library",
@@ -312,7 +312,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-cal-library-b",
         "name": "CAL Library B",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "CAL Library B",
           "Library",
@@ -323,7 +323,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-cal-theater-a",
         "name": "CAL Theater A",
-        "category": "sports-events",
+        "category": "events",
         "keywords": [
           "CAL Theater A",
           "Theater",
@@ -334,7 +334,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-theater-b",
         "name": "Theater B",
-        "category": "sports-events",
+        "category": "events",
         "keywords": [
           "Theater B",
           "Theater",
@@ -345,7 +345,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-cal-theater-c",
         "name": "CAL Theater C",
-        "category": "sports-events",
+        "category": "events",
         "keywords": [
           "CAL Theater C",
           "Theater",
@@ -356,7 +356,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-studio-room",
         "name": "Studio Room",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "Studio Room",
           "CAL",
@@ -367,7 +367,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-multimedia-room",
         "name": "Multimedia Room",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "Multimedia Room",
           "CAL",
@@ -378,7 +378,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-r-and-e",
         "name": "R & E",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "R & E",
           "Research and Extension",
@@ -388,7 +388,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-accre",
         "name": "FH ACCRE",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "FH ACCRE",
           "Accreditation",
@@ -398,7 +398,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-tl",
         "name": "FH TL",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH TL",
           "Federizo Hall"
@@ -408,7 +408,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-106",
         "name": "FH 106",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH106",
           "Classroom",
@@ -419,7 +419,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-107",
         "name": "FH 107",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH107",
           "Classroom",
@@ -430,7 +430,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-108",
         "name": "FH 108",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH108",
           "Classroom",
@@ -441,7 +441,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-110",
         "name": "FH 110",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH110",
           "Classroom",
@@ -451,7 +451,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-113",
         "name": "FH 113",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH113",
           "Classroom",
@@ -462,7 +462,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-201a",
         "name": "FH 201 A",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH201A",
           "FH 201A",
@@ -474,7 +474,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-201b",
         "name": "FH 201 B",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH201B",
           "FH 201B",
@@ -486,7 +486,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-205",
         "name": "FH 205",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH205",
           "Classroom",
@@ -497,7 +497,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-206",
         "name": "FH 206",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH206",
           "Classroom",
@@ -508,7 +508,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-207",
         "name": "FH 207",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH207",
           "Classroom",
@@ -519,7 +519,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-208",
         "name": "FH 208",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH208",
           "Classroom",
@@ -530,7 +530,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-209",
         "name": "FH 209",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH209",
           "Classroom",
@@ -541,7 +541,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-210",
         "name": "FH 210",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH210",
           "Classroom",
@@ -551,7 +551,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "fh-n202",
         "name": "N202",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "N202",
           "Classroom",
@@ -562,7 +562,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-301a",
         "name": "FH 301A",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH301A",
           "FH 301 A",
@@ -574,7 +574,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-302",
         "name": "FH 302",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH302",
           "Classroom",
@@ -585,7 +585,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-303",
         "name": "FH 303",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH303",
           "Classroom",
@@ -596,7 +596,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-304",
         "name": "FH 304",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH304",
           "Classroom",
@@ -607,7 +607,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-305",
         "name": "FH 305",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH305",
           "Classroom",
@@ -618,7 +618,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-306",
         "name": "FH 306",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH306",
           "Classroom",
@@ -629,7 +629,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-307",
         "name": "FH 307",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH307",
           "Classroom",
@@ -640,7 +640,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-308",
         "name": "FH 308",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH308",
           "Classroom",
@@ -651,7 +651,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-309",
         "name": "FH 309",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH309",
           "Classroom",
@@ -662,7 +662,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-311a",
         "name": "FH 311 A",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH311A",
           "FH 311A",
@@ -674,7 +674,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-311b",
         "name": "FH 311 B",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH311B",
           "FH 311B",
@@ -686,7 +686,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-314",
         "name": "FH 314",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH314",
           "Classroom",
@@ -697,7 +697,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-315",
         "name": "FH 315",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH315",
           "Classroom",
@@ -708,7 +708,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-316",
         "name": "FH 316",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH316",
           "Classroom",
@@ -719,7 +719,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "fh-317",
         "name": "FH 317",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "FH317",
           "Classroom",
@@ -798,7 +798,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "alvarado-cit-deans-office",
         "name": "CIT Dean's Office",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "CIT",
           "Dean",
@@ -810,7 +810,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "alvarado-e-learning-room",
         "name": "E-Learning Room",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "E-Learning",
           "CIT",
@@ -821,7 +821,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "alvarado-in-plat-training-office",
         "name": "In-Plat Training Office",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "In-Plat",
           "In-Plant",
@@ -835,126 +835,126 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "alvarado-ft-201",
         "name": "FT-201",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-201", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-202",
         "name": "FT-202",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-202", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-203",
         "name": "FT-203",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-203", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-204",
         "name": "FT-204",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-204", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-205",
         "name": "FT-205",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-205", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-206",
         "name": "FT-206",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-206", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-207",
         "name": "FT-207",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-207", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-208",
         "name": "FT-208",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-208", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-ft-209",
         "name": "FT-209",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["FT-209", "FT", "Food Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-201",
         "name": "DT-201",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-201", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-202",
         "name": "DT-202",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-202", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-203",
         "name": "DT-203",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-203", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-204",
         "name": "DT-204",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-204", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-205",
         "name": "DT-205",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-205", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-206",
         "name": "DT-206",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-206", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-207",
         "name": "DT-207",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-207", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-208",
         "name": "DT-208",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-208", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
         "id": "alvarado-dt-209",
         "name": "DT-209",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": ["DT-209", "DT", "Drafting Technology", "CIT", "Alvarado Hall"]
       },
       {
@@ -1013,7 +1013,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "law-202",
         "name": "LAW 202",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "LAW202",
           "Classroom",
@@ -1026,7 +1026,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "law-301",
         "name": "LAW 301",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "LAW301",
           "Classroom",
@@ -1078,7 +1078,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "ch-210",
         "name": "CH 210",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CH210",
           "Classroom",
@@ -1116,7 +1116,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "chtm-rgo",
         "name": "Resource Generation Office (RGO)",
         "floor": "1st Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "RGO",
           "Resource Generation Office",
@@ -1140,7 +1140,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "hostel-function-hall",
         "name": "Hostel Function Hall",
-        "category": "sports-events",
+        "category": "events",
         "keywords": [
           "Function Hall",
           "Hostel",
@@ -1166,7 +1166,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "admissions-office",
         "name": "University Admissions Office",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Admissions",
           "Freshmen",
@@ -1191,7 +1191,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "elib-learning-commons",
         "name": "Learning Commons",
         "floor": "1st Floor",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Learning Commons",
           "Study Area",
@@ -1204,7 +1204,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "elib-plagiarism-desk",
         "name": "Turnitin & Plagiarism Checking Desk",
         "floor": "4th Floor",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Turnitin",
           "Plagiarism",
@@ -1220,7 +1220,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "elib-teleconferencing-room",
         "name": "Teleconferencing Room",
         "floor": "5th Floor",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Teleconference Room",
           "E-Library"
@@ -1230,7 +1230,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "elib-smart-device-zone",
         "name": "Smart Device Zone",
         "floor": "6th Floor",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Smart Device Zone",
           "Desktop Computers",
@@ -1242,7 +1242,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-multipurpose-hall-1",
         "name": "Multipurpose Hall 1",
-        "category": "library",
+        "category": "events",
         "keywords": [
           "Multipurpose Hall",
           "E-Library"
@@ -1251,7 +1251,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-multipurpose-hall-2",
         "name": "Multipurpose Hall 2",
-        "category": "library",
+        "category": "events",
         "keywords": [
           "Multipurpose Hall",
           "E-Library"
@@ -1260,7 +1260,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-smart-learning-1",
         "name": "Smart Learning Room 1",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Smart Learning",
           "E-Library"
@@ -1269,7 +1269,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-smart-learning-2",
         "name": "Smart Learning Room 2",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Smart Learning",
           "E-Library"
@@ -1278,7 +1278,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-amphitheater",
         "name": "Amphitheater",
-        "category": "library",
+        "category": "events",
         "keywords": [
           "Amphitheater",
           "E-Library"
@@ -1287,7 +1287,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-book-gallery",
         "name": "Book Gallery & Exhibit",
-        "category": "library",
+        "category": "libraries",
         "keywords": [
           "Book Gallery",
           "Exhibit",
@@ -1297,7 +1297,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "elib-cafeteria",
         "name": "Library Cafeteria",
-        "category": "food-housing",
+        "category": "food",
         "keywords": [
           "Cafeteria",
           "Food",
@@ -1322,7 +1322,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "registrar",
         "name": "Office of the University Registrar",
         "floor": "1st Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Registrar",
           "TOR",
@@ -1369,7 +1369,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "flores-cashier",
         "name": "Cashier's Office",
         "floor": "1st Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Cashier",
           "Cashier's Office",
@@ -1411,7 +1411,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "flores-alumni-office",
         "name": "Alumni Office",
         "floor": "Near Natividad",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Alumni",
           "Alumni Office",
@@ -1448,7 +1448,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "procurement-office",
         "name": "Procurement Office",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Procurement",
           "BAC",
@@ -1535,7 +1535,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cict-deans-office",
         "name": "CICT Dean's Office",
         "floor": "3rd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "CICT",
           "Dean",
@@ -1547,7 +1547,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cict-ojt-dept-heads",
         "name": "OJT Office / Office of Department Heads",
         "floor": "3rd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "CICT",
           "OJT",
@@ -1560,7 +1560,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cict-faculty-room",
         "name": "CICT Faculty Room",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "offices",
         "keywords": [
           "CICT",
           "Faculty",
@@ -1571,7 +1571,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pdo-office",
         "name": "Planning and Development Office (PDO)",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "PDO",
           "Planning and Development",
@@ -1582,7 +1582,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-a1",
         "name": "A1",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "A1",
           "CICT",
@@ -1594,7 +1594,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-a2",
         "name": "A2",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "A2",
           "CICT",
@@ -1606,7 +1606,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-a3",
         "name": "A3",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "A3",
           "CICT",
@@ -1618,7 +1618,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-a4",
         "name": "A4",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "A4",
           "CICT",
@@ -1630,7 +1630,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-it-13",
         "name": "IT 13",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "IT13",
           "CICT",
@@ -1643,7 +1643,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-it-14",
         "name": "IT 14",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "IT14",
           "CICT",
@@ -1656,7 +1656,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-it-1",
         "name": "IT 1",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "IT1",
           "CICT",
@@ -1669,7 +1669,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-it-2",
         "name": "IT 2",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "IT2",
           "CICT",
@@ -1682,7 +1682,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-sdl-1",
         "name": "SDL 1",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "SDL1",
           "CICT",
@@ -1694,7 +1694,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-sdl-2",
         "name": "SDL 2",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "SDL2",
           "CICT",
@@ -1706,7 +1706,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-sdl-3",
         "name": "SDL 3",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "SDL3",
           "CICT",
@@ -1718,7 +1718,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-sdl-4",
         "name": "SDL 4",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "SDL4",
           "CICT",
@@ -1730,7 +1730,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-prog-lab-1",
         "name": "Prog Lab 1",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "PROG LAB 1",
           "Programming Lab 1",
@@ -1743,7 +1743,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-prog-lab-2",
         "name": "Prog Lab 2",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "PROG LAB 2",
           "Programming Lab 2",
@@ -1756,7 +1756,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-prog-lab-3",
         "name": "Prog Lab 3",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "PROG LAB 3",
           "Programming Lab 3",
@@ -1769,7 +1769,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-cict-avr",
         "name": "CICT AVR",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "events",
         "keywords": [
           "CICT AVR",
           "Audio Visual Room",
@@ -1780,7 +1780,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-conference-room",
         "name": "Conference Room",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "offices",
         "keywords": [
           "Conference Room",
           "CICT",
@@ -1791,7 +1791,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-ideation-room",
         "name": "Ideation Room",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "Ideation Room",
           "CICT",
@@ -1802,7 +1802,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-net-lab-1",
         "name": "Networking Lab 1",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "NET LAB 1",
           "Networking Lab",
@@ -1815,7 +1815,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-net-lab-2",
         "name": "Networking Lab 2",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "laboratories",
         "keywords": [
           "NET LAB 2",
           "Networking Lab",
@@ -1828,7 +1828,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-server-room",
         "name": "Server Room",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "offices",
         "keywords": [
           "Server Room",
           "CICT",
@@ -1839,7 +1839,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-ct-6",
         "name": "CT 6",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CT6",
           "CICT",
@@ -1852,7 +1852,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-ct-7",
         "name": "CT 7",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CT7",
           "CICT",
@@ -1865,7 +1865,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-ct-8",
         "name": "CT 8",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CT8",
           "CICT",
@@ -1878,7 +1878,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-acad-1",
         "name": "ACAD 1",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD1",
           "CICT",
@@ -1890,7 +1890,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-media-relations",
         "name": "Media Relations Office",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Media Relations",
           "Media Relations Office",
@@ -1902,7 +1902,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "pimentel-planning-development",
         "name": "Planning and Development Office",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Planning and Development",
           "Planning",
@@ -1928,7 +1928,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-faculty-lounge",
         "name": "Faculty Lounge",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "offices",
         "keywords": [
           "Faculty Lounge",
           "GAD",
@@ -1951,7 +1951,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-2",
         "name": "ACAD 2",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD2",
           "CICT ACAD 2",
@@ -1964,7 +1964,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-3",
         "name": "ACAD 3",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD3",
           "CICT ACAD 3",
@@ -1977,7 +1977,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-4",
         "name": "ACAD 4",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD4",
           "CICT ACAD 4",
@@ -1990,7 +1990,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-5",
         "name": "ACAD 5",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD5",
           "CICT ACAD 5",
@@ -2003,7 +2003,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-6",
         "name": "ACAD 6",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD6",
           "CICT ACAD 6",
@@ -2016,7 +2016,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-7",
         "name": "ACAD 7",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD7",
           "CICT ACAD 7",
@@ -2029,7 +2029,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-acad-8",
         "name": "ACAD 8",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "ACAD8",
           "CICT ACAD 8",
@@ -2042,7 +2042,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nstp-dost-office",
         "name": "DOST Office",
         "floor": "2nd Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "DOST",
           "DOST Office",
@@ -2066,7 +2066,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "tindahan-ni-ka-ekek",
         "name": "Tindahan ni Ka Ekek",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Sari-sari Store",
         "keywords": [
           "Tindahan ni Ka Ekek",
@@ -2082,7 +2082,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "campus-chicken",
         "name": "Campus Chicken",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": [
           "Campus Chicken",
@@ -2096,119 +2096,119 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       {
         "id": "merienda-place",
         "name": "Merienda Place",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Merienda Place", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "prinzjer-variety-store",
         "name": "Prinzjer Variety Store",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Prinzjer Variety Store", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "goto-my-love",
         "name": "Goto My Love",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Goto My Love", "Goto", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "bench-warmer-cafe",
         "name": "Bench Warmer Cafe",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Bench Warmer Cafe", "Cafe", "CON Canteen", "Food Stall", "Food", "Drinks"]
       },
       {
         "id": "mother-and-son-food-hub",
         "name": "Mother & Son Food Hub",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Mother & Son Food Hub", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "hwai-ting-k-mart",
         "name": "Hwai Ting K-Mart",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Hwai Ting K-Mart", "K-Mart", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "dongs-sizzling-sizzler-food-house",
         "name": "Dong's Sizzling Sizzler Food House",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Dong's Sizzling Sizzler Food House", "Sizzler", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "jerelles",
         "name": "Jerelle's",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Jerelle's", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "wells-sulog",
         "name": "Wells Sulog",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Wells Sulog", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "corita-food-hub",
         "name": "Corita Food Hub",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Corita Food Hub", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "kuya-rollys-bj-buko-juice-stall",
         "name": "Kuya Rolly's BJ Buko Juice Stall",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Kuya Rolly's BJ Buko Juice Stall", "Buko Juice", "CON Canteen", "Food Stall", "Food", "Drinks"]
       },
       {
         "id": "end-diner",
         "name": "E.N.D. Diner",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["E.N.D. Diner", "Diner", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "wok-n-run",
         "name": "Wok-N-Run",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Wok-N-Run", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "mommy-ali-snack-kiosk",
         "name": "Mommy Ali Snack Kiosk",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Mommy Ali Snack Kiosk", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "nengs-food-stall",
         "name": "Neng's Food Stall",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Neng's Food Stall", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "sonny-and-mila-cuisine",
         "name": "Sonny & Mila Cuisine",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Sonny & Mila Cuisine", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "senor-caroluna-lutong-bahay",
         "name": "Señor Caroluna Lutong Bahay",
-        "category": "food-housing",
+        "category": "food",
         "notes": "Food Stall",
         "keywords": ["Señor Caroluna Lutong Bahay", "Lutong Bahay", "CON Canteen", "Food Stall", "Food", "Meals"]
       }
@@ -2295,7 +2295,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-103",
         "name": "CBA 103",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA103",
           "CBEA 103",
@@ -2307,7 +2307,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-201",
         "name": "CBA 201",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA201",
           "CBEA 201",
@@ -2319,7 +2319,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-202",
         "name": "CBA 202",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA202",
           "CBEA 202",
@@ -2331,7 +2331,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-203",
         "name": "CBA 203",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA203",
           "CBEA 203",
@@ -2343,7 +2343,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-301",
         "name": "CBA 301",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA301",
           "CBEA 301",
@@ -2355,7 +2355,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-302",
         "name": "CBA 302",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA302",
           "CBEA 302",
@@ -2367,7 +2367,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-303",
         "name": "CBA 303",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA303",
           "CBEA 303",
@@ -2379,7 +2379,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-401",
         "name": "CBA 401",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA401",
           "CBEA 401",
@@ -2391,7 +2391,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-402",
         "name": "CBA 402",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA402",
           "CBEA 402",
@@ -2403,7 +2403,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "cba-403",
         "name": "CBA 403",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "CBA403",
           "CBEA 403",
@@ -2444,7 +2444,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "icto-office",
         "name": "Information and Communications Technology Office (ICTO)",
         "floor": "1st Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "ICTO",
           "Information and Communications Technology Office",
@@ -2477,7 +2477,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "qao-office",
         "name": "Quality Assurance Office (QAO)",
         "floor": "1st Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "QAO",
           "Quality Assurance",
@@ -2488,7 +2488,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "natividad-legal-affairs",
         "name": "Office of the Legal Affairs",
         "floor": "1st Floor",
-        "category": "administration",
+        "category": "offices",
         "keywords": [
           "Legal Affairs",
           "Office of the Legal Affairs",
@@ -2499,7 +2499,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-107",
         "name": "NH 107",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH107",
           "Classroom",
@@ -2510,7 +2510,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-201-avr",
         "name": "NH 201 AVR",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "events",
         "keywords": [
           "NH201",
           "NH 201",
@@ -2524,7 +2524,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-307",
         "name": "NH 307",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH307",
           "Classroom",
@@ -2535,7 +2535,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-308",
         "name": "NH 308",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH308",
           "Classroom",
@@ -2546,7 +2546,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-309",
         "name": "NH 309",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH309",
           "Classroom",
@@ -2557,7 +2557,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-402",
         "name": "NH 402",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH402",
           "Classroom",
@@ -2568,7 +2568,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-403",
         "name": "NH 403",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH403",
           "Classroom",
@@ -2579,7 +2579,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-404",
         "name": "NH 404",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH404",
           "Classroom",
@@ -2590,7 +2590,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-405",
         "name": "NH 405",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH405",
           "Classroom",
@@ -2601,7 +2601,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-406",
         "name": "NH 406",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH406",
           "Classroom",
@@ -2612,7 +2612,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-407",
         "name": "NH 407",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH407",
           "Classroom",
@@ -2623,7 +2623,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-408",
         "name": "NH 408",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH408",
           "Classroom",
@@ -2634,7 +2634,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-409",
         "name": "NH 409",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH409",
           "Classroom",
@@ -2645,7 +2645,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-501",
         "name": "NH 501",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH501",
           "Classroom",
@@ -2656,7 +2656,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-502",
         "name": "NH 502",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH502",
           "Classroom",
@@ -2667,7 +2667,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-503",
         "name": "NH 503",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH503",
           "Classroom",
@@ -2678,7 +2678,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-504",
         "name": "NH 504",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH504",
           "Classroom",
@@ -2689,7 +2689,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-505",
         "name": "NH 505",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH505",
           "Classroom",
@@ -2700,7 +2700,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-507",
         "name": "NH 507",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH507",
           "Classroom",
@@ -2711,7 +2711,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-508",
         "name": "NH 508",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH508",
           "Classroom",
@@ -2722,7 +2722,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "nh-509",
         "name": "NH 509",
         "floor": "5th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "NH509",
           "Classroom",
@@ -2798,7 +2798,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-101",
         "name": "RH 101",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH101",
           "Classroom",
@@ -2809,7 +2809,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-102",
         "name": "RH 102",
         "floor": "1st Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH102",
           "Classroom",
@@ -2820,7 +2820,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-202",
         "name": "RH 202",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH202",
           "Classroom",
@@ -2831,7 +2831,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-203",
         "name": "RH 203",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH203",
           "Classroom",
@@ -2842,7 +2842,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-204",
         "name": "RH 204",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH204",
           "Classroom",
@@ -2853,7 +2853,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-207",
         "name": "RH 207",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH207",
           "Classroom",
@@ -2864,7 +2864,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-209",
         "name": "RH 209",
         "floor": "2nd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH209",
           "Classroom",
@@ -2875,7 +2875,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-303",
         "name": "RH 303",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH303",
           "Classroom",
@@ -2886,7 +2886,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-304",
         "name": "RH 304",
         "floor": "3rd Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH304",
           "Classroom",
@@ -2897,7 +2897,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-402",
         "name": "RH 402",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH402",
           "Classroom",
@@ -2908,7 +2908,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-404",
         "name": "RH 404",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH404",
           "Classroom",
@@ -2919,7 +2919,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-405",
         "name": "RH 405",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH405",
           "Classroom",
@@ -2930,7 +2930,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-406",
         "name": "RH 406",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH406",
           "Classroom",
@@ -2941,7 +2941,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-406a",
         "name": "RH 406A",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH406A",
           "RH 406 A",
@@ -2953,7 +2953,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "rh-407",
         "name": "RH 407",
         "floor": "4th Floor",
-        "category": "academic",
+        "category": "classrooms",
         "keywords": [
           "RH407",
           "Classroom",

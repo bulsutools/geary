@@ -1,7 +1,7 @@
 ---
 title: "Academic Load, Prerequisites, and Residency"
 category: "academics"
-updatedDate: 2026-11-29
+updatedDate: 2026-12-21
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -56,6 +56,14 @@ Special classes are for irregular students who need to repeat a subject or take 
 - Payment from the requesting students to cover the instructor's honorarium
 
 ### File a class petition
+
+```geary-card
+{"href":"/calendar?month=2027-04&event=2027-04-10"}
+```
+
+```geary-card
+{"href":"/calendar?month=2027-06&event=2027-06-07"}
+```
 
 Colleges and external campuses announce short filing windows before or during enrollment, especially for graduating students. Prepare these documents for face-to-face petition packets:
 

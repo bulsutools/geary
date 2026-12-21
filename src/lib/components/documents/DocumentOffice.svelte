@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { DocumentIssuingOffice } from '#lib/document-schema';
+  import type { DocumentLocationPart } from '#lib/document-map-links';
 
   interface Props {
     office: DocumentIssuingOffice;
+    locationParts: DocumentLocationPart[];
   }
 
-  const { office }: Props = $props();
+  const { office, locationParts }: Props = $props();
 </script>
 
 <section aria-labelledby="doc-office-heading">
@@ -18,16 +20,9 @@
 
   <div class="mt-3 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
     <p class="font-heading text-base font-bold text-ink-primary">
-      {#if office.mapHref}
-        <a
-          href={office.mapHref}
-          class="text-brand-crimson hover:text-brand-crimson-hover hover:underline underline-offset-2 transition-colors"
-        >
-          {office.name}
-        </a>
-      {:else}
-        {office.name}
-      {/if}
+      {#each locationParts as part}
+        {#if part.href}<a href={part.href} aria-label={part.text + ' on the Main Campus map'} class="rounded-sm text-brand-crimson hover:text-brand-crimson-hover focus-visible:outline-2 focus-visible:outline-brand-crimson">{part.text}</a>{:else}{part.text}{/if}
+      {/each}
     </p>
 
     {#if office.campus}

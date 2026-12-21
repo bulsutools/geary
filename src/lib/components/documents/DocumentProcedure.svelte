@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { DocumentStep } from '#lib/document-schema';
+  import type { DocumentLocationPart } from '#lib/document-map-links';
 
   interface Props {
     steps: readonly DocumentStep[];
+    locationParts: DocumentLocationPart[][];
   }
 
-  const { steps }: Props = $props();
+  const { steps, locationParts }: Props = $props();
 </script>
 
 <section aria-labelledby="doc-procedure-heading">
@@ -44,16 +46,9 @@
                 <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                 <circle cx="12" cy="10" r="3" />
               </svg>
-              {#if step.officeMapHref}
-                <a
-                  href={step.officeMapHref}
-                  class="text-brand-crimson hover:underline underline-offset-2"
-                >
-                  {step.office}
-                </a>
-              {:else}
-                <span>{step.office}</span>
-              {/if}
+              <span>{#each locationParts[index] ?? [{ text: step.office }] as part}
+                {#if part.href}<a href={part.href} aria-label={part.text + ' on the Main Campus map'} class="rounded-sm text-brand-crimson hover:text-brand-crimson-hover focus-visible:outline-2 focus-visible:outline-brand-crimson">{part.text}</a>{:else}{part.text}{/if}
+              {/each}</span>
             </p>
           {/if}
 

@@ -24,8 +24,7 @@
 
 <ArticleLayout
   guideSlug={data.guideSlug}
-  schedules={data.schedules}
-  resourceActions={data.actions}
+  inlineCards={data.inlineCards}
   turnstileSiteKey={data.turnstileSiteKey}
   title={data.title}
   formattedDate={data.formattedDate}

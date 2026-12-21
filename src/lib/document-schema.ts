@@ -70,6 +70,7 @@ const procedureStepSchema = z.object({
   title: z.string().trim().min(1),
   instructions: z.string().trim().min(1),
   office: z.string().trim().min(1).optional(),
+  officeDirectoryRecordId: z.string().trim().min(1).optional(),
   officeMapHref: z.string().trim().min(1).optional(),
   notice: noticeSchema.optional(),
   links: z.array(linkSchema).optional(),
@@ -112,6 +113,7 @@ export const documentSchema = z.object({
     .object({
       fee: z.string().trim().min(1).optional(),
       processingTime: z.string().trim().min(1).optional(),
+      issuingOfficeDirectoryRecordId: z.string().trim().min(1).optional(),
       issuingOffice: z.string().trim().min(1).optional(),
       extra: z
         .array(

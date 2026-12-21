@@ -99,6 +99,83 @@
       "when": 1797733791203,
       "tag": "0013_calendar_event_cycle",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797815320751,
+      "tag": "0014_directory_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797815320752,
+      "tag": "0015_restore_petition_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797846077463,
+      "tag": "0016_directory_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797846334163,
+      "tag": "0017_canonical_walkways",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797847170403,
+      "tag": "0018_canonical_context_metadata",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797850000000,
+      "tag": "0019_friendly_location_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797850100000,
+      "tag": "0020_rename_campus_locations_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797850200000,
+      "tag": "0021_satellite_offices_and_location_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797850300000,
+      "tag": "0022_finish_main_campus_office_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797850400000,
+      "tag": "0023_rename_academic_events_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797850500000,
+      "tag": "0024_cleanup_superseded_office_legacy_rows",
+      "breakpoints": true
     }
   ]
 }

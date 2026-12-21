@@ -41,14 +41,14 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
     const emptyWithSpecialChars = searchCampusLocations(
       CAMPUS_BUILDINGS,
       '([cict?.*])',
-      'academic'
+      'classrooms'
     );
     expect(Array.isArray(emptyWithSpecialChars)).toBe(true);
     expect(emptyWithSpecialChars).toHaveLength(0);
 
-    const foodLocations = searchCampusLocations(CAMPUS_BUILDINGS, '', 'food-housing');
+    const foodLocations = searchCampusLocations(CAMPUS_BUILDINGS, '', 'food');
     expect(foodLocations.length).toBeGreaterThanOrEqual(2);
-    expect(foodLocations.every((m) => m.category === 'food-housing')).toBe(true);
+    expect(foodLocations.every((m) => m.category === 'food')).toBe(true);
   });
 
   test('every location articleSlug in CAMPUS_BUILDINGS points to an existing article or migrated document', () => {
@@ -117,13 +117,13 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
     expect(others[0]?.name).toBe('A1');
 
     const mixed = partitionBuildingLocations([
-      { id: '1', name: 'Zeta Room', category: 'academic' },
+      { id: '1', name: 'Zeta Room', category: 'classrooms' },
       { id: '2', name: 'Back Room', floor: 'Back', category: 'student-services' },
-      { id: '3', name: 'Second B', floor: '2nd Floor', category: 'academic' },
-      { id: '4', name: 'Ground Office', floor: 'Ground Floor', category: 'administration' },
-      { id: '5', name: 'Laboratory High School', category: 'academic' },
-      { id: '6', name: 'First A', floor: '1st Floor', category: 'academic' },
-      { id: '7', name: 'Second A', floor: '2nd Floor', category: 'academic' },
+      { id: '3', name: 'Second B', floor: '2nd Floor', category: 'classrooms' },
+      { id: '4', name: 'Ground Office', floor: 'Ground Floor', category: 'offices' },
+      { id: '5', name: 'Laboratory High School', category: 'classrooms' },
+      { id: '6', name: 'First A', floor: '1st Floor', category: 'classrooms' },
+      { id: '7', name: 'Second A', floor: '2nd Floor', category: 'classrooms' },
     ]);
     expect(mixed.colleges.map((c) => c.name)).toEqual(['Laboratory High School']);
     expect(mixed.others.map((o) => o.name)).toEqual([
@@ -138,12 +138,12 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
 
   test('groupLocationsByFloor groups numeric/ground floors and named subtitles as accordions, keeping floorless items last', () => {
     const grouped = groupLocationsByFloor([
-      { id: '1', name: 'Zeta Room', category: 'academic' },
+      { id: '1', name: 'Zeta Room', category: 'classrooms' },
       { id: '2', name: 'Lactation Room', floor: 'Back', category: 'student-services' },
-      { id: '3', name: 'Second B', floor: '2nd Floor', category: 'academic' },
-      { id: '4', name: 'Ground Office', floor: 'Ground Floor', category: 'administration' },
-      { id: '5', name: 'First A', floor: '1st Floor', category: 'academic' },
-      { id: '6', name: 'Second A', floor: '2nd Floor', category: 'academic' },
+      { id: '3', name: 'Second B', floor: '2nd Floor', category: 'classrooms' },
+      { id: '4', name: 'Ground Office', floor: 'Ground Floor', category: 'offices' },
+      { id: '5', name: 'First A', floor: '1st Floor', category: 'classrooms' },
+      { id: '6', name: 'Second A', floor: '2nd Floor', category: 'classrooms' },
     ]);
 
     expect(grouped.floorGroups.map((g) => g.floor)).toEqual([
@@ -161,7 +161,7 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
   });
 
   test('getLocationType infers expected location type labels', () => {
-    expect(getLocationType({ id: 'tindahan-ni-ka-ekek', name: 'Tindahan ni Ka Ekek', category: 'food-housing', keywords: ['Sari-sari Store'] })).toBe('Sari-sari Store');
+    expect(getLocationType({ id: 'tindahan-ni-ka-ekek', name: 'Tindahan ni Ka Ekek', category: 'food', keywords: ['Sari-sari Store'] })).toBe('Sari-sari Store');
     expect(getLocationType({ id: 'cnet-centronet', name: 'Cnet Centronet', category: 'student-services', keywords: ['Printing Services'] })).toBe('Printing Services');
     expect(getLocationType({ id: 'office-depot', name: 'Office Depot', category: 'student-services', keywords: ['Printing Services'] })).toBe('Printing Services');
     expect(
@@ -169,7 +169,7 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
         id: 'pimentel-a1',
         name: 'A1',
         floor: '1st Floor',
-        category: 'academic',
+        category: 'classrooms',
       })
     ).toBe('Classroom');
     expect(
@@ -177,7 +177,7 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
         id: 'pimentel-sdl-1',
         name: 'SDL 1',
         floor: '3rd Floor',
-        category: 'academic',
+        category: 'classrooms',
       })
     ).toBe('Classroom');
     expect(
@@ -185,21 +185,21 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
         id: 'cict-deans-office',
         name: "CICT Dean's Office",
         floor: '3rd Floor',
-        category: 'administration',
+        category: 'offices',
       })
     ).toBe('Office');
     expect(
       getLocationType({
         id: 'tindahan-ni-ka-ekek',
         name: 'Tindahan ni Ka Ekek',
-        category: 'food-housing',
+        category: 'food',
       })
     ).toBe('Food Stall');
     expect(
       getLocationType({
         id: 'cict',
         name: 'College of Information & Communications Technology (CICT)',
-        category: 'academic',
+        category: 'classrooms',
       })
     ).toBe('College');
   });

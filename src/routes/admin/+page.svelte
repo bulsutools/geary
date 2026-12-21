@@ -24,7 +24,13 @@
         class="rounded-xl border border-border-subtle bg-surface-card p-4 transition-colors hover:border-brand-crimson"
       >
         <p class="text-xs font-medium text-ink-muted">{stat.label}</p>
-        <p class="mt-1 font-heading text-2xl font-bold text-ink-primary">{stat.value}</p>
+        <p class="mt-1 font-heading text-2xl font-bold text-ink-primary">
+          {#await stat.value}
+            <span aria-label="Loading count">…</span>
+          {:then count}
+            {count}
+          {/await}
+        </p>
       </a>
     {/each}
   </div>

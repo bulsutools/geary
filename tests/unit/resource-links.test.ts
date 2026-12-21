@@ -1,3 +1,5 @@
+import { guideCardSlots } from '#lib/guide-card-blocks';
+import { resolveInlineGuideCards, validateGuideCardResources } from '#lib/server/guide-card-resolution';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,16 +11,13 @@ import { seedDatabase } from '../../scripts/seed-db';
 import { deleteCalendarEvent, upsertCalendarEvent, upsertDocument } from '#lib/server/repositories/admin';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
-import { existingGuideSlugs, issuingOfficeAction } from '#lib/server/resource-integrations';
-import { loadArticlesFromRawMap } from '#lib/server/markdown';
+import { compileArticle, loadArticlesFromRawMap } from '#lib/server/markdown';
 import { ALL_DOCUMENTS } from '../../src/content/documents';
 import { ALL_DIRECTORIES } from '../../src/content/directories';
 import { expect, spyOn, test } from 'bun:test';
-import { ACADEMIC_CALENDAR_META, CALENDAR_CATEGORIES, type CalendarEvent } from "#lib/calendar-types";
-import { applicableCalendarActions, upcomingGuideSchedules } from "#lib/server/calendar-integrations";
 import { ACADEMIC_CALENDAR_EVENTS, flattenCalendarMonths } from '#lib/server/data/academic-calendar';
 import { CAMPUS_BUILDINGS } from '#lib/server/data/campus-map';
-import { directoryRecordHref, findDirectoryRecord, resolveMapHref } from '#lib/resource-links';
+import { contextualTarget, directoryRecordHref, findDirectoryRecord, resolveMapHref } from '#lib/resource-links';
 
 test('directory record links survive display-name changes and can fail without a match', () => {
   const records = [{ id: 'main-campus-registrar', name: 'Renamed office' }];
@@ -51,23 +50,7 @@ test('seed events keep their explicit IDs after reordering, insertion, and a tit
   expect(events.find((event) => event.id === a.id)?.dateText).toBe('30');
 });
 
-test('guide schedules use live dates and suppress past, TBA, missing, or mismatched legacy event records', () => {
-  const event = ACADEMIC_CALENDAR_EVENTS.find((item) => item.id === '2027-04-10')!;
-  const calendar = { meta: ACADEMIC_CALENDAR_META, categories: CALENDAR_CATEGORIES };
-  const slug = 'academic-load-prerequisites-and-residency';
-  const schedule = (events: CalendarEvent[], today = '2027-01-01') => upcomingGuideSchedules({ ...calendar, events }, slug, today);
-  expect(schedule([{ ...event, dateText: '15 to 17' }])[0]?.date).toContain('15');
-  expect(schedule([event], '2027-04-15')).toEqual([]);
-  expect(schedule([{ ...event, dateText: 'TBA' }])).toEqual([]);
-  expect(schedule([{ ...event, title: 'A different event', category: 'graduate-school' }])).toEqual([]);
-  expect(schedule([{ ...event, month: '2028-04' }])).toEqual([]);
-  expect(schedule([])).toEqual([]);
-  expect(applicableCalendarActions({ ...calendar, events: [] }, {
-    [event.id]: [{ href: '/guides/example', label: 'Example', destination: 'guide' }],
-  })).toEqual({});
-});
-
-test('checked-in cross-feature links resolve to canonical resources and map parents', () => {
+test('checked-in resource links resolve to canonical resources and map parents', () => {
   const root = join(import.meta.dir, '../../src/content/articles');
   const input = Object.fromEntries(readdirSync(root).filter((name) => name.endsWith('.md'))
     .map((name) => [name, readFileSync(join(root, name), 'utf8')]));
@@ -91,6 +74,12 @@ test('checked-in cross-feature links resolve to canonical resources and map pare
       if (building) expect(resolveMapHref(CAMPUS_BUILDINGS, { building, location: url.searchParams.get('location') ?? undefined })).toBeDefined();
     } else if (domain === 'documents' && slug) {
       expect(docs.has(slug)).toBe(true);
+    } else if (domain === 'directories' && slug === 'main-campus-locations') {
+      const id = url.searchParams.get('record');
+      if (id) {
+        const [building, location] = id.split('::');
+        expect(resolveMapHref(CAMPUS_BUILDINGS, { building: building!, location })).toBeDefined();
+      }
     } else if (domain === 'directories' && slug) {
       const directory = directories.get(slug as Parameters<typeof directories.get>[0]);
       expect(directory).toBeDefined();
@@ -102,11 +91,7 @@ test('checked-in cross-feature links resolve to canonical resources and map pare
       if (url.hash) expect(guide?.headings.some((heading) => heading.slug === url.hash.slice(1))).toBe(true);
     }
   }
-  const offices = ALL_DIRECTORIES.find((dir) => !('isCustom' in dir) && dir.slug === 'bulsu-offices');
-  for (const doc of ALL_DOCUMENTS) {
-    const id = doc.issuingOffice?.directoryRecordId;
-    if (id) expect(offices?.records.some((record) => record.id === id)).toBe(true);
-  }
+
 });
 
 test('calendar reseeding preserves edited and deleted rows and admin updates invalidate public caches', async () => {
@@ -133,9 +118,16 @@ test('calendar reseeding preserves edited and deleted rows and admin updates inv
     const tor = (await loadDocumentBySlugFromDb('transcript-of-records', env))!;
     const [oldArticle] = await db.select().from(articles).limit(1);
     await db.insert(articles).values({ ...oldArticle!, slug: tor.slug });
-    expect(await existingGuideSlugs([tor.slug, oldArticle!.slug], env)).toEqual(new Set([oldArticle!.slug]));
-    expect((await issuingOfficeAction(tor.issuingOffice, env))?.href).toContain('main-campus-office-of-the-university-registrar');
-    expect(await issuingOfficeAction({ ...tor.issuingOffice!, campus: 'Bustos Campus' }, env)).toBeUndefined();
+    expect(contextualTarget('/calendar?event=2027-04-10')).toMatchObject({ domain: 'calendar', id: event.id });
+    const body = ['```geary-card', JSON.stringify({ href: '/calendar?month=2027-04&event=2027-04-10' }), '```'].join('\n');
+    const rendered = compileArticle(oldArticle!.slug, {
+      title: 'Calendar resources', category: 'academics', updatedDate: '2026-12-20',
+    }, body).html;
+    await validateGuideCardResources(db, rendered);
+    const slot = [...guideCardSlots(rendered)][0]!;
+    expect((await resolveInlineGuideCards(rendered, env))[slot.encoded]?.detail).toContain('15 to 17');
+    const missing = rendered.replace(slot.encoded, encodeURIComponent(JSON.stringify({ href: '/documents/missing-card-fixture' })));
+    await expect(validateGuideCardResources(db, missing)).rejects.toThrow('unavailable destination');
     await upsertDocument(tor, 'test-admin', env);
     expect(getCachedAskIndex()).toBeNull();
     expect(cacheRequests.filter((url) => url.endsWith('/purge_cache'))).toHaveLength(3);

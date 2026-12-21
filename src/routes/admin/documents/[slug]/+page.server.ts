@@ -1,3 +1,4 @@
+import { loadDocumentOffices } from '#lib/server/document-offices';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { DocumentFrontmatter } from '#lib/document-schema';
@@ -10,15 +11,17 @@ import {
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ params, locals, url, platform }) => {
-  const [doc, verifierName] = await Promise.all([
+  const [doc, verifierName, { offices }] = await Promise.all([
     loadDocumentBySlugFromDb(params.slug, platform?.env),
     getArticleVerifierName(locals.adminUser!, platform?.env),
+    loadDocumentOffices(platform?.env),
   ]);
   if (!doc) error(404, 'Document not found');
 
   return {
     document: doc,
     verifierName,
+    offices,
     saved: url.searchParams.get('saved') === '1',
   };
 };
@@ -37,11 +40,12 @@ export const actions: Actions = {
         locals.adminUser!,
         platform?.env,
       );
+      const existing = await loadDocumentBySlugFromDb(params.slug, platform?.env);
+      if (!existing) return fail(404, { error: 'Document not found.' });
       if (verifiedBy !== undefined) {
         parsed.verifiedBy = verifiedBy ?? undefined;
       } else {
-        const existing = await loadDocumentBySlugFromDb(params.slug, platform?.env);
-        parsed.verifiedBy = existing?.verifiedBy;
+        parsed.verifiedBy = existing.verifiedBy;
       }
 
       await upsertDocument(parsed, locals.adminUser!.githubLogin, platform?.env);

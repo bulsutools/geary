@@ -1,7 +1,10 @@
+import { structuredCollection, type StructuredCollectionSlug } from '#lib/directory-collections';
+import { loadTypedDirectoryRecords, typedColumns } from '#lib/server/directories/collections';
+import { catalogDefaults, defaultColumns, directoryColumnsSchema, programDirectoryNotes, type DirectoryColumn } from '#lib/directory-columns';
 import { asc, eq } from 'drizzle-orm';
 import { DIRECTORY_SLUGS, directoryCollectionSchema, type DirectoryCollection } from '#lib/directory-schema';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
-import { directoryCollections, directoryRecords } from '#lib/server/db/schema';
+import { directoryCollections, directoryRecords, directoryEntities } from '#lib/server/db/schema';
 import { ALL_DIRECTORIES } from '../../../content/directories';
 
 function parseJson<T>(raw: string | null, fallback: T): T {
@@ -17,6 +20,7 @@ export async function ensureDirectoriesSeeded(db: GearyDb): Promise<void> {
   const existing = await db
     .select({ slug: directoryCollections.slug })
     .from(directoryCollections)
+    .where(eq(directoryCollections.recordType, 'record'))
     .limit(1);
   if (existing.length > 0) return;
 
@@ -29,6 +33,9 @@ export async function ensureDirectoriesSeeded(db: GearyDb): Promise<void> {
         title: dir.title,
         description: dir.description,
         icon: dir.icon,
+        columnsJson: JSON.stringify(catalogDefaults[dir.slug] ?? defaultColumns),
+        notes: dir.slug === 'bulsu-programs' ? programDirectoryNotes : null,
+        showEntryDetails: dir.slug === 'satellite-campus-offices',
         legacyArticleSlug: dir.legacyArticleSlug ?? null,
         updatedDate: dir.updatedDate.toISOString().slice(0, 10),
         verifiedBy: dir.verifiedBy ?? null,
@@ -55,10 +62,18 @@ export async function ensureDirectoriesSeeded(db: GearyDb): Promise<void> {
   }
 }
 
+export type DirectoryWithLayout = DirectoryCollection & { columns: DirectoryColumn[]; notes: string; showEntryDetails: boolean; recordIdentities?: Record<string, string> };
+
+function defaultLayout(directory: DirectoryCollection): DirectoryWithLayout {
+  return { ...directory, columns: catalogDefaults[directory.slug] ?? defaultColumns,
+    notes: directory.slug === 'bulsu-programs' ? programDirectoryNotes : '',
+    showEntryDetails: directory.slug === 'satellite-campus-offices' };
+}
+
 function hydrateDirectory(
   collectionRow: typeof directoryCollections.$inferSelect,
   recordRows: Array<typeof directoryRecords.$inferSelect>,
-): DirectoryCollection {
+): DirectoryWithLayout {
   const isKnown = (DIRECTORY_SLUGS as readonly string[]).includes(collectionRow.slug);
   const raw = {
     ...(isKnown ? {} : { isCustom: true }),
@@ -72,12 +87,18 @@ function hydrateDirectory(
     sources: parseJson(collectionRow.sourcesJson, []),
     records: recordRows.map((r) => parseJson(r.dataJson, {})),
   };
-  return directoryCollectionSchema.parse(raw);
+  const directory = defaultLayout(directoryCollectionSchema.parse(raw));
+  const columns = directoryColumnsSchema.safeParse(parseJson(collectionRow.columnsJson, null));
+  return { ...directory, columns: columns.success ? columns.data : directory.columns,
+    notes: collectionRow.columnsJson !== null ? collectionRow.notes ?? '' : directory.notes,
+    showEntryDetails: collectionRow.showEntryDetails ?? directory.showEntryDetails };
+
 }
 
 export async function loadAllDirectoriesFromDb(
   runtimeEnv?: DbEnv,
-): Promise<DirectoryCollection[]> {
+  includeInactive = false,
+): Promise<DirectoryWithLayout[]> {
   try {
     const db = await getDb(runtimeEnv);
     await ensureDirectoriesSeeded(db);
@@ -93,16 +114,21 @@ export async function loadAllDirectoriesFromDb(
       byDir.set(rec.directorySlug, list);
     }
 
-    return colRows.map((col) => hydrateDirectory(col, byDir.get(col.slug) ?? []));
+    return Promise.all(colRows.map(async (col) => {
+      const definition = structuredCollection(col.slug);
+      if (!definition) return hydrateDirectory(col, byDir.get(col.slug) ?? []);
+      return hydrateTypedDirectory(col, await loadTypedDirectoryRecords(col.slug as StructuredCollectionSlug, runtimeEnv, includeInactive), runtimeEnv);
+    }));
   } catch {
-    return [...ALL_DIRECTORIES];
+    return ALL_DIRECTORIES.map(defaultLayout);
   }
 }
 
 export async function loadDirectoryBySlugFromDb(
   slug: string,
   runtimeEnv?: DbEnv,
-): Promise<DirectoryCollection | undefined> {
+  includeInactive = false,
+): Promise<DirectoryWithLayout | undefined> {
   try {
     const db = await getDb(runtimeEnv);
     await ensureDirectoriesSeeded(db);
@@ -113,6 +139,9 @@ export async function loadDirectoryBySlugFromDb(
       .limit(1);
     if (!colRows[0]) return undefined;
 
+    if (structuredCollection(slug)) {
+      return hydrateTypedDirectory(colRows[0], await loadTypedDirectoryRecords(slug as StructuredCollectionSlug, runtimeEnv, includeInactive), runtimeEnv);
+    }
     const recRows = await db
       .select()
       .from(directoryRecords)
@@ -121,7 +150,8 @@ export async function loadDirectoryBySlugFromDb(
 
     return hydrateDirectory(colRows[0], recRows);
   } catch {
-    return ALL_DIRECTORIES.find((d) => d.slug === slug);
+    const fallback = ALL_DIRECTORIES.find((d) => d.slug === slug);
+    return fallback && defaultLayout(fallback);
   }
 }
 
@@ -141,4 +171,22 @@ export async function loadLegacyArticleToDirectorySlug(
   } catch {
     return ALL_DIRECTORIES.find((d) => d.legacyArticleSlug === legacySlug)?.slug;
   }
+}
+
+async function hydrateTypedDirectory(
+  collection: typeof directoryCollections.$inferSelect,
+  records: Awaited<ReturnType<typeof loadTypedDirectoryRecords>>,
+  env?: DbEnv,
+): Promise<DirectoryWithLayout> {
+  const entities = await (await getDb(env)).select().from(directoryEntities).where(eq(directoryEntities.collectionSlug, collection.slug));
+  const recordIdentities = Object.fromEntries(entities.map((entity) => [
+    ['park', 'gate', 'walkway'].includes(entity.kind) ? entity.kind + ':' + entity.recordId : entity.recordId,
+    entity.id,
+  ]));
+  return {
+    isCustom: true, slug: collection.slug, title: collection.title, description: collection.description,
+    icon: collection.icon, updatedDate: new Date(collection.updatedDate),
+    sources: parseJson(collection.sourcesJson, []), verifiedBy: collection.verifiedBy ?? undefined,
+    recordIdentities, records, columns: typedColumns, notes: collection.notes ?? '', showEntryDetails: true,
+  };
 }
