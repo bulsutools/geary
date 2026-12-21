@@ -1,6 +1,7 @@
 <script lang="ts">
-  import type { ResourceAction } from '#lib/resource-links';
-  import type { GuideSchedule } from '#lib/server/calendar-integrations';
+  import { guideCardSlots } from '#lib/guide-card-blocks';
+  import GuideResourceCard from './GuideResourceCard.svelte';
+  import type { GuideCardPreview } from '#lib/resource-links';
   import { copyText } from '#lib/copy-text';
   import Breadcrumbs from './Breadcrumbs.svelte';
   import MetadataChips from './MetadataChips.svelte';
@@ -23,8 +24,7 @@
     categoryMeta: CategoryMeta;
     headings: HeadingItem[];
     html: string;
-    schedules?: GuideSchedule[];
-    resourceActions?: ResourceAction[];
+    inlineCards?: Record<string, GuideCardPreview>;
     sources: ArticleSource[];
   }
 
@@ -39,27 +39,16 @@
     categoryMeta,
     headings,
     html,
-    schedules = [],
-    resourceActions = [],
+    inlineCards = {},
     sources,
   }: Props = $props();
 
-  const scheduleSections = $derived.by(() => {
-    const inserts = new Map<number, GuideSchedule[]>();
-    for (const item of schedules) {
-      const start = html.indexOf(`id="${item.heading}"`);
-      const end = start < 0 ? -1 : html.indexOf('</h', start);
-      const close = end < 0 ? -1 : html.indexOf('>', end);
-      if (close < 0) continue;
-      const group = inserts.get(close + 1) ?? [];
-      group.push(item);
-      inserts.set(close + 1, group);
-    }
+  const cardSections = $derived.by(() => {
     let cursor = 0;
-    const sections = [...inserts].sort(([a], [b]) => a - b).map(([end, items]) => {
-      const before = html.slice(cursor, end);
+    const sections = [...guideCardSlots(html)].map(({ start, end, encoded }) => {
+      const before = html.slice(cursor, start);
       cursor = end;
-      return { before, items };
+      return { before, card: inlineCards[encoded] };
     });
     return { sections, rest: html.slice(cursor) };
   });
@@ -82,22 +71,6 @@
     if (!container) return;
 
     const cleanups: Array<() => void> = [];
-
-    for (const link of container.querySelectorAll<HTMLAnchorElement>('a[href^="/"]:not([data-umami-event])')) {
-      if (link.origin !== window.location.origin) continue;
-      const destination = {
-        documents: 'document', directories: 'directory', map: 'map', calendar: 'calendar',
-      }[link.pathname.split('/')[1] ?? ''];
-      if (!destination) continue;
-      link.dataset.umamiEvent = 'cross-feature-navigation';
-      link.dataset.umamiEventOrigin = 'guide';
-      link.dataset.umamiEventDestination = destination;
-      cleanups.push(() => {
-        delete link.dataset.umamiEvent;
-        delete link.dataset.umamiEventOrigin;
-        delete link.dataset.umamiEventDestination;
-      });
-    }
 
     for (const table of container.querySelectorAll<HTMLTableElement>('table')) {
       table.setAttribute('tabindex', '0');
@@ -236,32 +209,16 @@
       <TableOfContents {headings} mode="mobile" />
 
       <article bind:this={proseEl} class="geary-prose">
-        {#each scheduleSections.sections as group}
+        {#each cardSections.sections as group}
           {@html group.before}
-          <aside aria-label="Upcoming dates on the academic calendar" class="my-5 space-y-3">
-            {#each group.items as item (item.action.href)}
-              <a href={item.action.href} class="guide-schedule block rounded-xl border border-border-subtle bg-surface-card p-4 transition-colors hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson sm:p-5"
-                data-umami-event="cross-feature-navigation" data-umami-event-origin="guide" data-umami-event-destination="calendar">
-                <span class="block text-sm font-semibold">{item.title}</span>
-                <span class="mt-1 block text-xs text-ink-secondary">{item.date}</span>
-              </a>
-            {/each}
-          </aside>
+          {#if group.card}
+            <aside aria-label="Geary resource" class="not-prose my-5">
+              <GuideResourceCard action={group.card.action} detail={group.card.detail} />
+            </aside>
+          {/if}
         {/each}
-        {@html scheduleSections.rest}
+        {@html cardSections.rest}
       </article>
-
-      {#if resourceActions.length}
-        <aside aria-label="Related resources" class="mt-8 space-y-2">
-          <p class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">Related resources</p>
-          {#each resourceActions as action (action.href)}
-            <a href={action.href} class="block rounded-xl border border-border-subtle bg-surface-card p-4 text-sm font-medium hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
-              data-umami-event="cross-feature-navigation" data-umami-event-origin="guide" data-umami-event-destination={action.destination}>
-              {action.label}
-            </a>
-          {/each}
-        </aside>
-      {/if}
 
       {#if sources.length > 0}
         <aside
@@ -310,7 +267,3 @@
   returnFocus={contributionTrigger}
 />
 {/key}
-
-<style>
-  .geary-prose a.guide-schedule { color: var(--color-ink-primary); text-decoration: none; }
-</style>

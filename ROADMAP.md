@@ -9,7 +9,7 @@ Planned and shipped work for Geary. Unshipped items are ideas whose scope, order
 - [x] Phase 1 — Use the viewport below Geary navigation, replace the permanent details panels, and verify the shared grid, toolbar, and navigation.
 - [x] Phase 2 — Add synchronized sidebar navigation, contextual popovers, expandable search, and event lanes that respond to available height.
 - [x] Phase 3 — Add mobile swipe navigation and month, filter, date, and event sheets with accessible dismissal and focus.
-- [x] Phase 4 — Add Schedule, check cross-feature links, run repository and browser verification, and capture responsive screenshots.
+- [x] Phase 4 — Add Schedule, check resource links, run repository and browser verification, and capture responsive screenshots.
 
 Local verification covered four-, five-, and six-week months, overlapping and cross-month events, touch and keyboard navigation, both themes, and viewports from 320px to 1920px. The Vercel and Cloudflare builds passed with 135 unit tests and 30 browser checks passing. The two Ask Geary checks were skipped because the feature is disabled.
 

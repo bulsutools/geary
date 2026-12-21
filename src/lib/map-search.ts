@@ -60,7 +60,7 @@ export function searchCampusLocations(
     const bSummaryLower = building.summary.toLowerCase();
 
     for (const college of building.colleges ?? []) {
-      if (hasCategory && categoryFilter !== 'academic') {
+      if (hasCategory && categoryFilter !== 'classrooms') {
         continue;
       }
 
@@ -71,7 +71,7 @@ export function searchCampusLocations(
           name: college.name,
           buildingId: building.id,
           buildingName: building.name,
-          category: 'academic',
+          category: 'classrooms',
           score: 50,
         });
         continue;
@@ -85,7 +85,7 @@ export function searchCampusLocations(
           name: college.name,
           buildingId: building.id,
           buildingName: building.name,
-          category: 'academic',
+          category: 'classrooms',
           score,
         });
       }
@@ -489,7 +489,7 @@ export function getLocationType(loc: CampusLocation): string {
   if (/^Laboratory High School\b/i.test(name)) return 'High School';
   if (loc.keywords?.some((keyword) => /^printing services$/i.test(keyword.trim()))) return 'Printing Services';
   if (loc.keywords?.some((keyword) => /^sari-sari store$/i.test(keyword.trim()))) return 'Sari-sari Store';
-  if (loc.category === 'food-housing') {
+  if (loc.category === 'food') {
     return /cafeteria/i.test(name) ? 'Cafeteria' : 'Food Stall';
   }
   if (/clinic|health services/i.test(name)) return 'Clinic';
@@ -508,9 +508,10 @@ export function getLocationType(loc: CampusLocation): string {
   }
   if (/\broom\b/i.test(name)) return 'Facility';
 
-  if (loc.category === 'administration') return 'Office';
+  if (loc.category === 'offices') return 'Office';
   if (loc.category === 'student-services') return 'Student Services';
-  if (loc.category === 'library') return 'Library';
-  if (loc.category === 'sports-events') return 'Event Venue';
-  return 'Room';
+  if (loc.category === 'libraries') return 'Library';
+  if (loc.category === 'events') return 'Event Venue';
+  if (loc.category === 'laboratories') return 'Laboratory';
+  return 'Classroom';
 }

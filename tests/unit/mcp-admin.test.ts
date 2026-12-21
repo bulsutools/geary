@@ -275,7 +275,7 @@ describe('Local Admin MCP Server (scripts/mcp-admin.ts)', () => {
             locationId: 'dean-office',
             name: 'Dean Office',
             floor: '1st Floor',
-            category: 'administration',
+            category: 'offices',
           },
         },
       },

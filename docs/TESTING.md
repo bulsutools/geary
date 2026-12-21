@@ -313,6 +313,6 @@ Following organization standards from `bulsutools/room-tba`, automated checks ru
 
 
 
-### Cross-feature integration
+### Guide resource cards
 
-Run `bun test tests/unit/resource-links.test.ts tests/unit/managed-relationships.test.ts` for checked-in links, compatible targets, stable identities, office reassignment and reverse links, contextual references, concurrent deletion safeguards, reseeding and calendar lifecycle. Both files run in CI with the existing unit suite. Against a disposable seeded database, run `bunx playwright test tests/e2e/resource-integrations.spec.ts` after a build. Check focused office records at desktop and mobile widths, keyboard navigation to Map, invalid record fallback, Calendar-to-Guide navigation, and the authenticated editor-to-public creation and removal flow. Empty relationships must leave the source page usable. Review official sources separately for campus applicability, dates, and venues.
+Run `bunx playwright test tests/e2e/guide-resources.spec.ts` with a disposable seeded database after a build. Verify that the editor requests choices only when the picker opens, that cards retain their placement after saving, and that the retired relationship routes are unavailable.

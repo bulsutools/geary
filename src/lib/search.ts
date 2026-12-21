@@ -38,25 +38,25 @@ interface SearchableEntry {
 export function getLocationTypeLabel(location: Pick<CampusLocation, 'category' | 'name'>): string {
   const name = location.name.toLowerCase();
   switch (location.category) {
-    case 'administration':
+    case 'offices':
       return 'Office';
     case 'student-services':
       if (name.includes('clinic') || name.includes('medical') || name.includes('dental')) {
         return 'Clinic';
       }
       return name.includes('office') ? 'Office' : 'Service';
-    case 'academic':
-      if (name.includes('lab')) return 'Lab';
-      if (name.includes('college')) return 'College';
-      return 'Academic';
-    case 'library':
+    case 'laboratories':
+      return 'Lab';
+    case 'classrooms':
+      return name.includes('college') ? 'College' : 'Classroom';
+    case 'libraries':
       return 'Library';
-    case 'food-housing':
+    case 'food':
       if (name.includes('dorm') || name.includes('housing') || name.includes('hostel')) {
         return 'Housing';
       }
       return 'Food Stall';
-    case 'sports-events':
+    case 'events':
       return 'Venue';
   }
 }

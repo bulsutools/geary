@@ -1,15 +1,13 @@
-import { managedCalendarActions } from '#lib/server/public-relationships';
+import { publicDirectoryRelationships } from '#lib/server/directories/public-relations';
 import type { PageServerLoad } from './$types';
-import { applicableCalendarActions, calendarGuideActions } from '#lib/server/calendar-integrations';
 
 export const load: PageServerLoad = async ({ fetch, platform }) => {
   try {
     const response = await fetch('/api/v1/calendar');
-    if (!response.ok) return { calendar: null, guideActions: {} };
+    if (!response.ok) return { calendar: null, relationships: {} };
     const calendar = await response.json() as import('#lib/calendar-types').CalendarApiResponse;
-    const managed = await managedCalendarActions(calendar, platform?.env).catch(() => ({}));
-    return { calendar, guideActions: managed ?? applicableCalendarActions(calendar, await calendarGuideActions(platform?.env)) };
+    return { calendar, relationships: await publicDirectoryRelationships(platform?.env) };
   } catch {
-    return { calendar: null, guideActions: {} };
+    return { calendar: null, relationships: {} };
   }
 };

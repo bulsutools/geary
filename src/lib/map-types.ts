@@ -1,18 +1,20 @@
 export type LocationCategory =
-  | 'administration'
+  | 'offices'
+  | 'classrooms'
+  | 'laboratories'
   | 'student-services'
-  | 'academic'
-  | 'library'
-  | 'food-housing'
-  | 'sports-events';
+  | 'libraries'
+  | 'food'
+  | 'events';
 
 export const LOCATION_CATEGORY_LABELS: Record<LocationCategory, string> = {
-  administration: 'Admin & Records',
+  offices: 'Offices',
+  classrooms: 'Classrooms',
+  laboratories: 'Laboratories',
   'student-services': 'Student Services',
-  academic: 'Colleges & Labs',
-  library: 'Libraries',
-  'food-housing': 'Food & Housing',
-  'sports-events': 'Sports & Events',
+  libraries: 'Libraries',
+  food: 'Food',
+  events: 'Events',
 };
 
 export interface CampusLocation {
@@ -23,6 +25,9 @@ export interface CampusLocation {
   keywords?: string[];
   notes?: string;
   articleSlug?: string;
+  phone?: string;
+  emails?: string[];
+  links?: { kind?: string; label: string; url: string }[];
 }
 
 export interface CampusCollege {

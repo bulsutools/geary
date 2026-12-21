@@ -6,6 +6,7 @@
 </script>
 
 <AdminArticleEditor
+  cardResources={data.cardResources}
   mode="edit"
   initial={data.article}
   categories={data.categories}

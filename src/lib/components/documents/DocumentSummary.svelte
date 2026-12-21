@@ -1,13 +1,16 @@
 <script lang="ts">
   import type { DocumentFrontmatter } from '#lib/document-schema';
 
+  import type { DocumentLocationPart } from '#lib/document-map-links';
+
   interface Props {
+    officeLocation?: DocumentLocationPart;
     summary: NonNullable<DocumentFrontmatter['summary']>;
   }
 
   type SummaryIcon = 'fee' | 'time' | 'office' | 'info';
 
-  const { summary }: Props = $props();
+  const { summary, officeLocation }: Props = $props();
 
   const items = $derived.by(() => {
     const rows: Array<{ label: string; value: string; icon: SummaryIcon }> = [];
@@ -65,7 +68,7 @@
               {/if}
               <span>{item.label}</span>
             </dt>
-            <dd class="mt-1 text-sm font-semibold text-ink-primary">{item.value}</dd>
+            <dd class="mt-1 text-sm font-semibold text-ink-primary">{#if item.icon === 'office' && officeLocation?.href}<a href={officeLocation.href} class="rounded-sm text-brand-crimson hover:text-brand-crimson-hover focus-visible:outline-2 focus-visible:outline-brand-crimson">{officeLocation.text}</a>{:else if item.icon === 'office' && officeLocation}{officeLocation.text}{:else}{item.value}{/if}</dd>
           </div>
         {/each}
       </dl>

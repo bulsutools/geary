@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { migrate } from 'drizzle-orm/libsql/migrator';
+import { eq } from 'drizzle-orm';
 import {
   filterOffices,
   filterPrograms,
@@ -17,10 +18,12 @@ import {
 import { getDb } from '../../src/lib/server/db';
 import {
   deleteDirectoryRecord,
+  updateDirectoryCollection,
   upsertDirectoryRecord,
   verifyDirectoryToday,
 } from '../../src/lib/server/repositories/admin';
 import { loadDirectoryBySlugFromDb } from '../../src/lib/server/repositories/directories';
+import { directoryCollections } from '../../src/lib/server/db/schema';
 
 const TEST_DB_PATH = resolve(import.meta.dir, '.tmp-directories.db');
 const TEST_ENV = { TURSO_DATABASE_URL: `file:${TEST_DB_PATH}` };
@@ -104,9 +107,9 @@ describe('Directories content model and helpers', () => {
   });
 
   test('loads bulsu-offices directory with all 40 records and filters by campus and query', () => {
-    const offices = loadDirectoryBySlug('bulsu-offices');
-    expect(offices && !('isCustom' in offices) && offices.slug === 'bulsu-offices').toBe(true);
-    if (!offices || 'isCustom' in offices || offices.slug !== 'bulsu-offices') return;
+    const offices = loadDirectoryBySlug('satellite-campus-offices');
+    expect(offices && !('isCustom' in offices) && offices.slug === 'satellite-campus-offices').toBe(true);
+    if (!offices || 'isCustom' in offices || offices.slug !== 'satellite-campus-offices') return;
     expect(offices.records.length).toBe(40);
 
     const hrmo = filterOffices(offices.records, { query: 'hrmo@bulsu.edu.ph' });
@@ -126,7 +129,7 @@ describe('Directories content model and helpers', () => {
   test('Turso repository supports directory record upsert, verification, and deletion', async () => {
     const id = `test-office-${Date.now()}`;
     await upsertDirectoryRecord(
-      'bulsu-offices',
+      'satellite-campus-offices',
       {
         id,
         name: 'Test Office',
@@ -140,14 +143,36 @@ describe('Directories content model and helpers', () => {
       TEST_ENV,
     );
 
-    const dir = await loadDirectoryBySlugFromDb('bulsu-offices', TEST_ENV);
+    const dir = await loadDirectoryBySlugFromDb('satellite-campus-offices', TEST_ENV);
     expect(dir && !('isCustom' in dir) && dir.records.some((r) => r.id === id)).toBe(true);
 
-    const verifiedDate = await verifyDirectoryToday('bulsu-offices', 'test-admin', TEST_ENV);
+    const verifiedDate = await verifyDirectoryToday('satellite-campus-offices', 'test-admin', TEST_ENV);
     expect(verifiedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
-    await deleteDirectoryRecord('bulsu-offices', id, 'test-admin', TEST_ENV);
-    const afterDelete = await loadDirectoryBySlugFromDb('bulsu-offices', TEST_ENV);
+    await deleteDirectoryRecord('satellite-campus-offices', id, 'test-admin', TEST_ENV);
+    const afterDelete = await loadDirectoryBySlugFromDb('satellite-campus-offices', TEST_ENV);
     expect(afterDelete && !('isCustom' in afterDelete) && afterDelete.records.some((r) => r.id === id)).toBe(false);
+  });
+
+  test('clears optional directory notes without changing the saved columns', async () => {
+    const directory = (await loadDirectoryBySlugFromDb('student-organizations', TEST_ENV))!;
+    const input = {
+      slug: directory.slug,
+      title: directory.title,
+      description: directory.description,
+      updatedDate: directory.updatedDate.toISOString().slice(0, 10),
+      sources: directory.sources,
+      columns: directory.columns,
+    };
+    await updateDirectoryCollection({ ...input, notes: 'Temporary note' }, 'test-admin', TEST_ENV);
+    await updateDirectoryCollection(input, 'test-admin', TEST_ENV);
+    expect((await loadDirectoryBySlugFromDb(directory.slug, TEST_ENV))?.notes).toBe('Temporary note');
+
+    await updateDirectoryCollection({ ...input, notes: '  ' }, 'test-admin', TEST_ENV);
+    const db = await getDb(TEST_ENV);
+    const [row] = await db.select({ notes: directoryCollections.notes }).from(directoryCollections)
+      .where(eq(directoryCollections.slug, directory.slug));
+    expect(row?.notes).toBeNull();
+    expect((await loadDirectoryBySlugFromDb(directory.slug, TEST_ENV))?.columns).toEqual(directory.columns);
   });
 });

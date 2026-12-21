@@ -1,11 +1,11 @@
-import { initializeRelationships } from '../src/lib/server/managed-relationships';
+import { backfillCanonicalReferences } from '../src/lib/server/directories/backfill';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { getDb } from '../src/lib/server/db';
 import {
   articles,
-  crossFeatureState,
+  seedState,
   calendarEvents,
   calendarMeta,
   mapBuildings,
@@ -29,6 +29,8 @@ import {
   CAMPUS_PERIMETER_PATH,
   SHOW_CAMPUS_2,
 } from '../src/lib/server/data/campus-map';
+import { ensureDirectoriesSeeded } from '../src/lib/server/repositories/directories';
+import { ensureDocumentsSeeded } from '../src/lib/server/repositories/documents';
 import { loadArticlesFromRawMap } from '../src/lib/server/markdown';
 
 function collectMarkdownFiles(dir: string, rawMap: Record<string, string> = {}): Record<string, string> {
@@ -165,7 +167,7 @@ export async function seedDatabase(url?: string, authToken?: string) {
     collectMarkdownFiles(resolve(process.cwd(), 'src/content/articles')),
   );
   await db.transaction(async (tx) => {
-    const [initialized] = await tx.select().from(crossFeatureState).where(eq(crossFeatureState.id, 'guide-seed'));
+    const [initialized] = await tx.select().from(seedState).where(eq(seedState.id, 'guide-seed'));
     if (initialized) return;
     const [existing] = await tx.select({ slug: articles.slug }).from(articles).limit(1);
     if (!existing) {
@@ -189,9 +191,12 @@ export async function seedDatabase(url?: string, authToken?: string) {
       }
 
     }
-    await tx.insert(crossFeatureState).values({ id: 'guide-seed' });
+    await tx.insert(seedState).values({ id: 'guide-seed' });
   });
-  await initializeRelationships(db);
+
+  await ensureDocumentsSeeded(db);
+  await ensureDirectoriesSeeded(db);
+  await backfillCanonicalReferences({ TURSO_DATABASE_URL: url ?? process.env.TURSO_DATABASE_URL ?? 'file:local.db', TURSO_AUTH_TOKEN: authToken ?? process.env.TURSO_AUTH_TOKEN });
 
   return {
     articles: parsedArticles.length,

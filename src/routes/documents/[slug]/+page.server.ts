@@ -1,7 +1,7 @@
-import { managedDocumentOffice, relatedGuidesForDocument } from '#lib/server/public-relationships';
+import { publicDirectoryRelationships } from '#lib/server/directories/public-relations';
+import { contextualTarget } from '#lib/resource-links';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error } from '@sveltejs/kit';
-import { existingGuideSlugs } from '#lib/server/resource-integrations';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate } from '#lib/articles';
 import { getDocumentCategoryMeta } from '#lib/documents';
@@ -9,6 +9,8 @@ import { getArticleFreshness } from '#lib/freshness';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
+import { loadDocumentOffices } from '#lib/server/document-offices';
+import { savedOfficeMapHref } from '#lib/document-map-links';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   const doc = await loadDocumentBySlugFromDb(params.slug, platform?.env);
@@ -20,6 +22,21 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   const documentUrl = new URL(`/documents/${doc.slug}`, baseOrigin).href;
   const categoryMeta = getDocumentCategoryMeta(doc.category);
   const updatedDate = new Date(doc.updatedDate);
+  const { offices, buildings } = await loadDocumentOffices(platform?.env);
+  function locationParts(text: string, officeId?: string, legacyHref?: string) {
+    const office = offices.find(({ id }) => id === officeId);
+    const href = office?.mapHref ?? savedOfficeMapHref(buildings, legacyHref);
+    return [{ text: office?.name ?? text, href }];
+  }
+  const stepLocations = (doc.steps ?? []).map((step) =>
+    step.office ? locationParts(step.office, step.officeDirectoryRecordId, step.officeMapHref) : [],
+  );
+  const officeLocation = doc.issuingOffice
+    ? locationParts(doc.issuingOffice.name, doc.issuingOffice.directoryRecordId, doc.issuingOffice.mapHref)
+    : [];
+  const summaryLocation = doc.summary?.issuingOffice
+    ? locationParts(doc.summary.issuingOffice, doc.summary.issuingOfficeDirectoryRecordId)[0]
+    : undefined;
 
   const jsonLd = buildBreadcrumbJsonLd([
     { name: 'Home', url: new URL('/', baseOrigin).href },
@@ -28,29 +45,15 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     { name: doc.name },
   ]);
 
-  const guideSlug = (href: string) => /^\/guides\/([a-z0-9-]+)(?:#.*)?$/.exec(href)?.[1];
-  const guides = await existingGuideSlugs(
-    (doc.resources ?? []).flatMap(({ href }) => guideSlug(href) ?? []), platform?.env,
-  );
-  const resources = doc.resources?.filter(({ href }) => {
-    const slug = guideSlug(href);
-    return !slug || guides.has(slug);
-  });
-
-  const [office, related] = await Promise.all([
-    managedDocumentOffice(doc.slug, doc.issuingOffice, platform?.env).catch(() => doc.issuingOffice && { ...doc.issuingOffice, mapHref: undefined }),
-    relatedGuidesForDocument(doc.slug, platform?.env).catch(() => []),
-  ]);
-  const combined = [...(resources ?? [])];
-  for (const action of related) {
-    if (!combined.some(({ href }) => href === action.href)) combined.push({ label: action.label, href: action.href });
-  }
-
   return {
     turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     siteOrigin: baseOrigin,
     documentUrl,
-    doc: { ...doc, issuingOffice: office, resources: combined },
+    doc: { ...doc, resources: doc.resources?.filter(({ href }) => !contextualTarget(href)) },
+    relatedRecords: (await publicDirectoryRelationships(platform?.env))['document:' + doc.slug] ?? [],
+    stepLocations,
+    officeLocation,
+    summaryLocation,
     categoryMeta,
     formattedDate: formatArticleDate(updatedDate),
     freshness: getArticleFreshness({

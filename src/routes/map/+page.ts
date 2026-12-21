@@ -7,5 +7,5 @@ export const load: PageLoad = async ({ fetch, data }) => {
     throw new Error(`Failed to load campus map (${response.status})`);
   }
   const map: MapApiResponse = await response.json();
-  return { map, resourceActions: data.resourceActions };
+  return { map, locationDocuments: data.locationDocuments, relationships: data.relationships };
 };

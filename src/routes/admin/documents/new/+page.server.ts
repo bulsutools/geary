@@ -1,3 +1,4 @@
+import { loadDocumentOffices } from '#lib/server/document-offices';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { DocumentFrontmatter } from '#lib/document-schema';
@@ -9,9 +10,13 @@ import {
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ locals, platform }) => {
-  const verifierName = await getArticleVerifierName(locals.adminUser!, platform?.env);
+  const [verifierName, { offices }] = await Promise.all([
+    getArticleVerifierName(locals.adminUser!, platform?.env),
+    loadDocumentOffices(platform?.env),
+  ]);
   return {
     verifierName,
+    offices,
     document: {
       slug: '',
       name: '',

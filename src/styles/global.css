@@ -291,7 +291,7 @@
   margin-bottom: 1.25rem;
 }
 
-.geary-prose a {
+.geary-prose a:where(:not(.guide-resource-card)) {
   color: var(--color-brand-crimson);
   font-weight: 500;
   text-decoration: underline;
@@ -299,7 +299,7 @@
   overflow-wrap: anywhere;
 }
 
-.geary-prose a:hover {
+.geary-prose a:where(:not(.guide-resource-card)):hover {
   color: var(--color-brand-crimson-hover);
 }
 

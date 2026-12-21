@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import ContributionDialog from '#lib/components/ContributionDialog.svelte';
   import ContributionPrompt from '#lib/components/ContributionPrompt.svelte';
   import type { PageProps } from './$types';
@@ -46,7 +47,7 @@
     />
 
     {#if doc.summary}
-      <DocumentSummary summary={doc.summary} />
+      <DocumentSummary summary={doc.summary} officeLocation={data.summaryLocation} />
     {/if}
 
     {#if doc.requirements && doc.requirements.length > 0}
@@ -54,15 +55,17 @@
     {/if}
 
     {#if doc.steps && doc.steps.length > 0}
-      <DocumentProcedure steps={doc.steps} />
+      <DocumentProcedure steps={doc.steps} locationParts={data.stepLocations} />
     {/if}
+
+    <DirectoryRelatedRecords actions={data.relatedRecords} />
 
     {#if doc.resources && doc.resources.length > 0}
       <DocumentResources resources={doc.resources} />
     {/if}
 
     {#if doc.issuingOffice}
-      <DocumentOffice office={doc.issuingOffice} />
+      <DocumentOffice office={doc.issuingOffice} locationParts={data.officeLocation} />
     {/if}
 
     {#if doc.compiledFaqs && doc.compiledFaqs.length > 0}

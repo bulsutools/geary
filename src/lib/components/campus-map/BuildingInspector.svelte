@@ -1,6 +1,8 @@
 <script lang="ts">
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
+  import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
+  import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
   import { animate } from 'motion';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -21,7 +23,8 @@
   const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
   interface Props {
-    resourceActions: Record<string, ResourceAction[]>;
+    relationships: Record<string, ResourceAction[]>;
+    locationDocuments: Record<string, { slug: string; name: string }[]>;
     attributionLinks: Snippet;
     attributionDismissed: boolean;
     onDismissAttribution: () => void;
@@ -33,7 +36,8 @@
   }
 
   const {
-    resourceActions,
+    locationDocuments,
+    relationships,
     attributionLinks,
     attributionDismissed,
     onDismissAttribution,
@@ -45,7 +49,7 @@
   }: Props = $props();
 
   let detailsOpen = $state(false);
-  let details = $state<{ title: string; description: string; notes?: string; actions: ResourceAction[] }>();
+  let details = $state<{ title: string; description: string; notes?: string; directoryRecordId?: string; documents?: { slug: string; name: string }[] }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
   function openDetails(event: MouseEvent, entry: NonNullable<typeof details>) {
     detailsTrigger = event.currentTarget as HTMLButtonElement;
@@ -307,6 +311,7 @@
             <p class="mt-0.5 text-xs text-ink-secondary">
               {locationCount} {locationCount === 1 ? 'location' : 'locations'}
             </p>
+            <a href={'/directories/main-campus-locations?record=' + encodeURIComponent(selectedBuilding.id)} class="mt-1 inline-block text-xs font-semibold text-brand-crimson">View directory entry</a>
           </div>
           <button
             type="button"
@@ -367,14 +372,6 @@
   <div class={`min-h-0 flex-1 overflow-y-auto overscroll-contain lg:[scrollbar-gutter:stable] ${selectedBuilding ? 'lg:border-t lg:border-border-subtle' : 'lg:hidden'}`}>
     {#if selectedBuilding}
       {@const building = selectedBuilding}
-      {#if resourceActions[building.id]?.length && !isMobileCollapsed}
-        <div class="px-4 pt-2">
-          <button type="button" aria-haspopup="dialog"
-            onclick={(event) => openDetails(event, { title: building.name, description: building.summary, actions: resourceActions[building.id] ?? [] })}
-            class="min-h-10 rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson"
-          >Building details</button>
-        </div>
-      {/if}
       <div class={`border-t border-border-subtle px-4 py-3 lg:border-t-0 ${isMobileCollapsed ? 'hidden lg:block' : 'block'}`}>
         {#if partitionedLocations.others.length > 0}
           {#if groupedOthers.floorGroups.length > 1}
@@ -430,7 +427,8 @@
                     title: loc.name,
                     description: [building.name, getLocationType(loc), floorLabel].filter(Boolean).join(' · '),
                     notes: loc.notes,
-                    actions: resourceActions[`${building.id}/${loc.id}`] ?? [],
+                    directoryRecordId: building.id + '::' + loc.id,
+                    documents: locationDocuments[`${building.id}/${loc.id}`] ?? [],
                   })}
                   class="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left hover:bg-surface-subtle/60 focus-visible:outline-2 focus-visible:outline-brand-crimson"
                 >
@@ -454,7 +452,19 @@
 </aside>
 
 {#if details}
-  <EntryDetailsDialog bind:open={detailsOpen} title={details.title} description={details.description} actions={details.actions} origin="map" returnFocus={detailsTrigger}>
+  <EntryDetailsDialog bind:open={detailsOpen} title={details.title} description={details.description} origin="map" returnFocus={detailsTrigger}>
+    {#if details.directoryRecordId}
+      <a class="mt-3 inline-block text-sm font-semibold text-brand-crimson" href={'/directories/main-campus-locations?record=' + encodeURIComponent(details.directoryRecordId)}>View directory entry</a>
+    {/if}
     {#if details.notes}<p class="mt-3 text-sm text-ink-secondary">{details.notes}</p>{/if}
+    <DirectoryRelatedRecords actions={relationships['location:' + details.directoryRecordId]} />
+    {#if details.documents?.length && !(relationships['location:' + details.directoryRecordId]?.length)}
+      <section class="mt-4 space-y-2" aria-label="Documents issued here">
+        <h3 class="text-sm font-semibold">Documents issued here</h3>
+        {#each details.documents as document (document.slug)}
+          <GuideResourceCard action={{ href: '/documents/' + encodeURIComponent(document.slug), label: document.name, destination: 'document' }} />
+        {/each}
+      </section>
+    {/if}
   </EntryDetailsDialog>
 {/if}

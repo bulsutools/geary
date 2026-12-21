@@ -5,7 +5,7 @@
 
   let { open = $bindable(false), context, siteKey, returnFocus }: {
     open?: boolean;
-    context: { type: 'guide' | 'document' | 'directory'; slug: string; title: string };
+    context: { type: 'guide' | 'document' | 'directory'; slug: string; title: string; entityId?: string };
     siteKey: string;
     returnFocus?: HTMLElement;
   } = $props();
@@ -26,6 +26,7 @@
     submitting = true;
     error = '';
     const body = new FormData();
+    if (context.entityId) body.set('canonicalEntityId', context.entityId);
     body.set('contextType', context.type);
     body.set('contextSlug', context.slug);
     body.set('improvement', improvement);

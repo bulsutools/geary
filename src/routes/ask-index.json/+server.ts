@@ -1,3 +1,4 @@
+import { structuredCollection } from '#lib/directory-collections';
 import type { RequestHandler } from './$types';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { CACHE_HEADERS } from '#lib/server/cache';
@@ -112,7 +113,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
       chunks: buildAskChunks(text),
     };
   });
-  const directories: AskIndexItem[] = allDirectories.map((dir) => {
+  const directories: AskIndexItem[] = allDirectories.filter((dir) => !structuredCollection(dir.slug)).map((dir) => {
     const recordsText =
       'isCustom' in dir
         ? dir.records.map((rec) => `${rec.name}${rec.details ? ` (${rec.details})` : ''}`).join('; ')
@@ -141,7 +142,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
       slug: `dir-${dir.slug}`,
       title: dir.title,
       excerpt: dir.description,
-      category: dir.slug === 'bulsu-programs' ? 'academics' : dir.slug === 'bulsu-offices' ? 'campus' : 'organizations',
+      category: dir.slug === 'bulsu-programs' ? 'academics' : dir.slug === 'satellite-campus-offices' ? 'campus' : 'organizations',
       categoryLabel: 'Directory',
       headings:
         !('isCustom' in dir) && dir.slug === 'student-organizations'

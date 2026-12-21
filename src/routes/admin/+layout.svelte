@@ -22,6 +22,8 @@
       pathname === '/admin/directories',
   );
   const isLockedViewport = $derived(isSplitWorkspace || isFixedContainer);
+  const isDirectoryEditor = $derived(/^\/admin\/directories\/(?!new$)[^/]+$/.test(pathname));
+  const isContributionsWorkspace = $derived(/^\/admin\/contributions(?:\/|$)/.test(pathname));
   const isNavigating = $derived(
     Boolean(navigating.to && (navigating.to.url.pathname.replace(/\/+$/, '') || '/admin') !== pathname),
   );
@@ -35,7 +37,6 @@
       { label: 'Calendar', href: '/admin/calendar', icon: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16' },
       { label: 'Campus Map', href: '/admin/map', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
       { label: 'Contributions', href: '/admin/contributions', icon: 'M4 4h16v13H8l-4 3z M8 9h8 M8 13h5' },
-      { label: 'Integration', href: '/admin/integrations', icon: 'M10 13a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7 M14 11a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7' },
     ];
     if (data.adminUser?.role === 'admin') {
       items.push({ label: 'Users', href: '/admin/users', icon: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' });
@@ -84,7 +85,7 @@
             class={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive(link.href) ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'}`}>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d={link.icon} /></svg>
             <span class="min-w-0 flex-1">{link.label}</span>
-            {#if link.href === '/admin/contributions' && data.newContributions > 0}<span class="rounded-full bg-brand-crimson-wash px-2 py-0.5 text-xs text-brand-crimson" aria-label={`${data.newContributions} new contributions`}>{data.newContributions}</span>{/if}
+            {#if link.href === '/admin/contributions'}{#await data.newContributions then count}{#if count > 0}<span class="rounded-full bg-brand-crimson-wash px-2 py-0.5 text-xs text-brand-crimson" aria-label={`${count} new contributions`}>{count}</span>{/if}{/await}{/if}
           </a>
         {/each}
       </nav>
@@ -211,18 +212,19 @@
           {#each navLinks as link (link.href)}
             <a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}
               class={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${isActive(link.href) ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle'}`}>
-              {link.label}{#if link.href === '/admin/contributions' && data.newContributions > 0} <span aria-label={`${data.newContributions} new contributions`}>({data.newContributions})</span>{/if}
+              {link.label}{#if link.href === '/admin/contributions'}{#await data.newContributions then count}{#if count > 0} <span aria-label={`${count} new contributions`}>({count})</span>{/if}{/await}{/if}
             </a>
           {/each}
         </nav>
       </header>
 
   <div
+    class:admin-contributions-workspace={isContributionsWorkspace}
     class={isSplitWorkspace
       ? 'flex min-h-0 flex-1 w-full flex-col px-4 py-4 sm:px-6'
       : isFixedContainer
         ? 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8'
-        : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8'}
+        : `mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 ${isDirectoryEditor || isContributionsWorkspace ? 'w-full min-w-0' : ''}`}
   >
     {#if isNavigating}
       <div
@@ -258,6 +260,8 @@
 {/if}
 
 <style>
+  :global(html:has(.admin-contributions-workspace)) { scrollbar-gutter: stable; }
+
   @media (prefers-reduced-motion: no-preference) {
     .geary-loader-fade {
       animation: geary-loader-in 120ms ease-out 100ms both;

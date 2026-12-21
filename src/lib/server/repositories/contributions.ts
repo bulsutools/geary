@@ -2,9 +2,9 @@ import { count, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb, type DbEnv } from '#lib/server/db';
 import { adminAuditLogs, contributions } from '#lib/server/db/schema';
+import { contributionStatuses } from '#lib/contribution-review';
 
 export const contributionTypes = ['correction', 'topic', 'draft', 'source'] as const;
-export const contributionStatuses = ['new', 'in-review', 'resolved'] as const;
 
 export const contributionSchema = z.object({
   type: z.enum(contributionTypes),
@@ -17,11 +17,12 @@ export const contributionSchema = z.object({
   email: z.string().trim().max(254).refine((value) => !value || z.email().safeParse(value).success, 'Enter a valid email address.'),
 });
 
-export async function createContribution(input: z.input<typeof contributionSchema>, env?: DbEnv) {
+export async function createContribution(input: z.input<typeof contributionSchema>, env?: DbEnv, canonicalEntityId?: string) {
   const data = contributionSchema.parse(input);
   const db = await getDb(env);
   const now = new Date().toISOString();
   await db.insert(contributions).values({
+    canonicalEntityId: canonicalEntityId ?? null,
     id: crypto.randomUUID(), type: data.type, message: data.message,
     sourceUrl: data.sourceUrl || null, name: data.name || null, email: data.email || null,
     status: 'new', createdAt: now, updatedAt: now,

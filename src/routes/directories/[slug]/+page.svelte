@@ -1,151 +1,94 @@
 <script lang="ts">
-  import ResourceActionLink from '#lib/components/ResourceActionLink.svelte';
+  import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
-  import type { OfficeRecord } from '#lib/directory-schema';
   import ContributionDialog from '#lib/components/ContributionDialog.svelte';
   import ContributionPrompt from '#lib/components/ContributionPrompt.svelte';
-  import type { PageProps } from './$types';
-  import { findDirectoryRecord } from '#lib/resource-links';
-  import { page } from '$app/state';
   import SeoHead from '#lib/components/SeoHead.svelte';
-  import DirectoryControls from '#lib/components/directories/DirectoryControls.svelte';
-  import DirectoryDataTable from '#lib/components/directories/DirectoryDataTable.svelte';
-  import DirectoryEmptyState from '#lib/components/directories/DirectoryEmptyState.svelte';
   import DirectoryHeader from '#lib/components/directories/DirectoryHeader.svelte';
-  import DirectoryRecordList from '#lib/components/directories/DirectoryRecordList.svelte';
   import DirectorySources from '#lib/components/directories/DirectorySources.svelte';
-  import ProgramControls from '#lib/components/directories/ProgramControls.svelte';
-  import ProgramDataTable from '#lib/components/directories/ProgramDataTable.svelte';
-  import ProgramGradeRequirements from '#lib/components/directories/ProgramGradeRequirements.svelte';
-  import ProgramRecordList from '#lib/components/directories/ProgramRecordList.svelte';
-  import OfficeControls from '#lib/components/directories/OfficeControls.svelte';
-  import OfficeDataTable from '#lib/components/directories/OfficeDataTable.svelte';
-  import OfficeRecordList from '#lib/components/directories/OfficeRecordList.svelte';
-  import {
-    filterOffices,
-    filterPrograms,
-    filterStudentOrgs,
-    type OfficeSortOrder,
-    type OrgScopeFilter,
-    type OrgSortOrder,
-    type ProgramExamTypeFilter,
-    type ProgramSortOrder,
-  } from '#lib/directories';
-
-  let officeDetailsOpen = $state(false);
-  let selectedOffice: OfficeRecord | undefined = $state();
-  let officeTrigger: HTMLButtonElement | undefined = $state();
-  function showOfficeDetails(record: OfficeRecord, event: MouseEvent) {
-    selectedOffice = record;
-    officeTrigger = event.currentTarget as HTMLButtonElement;
-    officeDetailsOpen = true;
-  }
-
-  let contributionOpen = $state(false);
-  let contributionTrigger: HTMLElement | undefined = $state();
-  function suggestEdit(event: MouseEvent) {
-    contributionTrigger = event.currentTarget as HTMLElement;
-    contributionOpen = true;
-  }
+  import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
+  import { cellText, toDirectoryRow, type DirectoryColumn, type DirectoryRow } from '#lib/directory-columns';
+  import { afterNavigate } from '$app/navigation';
+  import { page } from '$app/state';
+  import { tick } from 'svelte';
+  import type { PageProps } from './$types';
 
   const { data }: PageProps = $props();
   const dir = $derived(data.directory);
-  const focusedRecord = $derived(findDirectoryRecord<{ id: string; name: string }>(
-    dir.records, page.url.searchParams.get('record'),
-  ));
-  let focusHeading: HTMLHeadingElement | undefined = $state();
-  $effect(() => {
-    if (focusedRecord) focusHeading?.focus();
-  });
-
-  let query = $state(page.url.searchParams.get('q') ?? '');
-
-  // Student Organizations state
-  let scope = $state<OrgScopeFilter>('all');
-  let category = $state('all');
-  let orgCollege = $state('all');
-  let orgSort = $state<OrgSortOrder>('name-asc');
-
-  // BulSU Programs state
-  let campus = $state('all');
-  let programCollege = $state('all');
-  let examType = $state<ProgramExamTypeFilter>('all');
-  let newOnly = $state(false);
-  let programSort = $state<ProgramSortOrder>('name-asc');
-
-  // BulSU Offices state
-  let officeCampus = $state('all');
-  let officeSort = $state<OfficeSortOrder>('name-asc');
-
-  $effect(() => {
-    query = page.url.searchParams.get('q') ?? '';
-  });
-
-  function handleScopeChange(next: OrgScopeFilter) {
-    scope = next;
-    if (next === 'college-based') category = 'all';
-    if (next === 'university-wide') orgCollege = 'all';
-  }
-
-  function handleCampusChange(next: string) {
-    campus = next;
-    if (next !== 'all' && next !== 'Malolos') {
-      programCollege = 'all';
-    }
-  }
-
-  function clearFilters() {
-    query = '';
-    scope = 'all';
-    category = 'all';
-    orgCollege = 'all';
-    orgSort = 'name-asc';
-    campus = 'all';
-    programCollege = 'all';
-    examType = 'all';
-    newOnly = false;
-    programSort = 'name-asc';
-    officeCampus = 'all';
-    officeSort = 'name-asc';
-  }
-
-  const filteredOrgRecords = $derived(
-    !('isCustom' in dir) && dir.slug === 'student-organizations'
-      ? focusedRecord ? dir.records.filter((record) => record.id === focusedRecord.id) : filterStudentOrgs(dir.records, {
-          query,
-          scope,
-          category,
-          college: orgCollege,
-          sort: orgSort,
-        })
-      : [],
+  const rows = $derived(dir.records.map(toDirectoryRow));
+  const visibleColumns = $derived(
+    dir.columns.filter(({ type }) => !(
+      (dir.slug === 'academic-calendar-events' || dir.slug === 'university-documents') && type === 'links'
+    )),
   );
-
-  const filteredProgramRecords = $derived(
-    !('isCustom' in dir) && dir.slug === 'bulsu-programs'
-      ? focusedRecord ? dir.records.filter((record) => record.id === focusedRecord.id) : filterPrograms(dir.records, {
-          query,
-          campus,
-          college: programCollege,
-          examType,
-          newOnly,
-          sort: programSort,
-        })
-      : [],
-  );
-
-  const filteredOfficeRecords = $derived(
-    !('isCustom' in dir) && dir.slug === 'bulsu-offices'
-      ? focusedRecord ? dir.records.filter((record) => record.id === focusedRecord.id) : filterOffices(dir.records, {
-          query,
-          campus: officeCampus,
-          sort: officeSort,
-        })
-      : [],
-  );
-
+  const linkedRecord = $derived(rows.find(({ id }) => id === page.url.searchParams.get('record')));
   const ogImageUrl = $derived(new URL('/og-image.png', data.siteOrigin).href);
+  let directoryEntries = $state<HTMLDivElement>();
+  let query = $state('');
+  let filters = $state<Record<string, string>>({});
+  let sort = $state('name');
+  let descending = $state(false);
+  let details = $state<DirectoryRow>();
+  let detailsTrigger = $state<HTMLButtonElement>();
+  let detailsOpen = $state(false);
+  let contributionRecord = $state<DirectoryRow>();
+  let contributionOpen = $state(false);
+  let contributionTrigger = $state<HTMLElement>();
+  const control = 'max-w-full min-w-0 rounded-lg border border-border-strong bg-surface-card px-3 py-2 text-sm';
+  function suggestEdit(event: MouseEvent) {
+    contributionRecord = linkedRecord;
+    contributionTrigger = event.currentTarget as HTMLElement;
+    contributionOpen = true;
+  }
+  function sortValue(row: DirectoryRow, key: string) {
+    const value = row.values[key];
+    return key === 'name' ? row.name : Array.isArray(value) ? String(value.length) : cellText(value);
+  }
+  const visible = $derived.by(() => {
+    const needle = query.trim().toLowerCase();
+    return rows.filter((row) =>
+      (!needle || [row.name, row.subtitle, ...row.aliases, ...dir.columns.filter(({ type }) => type !== 'name')
+        .map(({ key }) => cellText(row.values[key]))].join(' ').toLowerCase().includes(needle)) &&
+      dir.columns.every(({ key, filter }) => !filter || !filters[key] || sortValue(row, key) === filters[key]))
+      .sort((a, b) => sortValue(a, sort).localeCompare(sortValue(b, sort), undefined, { numeric: true }) * (descending ? -1 : 1));
+  });
+  afterNavigate(async () => {
+    const id = linkedRecord?.id;
+    if (!id) return;
+    if (!visible.some((row) => row.id === id)) {
+      query = '';
+      filters = {};
+    }
+    await tick();
+    if (linkedRecord?.id !== id) return;
+    const target = Array.from(directoryEntries?.querySelectorAll<HTMLElement>('[data-linked-record]') ?? [])
+      .find((element) => element.getClientRects().length > 0);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+
+  function openDetails(row: DirectoryRow, event: MouseEvent) {
+    details = row;
+    detailsTrigger = event.currentTarget as HTMLButtonElement;
+    detailsOpen = true;
+  }
 </script>
+
+{#snippet cell(column: DirectoryColumn, row: DirectoryRow)}
+  {@const value = row.values[column.key]}
+  {#if column.type === 'name'}
+    {#if dir.showEntryDetails}
+      <button type="button" class="text-left font-semibold hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson" onclick={(event) => openDetails(row, event)}>{row.name}</button>
+    {:else}
+      <span class="font-semibold">{row.name}</span>
+    {/if}
+    {#if row.subtitle}<span class="block text-xs text-ink-secondary">{row.subtitle}</span>{/if}
+  {:else if Array.isArray(value)}
+    <DirectoryLinkIcons links={dir.slug === 'main-campus-locations' ? value.filter((l) => !l.url.startsWith('/map')) : value} />
+  {:else}
+    <span class="whitespace-pre-line break-words">{cellText(value) || '—'}</span>
+  {/if}
+{/snippet}
 
 <SeoHead
   title={`${dir.title} - Geary`}
@@ -168,157 +111,65 @@
       verifiedBy={dir.verifiedBy}
     />
 
-    {#if focusedRecord}
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 tabindex="-1" bind:this={focusHeading} class="text-lg font-semibold text-ink-primary">{focusedRecord.name}</h2>
-        <a href={`/directories/${dir.slug}`} class="text-sm text-brand-crimson underline underline-offset-2">View all entries</a>
-      </div>
+    {#if dir.notes}
+      <div class="whitespace-pre-line rounded-xl border border-border-subtle bg-surface-card p-4 text-sm text-ink-secondary">{dir.notes}</div>
     {/if}
-
-    {#each data.procedureLinks as action (action.href)}
-      <ResourceActionLink {action} origin="directory" />
-    {/each}
-
-    {#if !('isCustom' in dir) && dir.slug === 'student-organizations'}
-
-      {#if !focusedRecord}
-        <DirectoryControls
-          {query}
-          {scope}
-          {category}
-          college={orgCollege}
-          sort={orgSort}
-          categories={data.categories}
-          colleges={data.colleges}
-          totalCount={dir.records.length}
-          filteredCount={filteredOrgRecords.length}
-          onQueryChange={(v) => (query = v)}
-          onScopeChange={handleScopeChange}
-          onCategoryChange={(v) => (category = v)}
-          onCollegeChange={(v) => (orgCollege = v)}
-          onSortChange={(v) => (orgSort = v)}
-          onClear={clearFilters}
-        />
-      {/if}
-
-      {#if filteredOrgRecords.length > 0}
-        <DirectoryDataTable
-          records={filteredOrgRecords}
-          sort={orgSort}
-          onSortChange={(v) => (orgSort = v)}
-        />
-        <DirectoryRecordList records={filteredOrgRecords} />
-      {:else}
-        <DirectoryEmptyState itemLabel="organizations" onClear={clearFilters} />
-      {/if}
-    {:else if !('isCustom' in dir) && dir.slug === 'bulsu-programs'}
-      <ProgramGradeRequirements />
-
-      {#if !focusedRecord}
-        <ProgramControls
-          {query}
-          {campus}
-          college={programCollege}
-          {examType}
-          {newOnly}
-          sort={programSort}
-          campuses={data.campuses}
-          colleges={data.colleges}
-          totalCount={dir.records.length}
-          filteredCount={filteredProgramRecords.length}
-          onQueryChange={(v) => (query = v)}
-          onCampusChange={handleCampusChange}
-          onCollegeChange={(v) => (programCollege = v)}
-          onExamTypeChange={(v) => (examType = v)}
-          onNewOnlyChange={(v) => (newOnly = v)}
-          onSortChange={(v) => (programSort = v)}
-          onClear={clearFilters}
-        />
-      {/if}
-
-      {#if filteredProgramRecords.length > 0}
-        <ProgramDataTable
-          records={filteredProgramRecords}
-          sort={programSort}
-          onSortChange={(v) => (programSort = v)}
-        />
-        <ProgramRecordList records={filteredProgramRecords} />
-      {:else}
-        <DirectoryEmptyState itemLabel="programs" onClear={clearFilters} />
-      {/if}
-    {:else if !('isCustom' in dir) && dir.slug === 'bulsu-offices'}
-      {#if !focusedRecord}
-        <OfficeControls
-          {query}
-          campus={officeCampus}
-          sort={officeSort}
-          campuses={data.campuses}
-          totalCount={dir.records.length}
-          filteredCount={filteredOfficeRecords.length}
-          onQueryChange={(v) => (query = v)}
-          onCampusChange={(v) => (officeCampus = v)}
-          onSortChange={(v) => (officeSort = v)}
-          onClear={clearFilters}
-        />
-      {/if}
-
-      {#if filteredOfficeRecords.length > 0}
-        <OfficeDataTable
-          onDetails={showOfficeDetails}
-          records={filteredOfficeRecords}
-          sort={officeSort}
-          onSortChange={(v) => (officeSort = v)}
-        />
-        <OfficeRecordList records={filteredOfficeRecords} onDetails={showOfficeDetails} />
-      {:else}
-        <DirectoryEmptyState itemLabel="offices" onClear={clearFilters} />
-      {/if}
-    {:else if 'isCustom' in dir}
-      {@const customFiltered = dir.records.filter((r) =>
-        focusedRecord ? r.id === focusedRecord.id : !query.trim() || `${r.name} ${r.category ?? ''} ${r.details ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()),
-      )}
-      {#if !focusedRecord}
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <input
-          type="search"
-          bind:value={query}
-          placeholder={`Search ${dir.title.toLowerCase()}...`}
-          class="h-10 w-full max-w-xs rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary placeholder:text-ink-muted"
-        />
-        <p class="text-xs text-ink-muted">
-          Showing <span class="font-semibold text-ink-primary">{customFiltered.length}</span> of {dir.records.length} entries
-        </p>
-      </div>
-      {/if}
-      {#if customFiltered.length > 0}
-        <div class="overflow-hidden rounded-xl border border-border-subtle bg-surface-card">
+    <div class="flex flex-wrap gap-2">
+      <input type="search" aria-label="Search directory" placeholder="Search entries…" class={control} bind:value={query} />
+      <select aria-label="Sort directory" class={control + ' md:hidden'} bind:value={sort}>
+        {#each dir.columns as column (column.key)}<option value={column.key}>{column.label}</option>{/each}
+      </select>
+      <button type="button" class={control + ' md:hidden'} onclick={() => (descending = !descending)}>
+        {descending ? 'Descending' : 'Ascending'}
+      </button>
+      {#each dir.columns.filter(({ filter, type }) => filter && type !== 'name' && type !== 'links') as column (column.key)}
+        {@const options = [...new Set(rows.map((row) => sortValue(row, column.key)).filter(Boolean))].sort()}
+        {#if options.length}
+          <select aria-label={column.label} class={control} value={filters[column.key] ?? ''} onchange={(e) => (filters[column.key] = e.currentTarget.value)}>
+            <option value="">All {column.label}</option>
+            {#each options as option (option)}<option value={option}>{option}</option>{/each}
+          </select>
+        {/if}
+      {/each}
+    </div>
+    <div bind:this={directoryEntries}>
+      {#if visible.length}
+        <div class="hidden overflow-x-auto rounded-xl border border-border-subtle bg-surface-card md:block">
           <table class="w-full text-left text-sm">
-            <thead class="border-b border-border-subtle bg-surface-subtle/60 text-xs uppercase text-ink-muted">
-              <tr>
-                <th class="px-4 py-3">Name</th>
-                <th class="px-4 py-3">Details</th>
-                <th class="px-4 py-3 text-right">Links</th>
-              </tr>
+            <thead class="bg-surface-subtle text-xs">
+              <tr>{#each visibleColumns as column (column.key)}
+                <th scope="col" class="p-3" aria-sort={sort === column.key ? (descending ? 'descending' : 'ascending') : 'none'}>
+                  <button type="button" class="font-semibold hover:text-brand-crimson" onclick={() => {
+                    descending = sort === column.key ? !descending : false; sort = column.key;
+                  }}>{column.label}{#if sort === column.key}<span aria-hidden="true"> {descending ? '↓' : '↑'}</span>{/if}</button>
+                </th>
+              {/each}</tr>
             </thead>
             <tbody class="divide-y divide-border-subtle">
-              {#each customFiltered as rec (rec.id)}
-                <tr>
-                  <td class="px-4 py-3 font-medium text-ink-primary">{rec.name}</td>
-                  <td class="px-4 py-3 text-xs text-ink-secondary">{[rec.category, rec.details].filter(Boolean).join(' · ') || '—'}</td>
-                  <td class="px-4 py-3 text-right text-xs">
-                    {#each rec.links as link (link.url)}
-                      <a href={link.url} target="_blank" rel="noopener noreferrer" class="text-brand-crimson hover:underline">{link.label}</a>
-                    {/each}
-                  </td>
+              {#each visible as row (row.id)}
+                {@const highlighted = row.id === linkedRecord?.id}
+                <tr data-linked-record={highlighted ? '' : undefined} tabindex={highlighted ? -1 : undefined} class:bg-brand-crimson-wash={highlighted}>
+                  {#each visibleColumns as column (column.key)}<td class="p-3 align-top">{@render cell(column, row)}</td>{/each}
                 </tr>
               {/each}
             </tbody>
           </table>
         </div>
+        <div class="grid gap-3 md:hidden">
+          {#each visible as row (row.id)}
+            {@const highlighted = row.id === linkedRecord?.id}
+            <div data-linked-record={highlighted ? '' : undefined} tabindex="-1"
+              class={`space-y-2 rounded-xl border p-4 text-sm ${highlighted ? 'border-brand-crimson/40 bg-brand-crimson-wash' : 'border-border-subtle bg-surface-card'}`}>
+              {#each visibleColumns as column (column.key)}
+                <div>{#if column.type !== 'name'}<span class="block text-xs font-semibold text-ink-secondary">{column.label}</span>{/if}{@render cell(column, row)}</div>
+              {/each}
+            </div>
+          {/each}
+        </div>
       {:else}
-        <DirectoryEmptyState itemLabel="entries" onClear={clearFilters} />
+        <p class="text-sm text-ink-secondary">No entries match your search.</p>
       {/if}
-    {/if}
+    </div>
 
     <DirectorySources sources={dir.sources} formattedDate={data.formattedDate} />
     <ContributionPrompt kind="directory" onSuggest={suggestEdit} />
@@ -326,36 +177,63 @@
 </div>
 
 {#key dir.slug}
-<ContributionDialog bind:open={contributionOpen} context={{ type: 'directory', slug: dir.slug, title: dir.title }} siteKey={data.turnstileSiteKey} returnFocus={contributionTrigger} />
+<ContributionDialog bind:open={contributionOpen} context={{ type: 'directory', slug: dir.slug, title: contributionRecord?.name ?? dir.title, entityId: contributionRecord ? dir.recordIdentities?.[contributionRecord.id] ?? 'record:' + dir.slug + ':' + contributionRecord.id : undefined }} siteKey={data.turnstileSiteKey} returnFocus={contributionTrigger} />
 {/key}
 
-{#if selectedOffice}
-  <EntryDetailsDialog bind:open={officeDetailsOpen}
-    title={selectedOffice.name} description={`${selectedOffice.campus} · ${selectedOffice.location}`}
-    actions={data.officeActions[selectedOffice.id] ?? []} origin="directory" returnFocus={officeTrigger}
-  >
-    {#if selectedOffice.emails.length || selectedOffice.phone || selectedOffice.links.length}
-      <ul aria-label="Office contact information" class="mt-3 space-y-2 break-words text-sm text-ink-secondary">
-        {#each selectedOffice.emails as email (email)}
-          <li><a href={`mailto:${email}`} class="hover:underline">{email}</a></li>
+{#if details}
+  <EntryDetailsDialog bind:open={detailsOpen} title={details.name} description={details.subtitle || dir.title} origin="directory" returnFocus={detailsTrigger}>
+    <dl class="mt-3 space-y-3 text-sm">
+      {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'main-campus-locations' && type === 'links')) as column (column.key)}
+        <div><dt class="font-semibold">{column.label}</dt><dd>{@render cell(column, details)}</dd></div>
+      {/each}
+    </dl>
+    {@const contacts = data.officeContacts[dir.recordIdentities?.[details.id] ?? 'record:' + dir.slug + ':' + details.id] ?? []}
+    {#if contacts.length > 0}
+      <div class="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-secondary">Contact</h3>
+        {#each contacts as contact (contact.officeId)}
+          <div class="space-y-0.5">
+            <a href={`/directories/satellite-campus-offices?record=${encodeURIComponent(contact.officeId)}`} class="font-medium text-brand-crimson hover:underline">
+              {contact.officeName}
+            </a>
+            {#if contact.phone}<p class="text-ink-secondary">{contact.phone}</p>{/if}
+            {#each contact.emails as email (email)}
+              <p><a href={`mailto:${email}`} class="text-ink-secondary hover:text-brand-crimson hover:underline">{email}</a></p>
+            {/each}
+          </div>
         {/each}
-        {#if selectedOffice.phone}
-          <li class="flex items-start gap-2">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-4 w-4 shrink-0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.05 8.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92Z" /></svg>
-            <span>{selectedOffice.phone}</span>
-          </li>
-        {/if}
-        {#each selectedOffice.links as link (link.url)}
-          <li class="flex items-start gap-2">
-            {#if link.kind === 'facebook'}
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.5h3.05V9.4c0-3.03 1.79-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.5h-2.79V24C19.61 23.1 24 18.1 24 12.07Z" /></svg>
-            {:else}
-              <span aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0"></span>
-            {/if}
-            <a href={link.url} target="_blank" rel="noopener noreferrer" class="hover:underline">{link.label}</a>
-          </li>
-        {/each}
-      </ul>
+      </div>
     {/if}
+    <div class="mt-4 flex flex-wrap gap-2">
+      {#if dir.slug === 'main-campus-locations'}
+        {@const mapLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/map')) : undefined}
+        {#if mapLink}
+          <a href={mapLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
+            View on Campus Map
+          </a>
+        {/if}
+      {:else if dir.slug === 'academic-calendar-events'}
+        {@const calendarLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/calendar')) : undefined}
+        {#if calendarLink}
+          <a href={calendarLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
+            View on Academic Calendar
+          </a>
+        {/if}
+      {:else if dir.slug === 'university-documents'}
+        {@const docLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/documents')) : undefined}
+        {#if docLink}
+          <a href={docLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
+            View document
+          </a>
+        {/if}
+      {/if}
+      <button type="button" class="rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold" onclick={() => {
+        contributionRecord = details;
+        contributionTrigger = detailsTrigger;
+        detailsOpen = false;
+        contributionOpen = true;
+      }}>Suggest an edit</button>
+    </div>
+    <DirectoryRelatedRecords actions={data.relationships[dir.recordIdentities?.[details.id] ?? 'record:' + dir.slug + ':' + details.id]} />
   </EntryDetailsDialog>
 {/if}

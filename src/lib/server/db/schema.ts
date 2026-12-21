@@ -1,4 +1,4 @@
-import { index, uniqueIndex, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { check, index, uniqueIndex, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 export const calendarMeta = sqliteTable('calendar_meta', {
@@ -32,6 +32,16 @@ export const mapConfig = sqliteTable('map_config', {
   pathsJson: text('paths_json').notNull(),
   campus2PathsJson: text('campus_2_paths_json').notNull(),
 });
+
+export const mapPaths = sqliteTable('map_paths', {
+  id: text('id').primaryKey(),
+  campus: text('campus').notNull(),
+  svgPath: text('svg_path').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+}, (table) => [
+  index('map_path_campus_order').on(table.campus, table.sortOrder),
+  check('map_path_campus', sql`${table.campus} in ('main','campus2')`),
+]);
 
 export const mapParks = sqliteTable('map_parks', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -85,6 +95,9 @@ export const mapLocations = sqliteTable('map_locations', {
   keywordsJson: text('keywords_json').notNull(),
   notes: text('notes'),
   articleSlug: text('article_slug'),
+  phone: text('phone'),
+  emailsJson: text('emails_json').notNull().default('[]'),
+  linksJson: text('links_json').notNull().default('[]'),
   sortOrder: integer('sort_order').notNull(),
 });
 
@@ -126,6 +139,10 @@ export const documents = sqliteTable('documents', {
 });
 
 export const directoryCollections = sqliteTable('directory_collections', {
+  recordType: text('record_type').notNull().default('record'),
+  columnsJson: text('columns_json'),
+  notes: text('notes'),
+  showEntryDetails: integer('show_entry_details', { mode: 'boolean' }),
   slug: text('slug').primaryKey(),
   title: text('title').notNull(),
   description: text('description').notNull(),
@@ -193,6 +210,7 @@ export const adminAuditLogs = sqliteTable('admin_audit_logs', {
 });
 
 export const contributions = sqliteTable('contributions', {
+  canonicalEntityId: text('canonical_entity_id').references(() => directoryEntities.id, { onDelete: 'set null' }),
   id: text('id').primaryKey(),
   type: text('type').notNull(),
   message: text('message').notNull(),
@@ -220,7 +238,8 @@ export const knowledgeChunks = sqliteTable('knowledge_chunks', {
   updatedAt: text('updated_at').notNull(),
 });
 
-export const crossFeatureRelationships = sqliteTable('cross_feature_relationships', {
+// Keep the legacy table in the schema so upgrades leave existing records intact.
+export const retiredResourceRelationships = sqliteTable('cross_feature_relationships', {
   id: text('id').primaryKey(),
   kind: text('kind').notNull(),
   ownerDomain: text('owner_domain').notNull(),
@@ -242,6 +261,38 @@ export const crossFeatureRelationships = sqliteTable('cross_feature_relationship
     .where(sql`${table.kind} in ('office-location', 'issuing-office')`),
 ]);
 
-export const crossFeatureState = sqliteTable('cross_feature_state', {
+// Identities reference typed directory storage. Entity attributes stay in their typed tables.
+export const directoryEntities = sqliteTable('directory_entities', {
+  createdAt: text('created_at').notNull().default(''),
+  updatedAt: text('updated_at').notNull().default(''),
+  id: text('id').primaryKey(),
+  kind: text('kind').notNull(),
+  recordId: text('record_id').notNull(),
+  collectionSlug: text('collection_slug').references(() => directoryCollections.slug, { onDelete: 'restrict' }),
+}, (table) => [
+  uniqueIndex('directory_entity_storage').on(table.kind, table.recordId),
+  index('directory_entity_collection').on(table.collectionSlug),
+  check('directory_entity_kind', sql`${table.kind} in ('building','location','college','park','gate','walkway','document','event','record','guide')`),
+  check('directory_entity_collection_required', sql`(${table.kind} = 'guide' and ${table.collectionSlug} is null) or (${table.kind} != 'guide' and ${table.collectionSlug} is not null)`),
+]);
+
+export const directoryRelationships = sqliteTable('directory_relationships', {
+  id: text('id').primaryKey(),
+  kind: text('kind').notNull(),
+  sourceId: text('source_id').notNull().references(() => directoryEntities.id, { onDelete: 'cascade' }),
+  targetId: text('target_id').notNull().references(() => directoryEntities.id, { onDelete: 'cascade' }),
+  section: text('section').notNull().default(''),
+  label: text('label').notNull().default(''),
+  createdAt: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  uniqueIndex('directory_relationship_unique').on(table.kind, table.sourceId, table.targetId, table.section),
+  uniqueIndex('directory_relationship_single').on(table.kind, table.sourceId)
+    .where(sql`${table.kind} in ('located-at', 'issued-by', 'contained-in')`),
+  index('directory_relationship_target').on(table.targetId),
+  check('directory_relationship_distinct', sql`${table.sourceId} != ${table.targetId}`),
+  check('directory_relationship_kind', sql`${table.kind} in ('located-at','issued-by','contained-in','organized-by','requires','references')`),
+]);
+
+export const seedState = sqliteTable('cross_feature_state', {
   id: text('id').primaryKey(),
 });

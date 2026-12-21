@@ -1,3 +1,7 @@
+import { allDirectoryEntities } from '#lib/server/directories/entity-catalog';
+import { getDb } from '#lib/server/db';
+import { directoryEntities } from '#lib/server/db/schema';
+import { eq } from 'drizzle-orm';
 import { loadArticleBySlug } from '#lib/server/repositories/articles';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories';
@@ -25,6 +29,7 @@ export const actions: Actions = {
     const rate = checkRateLimit(`contribution:${resolveClientIp(request, getClientAddress)}`, 5, 60_000);
     if (!rate.allowed) return fail(429, { error: 'Too many attempts. Please wait a minute and try again.', values });
     if (values.privacyAccepted !== 'yes') return fail(400, { error: 'Please agree to the Privacy Policy before submitting.', values });
+    let canonicalEntityId: string | undefined;
     const contextSlug = String(form.get('contextSlug') ?? form.get('guideSlug') ?? '');
     const contextType = String(form.get('contextType') ?? 'guide');
     if (contextSlug) {
@@ -45,6 +50,15 @@ export const actions: Actions = {
         title = (await loadArticleBySlug(contextSlug, platform?.env))?.data.title;
         path = `/guides/${contextSlug}`;
       }
+      const requestedEntity = String(form.get('canonicalEntityId') ?? '');
+      canonicalEntityId = requestedEntity || (contextType === 'guide' ? 'guide:' : contextType === 'document' ? 'document:' : 'collection:') + contextSlug;
+      const [entity] = await (await getDb(platform?.env)).select().from(directoryEntities).where(eq(directoryEntities.id, canonicalEntityId)).limit(1);
+      const publicEntity = (await allDirectoryEntities(platform?.env)).find((item) => item.id === canonicalEntityId && item.available);
+      const expectedId = (contextType === 'guide' ? 'guide:' : 'document:') + contextSlug;
+      if (!entity || !publicEntity || (contextType !== 'directory' && canonicalEntityId !== expectedId) ||
+          (requestedEntity && contextType === 'directory' && entity.collectionSlug !== contextSlug)) {
+        return fail(400, { error: 'This record is unavailable. Please reload and try again.', values });
+      }
       if (!title) return fail(400, { error: 'This page is unavailable. Please try again later.', values });
       values.type = 'correction';
       if (!values.message.trim()) return fail(400, { error: 'Enter your suggested changes.', values });
@@ -64,7 +78,7 @@ ${values.message}`;
       return fail(400, { error: 'Verification could not be completed. Please try again.', values });
     }
     try {
-      await createContribution(parsed.data, platform?.env);
+      await createContribution(parsed.data, platform?.env, canonicalEntityId);
     } catch {
       return fail(503, { error: 'Your contribution could not be saved. Please try again.', values });
     }

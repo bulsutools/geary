@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { deleteContribution, getContribution, setContributionStatus } from '#lib/server/repositories/contributions';
+import { contributionInboxHref } from '#lib/contribution-review';
 
 export const load: PageServerLoad = async ({ locals, params, platform }) => {
   if (!locals.adminUser) error(401, 'Sign in required');
@@ -20,13 +21,13 @@ export const actions: Actions = {
       return fail(400, { error: 'Could not update this contribution.' });
     }
   },
-  delete: async ({ params, locals, platform }) => {
+  delete: async ({ request, params, locals, platform }) => {
     if (locals.adminUser?.role !== 'admin') error(403, 'Only administrators can delete contributions.');
     try {
       await deleteContribution(params.id, locals.adminUser.githubLogin, platform?.env);
     } catch {
       return fail(400, { error: 'Could not delete this contribution.' });
     }
-    redirect(303, '/admin/contributions?deleted=1');
+    redirect(303, contributionInboxHref(new URL(request.url).searchParams.get('status'), true));
   },
 };

@@ -26,20 +26,9 @@ Geary is built for low cognitive load, predictable navigation, and a clear BulSU
 | User interface aesthetics | Slate-Paper (`#F8F9FA`) surfaces keep reading clean without glare; `1px` cool borders (`#DEE2E6`) replace heavy shadows; article prose (`~65ch`) has no decorative watermarks or popups. |
 | Accessibility | Meets WCAG 2.1 Level AA color contrast (`>= 4.5:1` normal text), semantic HTML5 landmarks, visible `:focus-visible` outlines, and zero horizontal overflow at `375px`, `768px`, and `1280px`. |
 
-### 1.3 Cross-Feature Integration
+### 1.3 Guide resource cards
 
-Geary's five core domains form one student information system: Student Guides, Documents, Directories, Campus Map, and Academic Calendar. When a resource from another domain helps a student complete their current task, make it accessible at the point of need. Each connection should reduce the effort it takes to complete that task.
-
-1. **Context over completeness.** Add a relationship when it helps the student act or decide. A shared topic alone is insufficient.
-2. **Contextual navigation.** Surface the resource where the need comes up, with a label that makes its destination or purpose clear.
-3. **Single source of truth.** Keep each domain authoritative for its own data. Reference the authoritative resource and avoid maintaining separate copies of its details.
-4. **Bidirectional relationships.** Surface the relationship in both directions where each direction helps a student. Derive the reverse relationship from the same reference where practical.
-5. **Progressive disclosure.** Present essential information first. Keep supplementary links or details easy to find without interrupting the main task.
-6. **Standalone usefulness.** Keep each resource useful on its own. Cross-feature links should support the task without requiring unnecessary trips to other pages.
-7. **Graceful degradation.** If a relationship is missing or its target is unavailable, omit the supplemental entry and keep the current resource and its primary actions usable.
-8. **Maintainability.** Every cross-feature relationship must be discoverable, maintainable, and safely removable through Geary's normal content management workflow. Show who owns the relationship and how to resolve it from both the source and target editors.
-
-For example, a guide can link to a required form at the relevant step, and the document can link back to a guide that explains how to use it. A directory office can link to its Campus Map location, and a calendar event can link to a guide that explains the procedure students need to follow. These examples illustrate where a connection can help.
+Place a Geary resource card next to the instruction it supports. Use cards for destinations that help the student act. Keep the guide useful when the destination is unavailable.
 
 ## 2. Color system and design tokens
 
