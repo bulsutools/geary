@@ -34,7 +34,7 @@
       <span>Directories</span>
     </h1>
     <p class="mt-4 text-pretty text-base sm:text-lg leading-relaxed text-ink-secondary">
-      Explore BulSU programs, campus offices, and recognized student organizations.
+      Browse directories for information about BulSU and campus life.
     </p>
   </div>
 

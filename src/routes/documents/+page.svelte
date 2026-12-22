@@ -159,10 +159,25 @@
         <span class="min-w-0 flex-1">
           <span class="block font-heading text-sm font-semibold text-ink-primary">{doc.name}</span>
           <span class="mt-0.5 block line-clamp-1 text-xs text-ink-secondary">{doc.shortDescription}</span>
-          <span class="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-muted">
-            <span>{categoryMeta.title}</span>
-            {#if doc.summary?.fee}<span>{doc.summary.fee}</span>{/if}
-            {#if doc.summary?.processingTime}<span>{doc.summary.processingTime}</span>{/if}
+          <span class="mt-2 flex flex-wrap items-start justify-start gap-x-3 gap-y-1 text-xs text-ink-muted">
+            <span class="flex min-w-0 items-start gap-1.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-px size-3.5 shrink-0">
+                <path d="M20 13 13 20 4 11V4h7l9 9Z" /><path d="M8 8h.01" />
+              </svg>
+              <span class="min-w-0 break-words"><span class="sr-only">Category </span>{categoryMeta.title}</span>
+            </span>
+            <span class="flex min-w-0 items-start gap-1.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-px size-3.5 shrink-0">
+                <rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M7 12h.01m10 0h.01" />
+              </svg>
+              <span class="min-w-0 break-words"><span class="sr-only">Fee </span>{doc.summary?.fee || '—'}</span>
+            </span>
+            <span class="flex min-w-0 items-start gap-1.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-px size-3.5 shrink-0">
+                <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+              </svg>
+              <span class="min-w-0 break-words"><span class="sr-only">Processing time </span>{doc.summary?.processingTime || '—'}</span>
+            </span>
           </span>
         </span>
       </a>

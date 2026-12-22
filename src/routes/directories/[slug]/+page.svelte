@@ -111,8 +111,12 @@
       verifiedBy={dir.verifiedBy}
     />
 
-    {#if dir.notes}
-      <div class="whitespace-pre-line rounded-xl border border-border-subtle bg-surface-card p-4 text-sm text-ink-secondary">{dir.notes}</div>
+    {#if data.notesHtml}
+      <div class="rounded-xl border border-border-subtle bg-surface-card p-4">
+        <div class="geary-prose max-w-none! text-sm! text-ink-secondary! [&>*:last-child]:mb-0">
+          {@html data.notesHtml}
+        </div>
+      </div>
     {/if}
     <div class="flex flex-wrap gap-2">
       <input type="search" aria-label="Search directory" placeholder="Search entries…" class={control} bind:value={query} />

@@ -3,6 +3,7 @@ import { loadLocationOfficeContacts, publicDirectoryRelationships, type Location
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { renderDirectoryNotes } from '#lib/server/markdown';
 import { formatArticleDate } from '#lib/articles';
 import { getArticleFreshness } from '#lib/freshness';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
@@ -34,6 +35,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     relationships,
     officeContacts,
     directory,
+    notesHtml: directory.notes?.trim() ? renderDirectoryNotes(directory.notes) : '',
     directoryUrl,
     formattedDate: formatArticleDate(updatedDate),
     freshness: getArticleFreshness({
