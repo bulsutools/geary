@@ -54,6 +54,33 @@ export function isSafeHref(href: string): boolean {
   }
 }
 
+const safeTextRenderer = {
+  html(token: Tokens.HTML | Tokens.Tag) {
+    return escapeHtml(token.raw);
+  },
+  link(this: { parser: { parseInline(tokens: Tokens.Generic[]): string } }, token: Tokens.Link) {
+    const text = this.parser.parseInline(token.tokens);
+    if (!isSafeHref(token.href)) return text;
+    const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : '';
+    return `<a href="${escapeHtml(token.href)}"${titleAttr}>${text}</a>`;
+  },
+};
+
+const notesMarkdown = new Marked({
+  gfm: true,
+  breaks: true,
+  renderer: {
+    ...safeTextRenderer,
+    image(token: Tokens.Image) {
+      return escapeHtml(token.text);
+    },
+  },
+});
+
+export function renderDirectoryNotes(notes: string): string {
+  return notesMarkdown.parse(notes, { async: false });
+}
+
 /** Validate frontmatter + compile GFM HTML, headings, and preview for an article. */
 export function compileArticle(
   slug: string,
@@ -80,6 +107,7 @@ export function compileArticle(
 
   marked.use({
     renderer: {
+      ...safeTextRenderer,
       heading(this: { parser: { parseInline(tokens: Tokens.Generic[]): string } }, token: Tokens.Heading) {
         const innerHtml = this.parser.parseInline(token.tokens);
         const plainText = extractPlainText(token.tokens).trim();
@@ -95,15 +123,6 @@ export function compileArticle(
         if (token.lang !== 'geary-card') return false;
         const card = parseGuideCardBlock(token.text);
         return card ? `<div data-geary-card="${escapeHtml(encodeURIComponent(JSON.stringify(card)))}"></div>\n` : '';
-      },
-      html(token: Tokens.HTML | Tokens.Tag) {
-        return escapeHtml(token.raw);
-      },
-      link(this: { parser: { parseInline(tokens: Tokens.Generic[]): string } }, token: Tokens.Link) {
-        const text = this.parser.parseInline(token.tokens);
-        if (!isSafeHref(token.href)) return text;
-        const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : '';
-        return `<a href="${escapeHtml(token.href)}"${titleAttr}>${text}</a>`;
       },
     },
   });

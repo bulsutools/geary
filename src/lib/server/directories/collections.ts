@@ -2,7 +2,8 @@ import { asc } from 'drizzle-orm';
 import { getDb } from '#lib/server/db';
 import { mapPaths } from '#lib/server/db/schema';
 import type { DirectoryColumn } from '#lib/directory-columns';
-import type { CustomDirectoryRecord } from '#lib/directory-schema';
+import { mapLocationLinks } from '#lib/map-location-links';
+import type { CustomDirectoryRecord, DirectoryLink } from '#lib/directory-schema';
 import type { StructuredCollectionSlug } from '#lib/directory-collections';
 import type { DbEnv } from '#lib/server/db';
 import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
@@ -20,18 +21,11 @@ export const typedColumns: DirectoryColumn[] = [
 
 function record(
   id: string, name: string, category: string, details: string, href: string,
-  extraLinks: { kind?: string; label: string; url: string }[] = [],
+  extraLinks: DirectoryLink[] = [],
 ): CustomDirectoryRecord {
-  const mappedExtra = extraLinks
-    .filter((link) => link?.url)
-    .map((link) => ({
-      kind: (['facebook', 'instagram', 'x', 'email', 'website', 'phone'].includes(link.kind ?? '') ? link.kind : 'website') as CustomDirectoryRecord['links'][number]['kind'],
-      label: link.label || link.url,
-      url: link.url,
-    }));
   return {
     id, name, category, details, aliases: [],
-    links: [{ kind: 'website', label: 'Open ' + name, url: href }, ...mappedExtra],
+    links: [{ kind: 'website', label: 'Open ' + name, url: href }, ...extraLinks],
   };
 }
 
@@ -59,7 +53,7 @@ export async function loadTypedDirectoryRecords(slug: StructuredCollectionSlug, 
           LOCATION_CATEGORY_LABELS[location.category] ?? location.category,
           [building.name, location.floor, location.notes, location.phone, ...(location.emails ?? [])].filter(Boolean).join(' · '),
           '/map?' + new URLSearchParams({ building: building.id, location: location.id }),
-          location.links ?? [])),
+          mapLocationLinks(location.links))),
         ...(building.colleges ?? []).map((college) => record(building.id + '::' + college.id, college.name, 'Colleges', building.name,
           '/map?' + new URLSearchParams({ building: building.id, location: college.id }))),
       ]).concat(

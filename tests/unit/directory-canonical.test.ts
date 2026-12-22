@@ -11,6 +11,7 @@ import { loadMapDataset } from '../../src/lib/server/repositories/map';
 import { listDirectoryRelationships, listUnresolvedLegacyRelationships, saveDirectoryRelationship } from '../../src/lib/server/directories/relationships';
 import { publicDirectoryRelationships } from '../../src/lib/server/directories/public-relations';
 import { updateMapConfigPaths } from '../../src/lib/server/repositories/admin';
+import type { DirectoryLink } from '../../src/lib/directory-schema';
 
 const folder = mkdtempSync(join(tmpdir(), 'geary-canonical-test-'));
 const env = { TURSO_DATABASE_URL: 'file:' + join(folder, 'test.db') };
@@ -97,4 +98,25 @@ describe('Canonical directory foundation', () => {
     expect(rels[officeId]?.some((item) => item.href.includes('/map?building=flores-hall'))).toBe(true);
     expect(rels['event:2027-04-10']?.some((item) => item.href === '/documents/transcript-of-records')).toBe(true);
   });
+});
+
+test('campus map directory and map locations use the same stored links', async () => {
+  const { mapLocationLinks } = await import('../../src/lib/map-location-links');
+  const id = 'flores-hall::clinic';
+  const stored = await db.get<{ links_json: string }>(sql`select links_json from map_locations where id = ${id}`);
+  expect(stored).toBeDefined();
+  const link: DirectoryLink = { kind: 'facebook', label: 'Clinic Facebook', url: 'https://www.facebook.com/example' };
+  try {
+    await db.run(sql`update map_locations set links_json = ${JSON.stringify([link])} where id = ${id}`);
+    const [map, directory] = await Promise.all([
+      loadMapDataset(env),
+      loadDirectoryBySlugFromDb('campus-map-directory', env),
+    ]);
+    const location = map.buildings.find(({ id }) => id === 'flores-hall')?.locations.find(({ id }) => id === 'clinic');
+    expect(mapLocationLinks(location?.links)).toEqual([link]);
+    const entry = directory?.records.find((record) => record.id === id);
+    expect(entry && 'links' in entry && entry.links).toContainEqual(link);
+  } finally {
+    await db.run(sql`update map_locations set links_json = ${stored!.links_json} where id = ${id}`);
+  }
 });

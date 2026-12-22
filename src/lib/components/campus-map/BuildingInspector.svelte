@@ -1,6 +1,9 @@
 <script lang="ts">
   import { page } from '$app/state';
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
+  import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
+  import type { DirectoryLink } from '#lib/directory-schema';
+  import { mapLocationLinks } from '#lib/map-location-links';
   import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
   import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
@@ -50,7 +53,7 @@
   }: Props = $props();
 
   let detailsOpen = $state(false);
-  let details = $state<{ title: string; description: string; notes?: string; directoryRecordId?: string; documents?: { slug: string; name: string }[] }>();
+  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; directoryRecordId?: string; documents?: { slug: string; name: string }[] }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
   function openDetails(event: MouseEvent, entry: NonNullable<typeof details>) {
     detailsTrigger = event.currentTarget as HTMLButtonElement;
@@ -433,6 +436,7 @@
                     title: loc.name,
                     description: [building.name, getLocationType(loc), floorLabel].filter(Boolean).join(' · '),
                     notes: loc.notes,
+                    links: mapLocationLinks(loc.links),
                     directoryRecordId: building.id + '::' + loc.id,
                     documents: locationDocuments[`${building.id}/${loc.id}`] ?? [],
                   })}
@@ -465,6 +469,11 @@
         {#if page.data.adminUser}
           <a class="text-sm font-semibold text-brand-crimson hover:underline" href={'/admin/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}>Edit Location</a>
         {/if}
+      </div>
+    {/if}
+    {#if details.links.length}
+      <div class="mt-3" role="group" aria-label="Location links">
+        <DirectoryLinkIcons links={details.links} />
       </div>
     {/if}
     {#if details.notes}<p class="mt-3 text-sm text-ink-secondary">{details.notes}</p>{/if}

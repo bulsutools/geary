@@ -68,13 +68,13 @@
     <p class="mt-4 text-pretty text-base sm:text-lg leading-relaxed text-ink-secondary">
       Browse practical guides to enrollment, academics, scholarships, and student life at BulSU.
     </p>
-    <div role="group" aria-label="Filter student guides by category" class="mt-6 flex flex-wrap items-center justify-center gap-2">
+    <div role="group" aria-label="Filter student guides by category" class="mt-6 flex min-w-0 items-center gap-2 max-md:overflow-x-auto max-md:py-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center">
       {#each data.categories as category (category.slug)}
         <button
           type="button"
           aria-pressed={activeCategory === category.slug}
           onclick={() => (activeCategory = category.slug)}
-          class={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+          class={`cursor-pointer whitespace-nowrap rounded-full max-md:shrink-0 border px-4 py-1.5 text-sm font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
             activeCategory === category.slug
               ? 'border-brand-crimson-solid bg-brand-crimson-solid text-white'
               : 'border-border-subtle bg-surface-card text-ink-primary hover:border-brand-crimson'

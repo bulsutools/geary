@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import {
   loadArticlesFromRawMap,
   parseArticleMarkdown,
+  renderDirectoryNotes,
   slugifyHeading,
 } from '../../src/lib/server/markdown';
 
@@ -94,4 +95,13 @@ Sample body.
     expect(slugifyHeading('FAQ', seen)).toBe('faq');
     expect(slugifyHeading('FAQ', seen)).toBe('faq-1');
   });
+});
+
+test('directory notes render Markdown without interpreting raw HTML or unsafe links', () => {
+  const html = renderDirectoryNotes('**Notice**\nNext line\n\n- [Office](/directories)\n- [Unsafe](javascript:alert%281%29)\n\n<img src=x>\n\n![Logo](https://example.com/logo.png)');
+  expect(html).toContain('<strong>Notice</strong><br>');
+  expect(html).toContain('<li><a href="/directories">Office</a></li>');
+  expect(html).toContain('&lt;img src=x&gt;');
+  expect(html).not.toContain('href="javascript:');
+  expect(html).not.toContain('<img');
 });

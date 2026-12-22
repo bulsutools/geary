@@ -186,6 +186,7 @@
           </label>
           <label class="grid gap-1 text-sm">Directory notes (optional)
             <textarea name="notes" class={field} rows="3" maxlength="6000" bind:value={notes}></textarea>
+            <span class="text-xs text-ink-secondary">Supports Markdown formatting, lists, and links.</span>
           </label>
           <fieldset class="grid gap-3">
             <legend class="mb-2 text-sm font-semibold">Display</legend>
