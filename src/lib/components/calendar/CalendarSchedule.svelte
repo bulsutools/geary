@@ -8,11 +8,12 @@
     return dateFormatter.format(new Date(date + 'T00:00:00Z'));
   }
 
-  const { groups, label, today, selectedDate, onEvent }: {
+  const { groups, label, today, selectedDate, onEvent, onDay }: {
     groups: CalendarScheduleGroup[];
     label: string;
     today: string;
     selectedDate: string;
+    onDay?: (date: string, anchor: HTMLElement) => void;
     onEvent: (event: CalendarEvent, date: string, anchor: HTMLElement) => void;
   } = $props();
 </script>
@@ -25,8 +26,16 @@
       <h3 aria-current={group.date === today ? 'date' : undefined}
         class="mb-1.5 font-heading text-sm font-bold text-ink-secondary sm:mb-0 sm:w-40 sm:shrink-0 sm:pt-3"
         class:text-brand-crimson={group.date === today || group.date === selectedDate}>
-        {group.date ? formatDate(group.date) : 'Dates to be announced'}
-        {#if group.date === today}<span class="ml-1 text-xs">(Today)</span>{/if}
+        {#if onDay && group.date}
+          <button type="button" aria-haspopup="dialog" class="-mx-1 min-h-11 cursor-pointer rounded-md px-1 text-left hover:bg-surface-subtle hover:text-brand-crimson"
+            onclick={(event) => onDay?.(group.date, event.currentTarget)}>
+            {formatDate(group.date)}
+            {#if group.date === today}<span class="ml-1 text-xs">(Today)</span>{/if}
+          </button>
+        {:else}
+          {group.date ? formatDate(group.date) : 'Dates to be announced'}
+          {#if group.date === today}<span class="ml-1 text-xs">(Today)</span>{/if}
+        {/if}
       </h3>
       <ul class="min-w-0 flex-1 divide-y divide-border-subtle">
         {#each group.entries as { event, spans } (event.id)}

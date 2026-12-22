@@ -18,7 +18,7 @@
   const rows = $derived(dir.records.map(toDirectoryRow));
   const visibleColumns = $derived(
     dir.columns.filter(({ type }) => !(
-      (dir.slug === 'academic-calendar-events' || dir.slug === 'university-documents') && type === 'links'
+      (dir.slug === 'academic-calendar-ay-2026-2027' || dir.slug === 'university-documents') && type === 'links'
     )),
   );
   const linkedRecord = $derived(rows.find(({ id }) => id === page.url.searchParams.get('record')));
@@ -84,7 +84,7 @@
     {/if}
     {#if row.subtitle}<span class="block text-xs text-ink-secondary">{row.subtitle}</span>{/if}
   {:else if Array.isArray(value)}
-    <DirectoryLinkIcons links={dir.slug === 'main-campus-locations' ? value.filter((l) => !l.url.startsWith('/map')) : value} />
+    <DirectoryLinkIcons links={dir.slug === 'campus-map-directory' ? value.filter((l) => !l.url.startsWith('/map')) : value} />
   {:else}
     <span class="whitespace-pre-line break-words">{cellText(value) || '—'}</span>
   {/if}
@@ -183,7 +183,7 @@
 {#if details}
   <EntryDetailsDialog bind:open={detailsOpen} title={details.name} description={details.subtitle || dir.title} origin="directory" returnFocus={detailsTrigger}>
     <dl class="mt-3 space-y-3 text-sm">
-      {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'main-campus-locations' && type === 'links')) as column (column.key)}
+      {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'campus-map-directory' && type === 'links')) as column (column.key)}
         <div><dt class="font-semibold">{column.label}</dt><dd>{@render cell(column, details)}</dd></div>
       {/each}
     </dl>
@@ -205,14 +205,14 @@
       </div>
     {/if}
     <div class="mt-4 flex flex-wrap gap-2">
-      {#if dir.slug === 'main-campus-locations'}
+      {#if dir.slug === 'campus-map-directory'}
         {@const mapLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/map')) : undefined}
         {#if mapLink}
           <a href={mapLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
             View on Campus Map
           </a>
         {/if}
-      {:else if dir.slug === 'academic-calendar-events'}
+      {:else if dir.slug === 'academic-calendar-ay-2026-2027'}
         {@const calendarLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/calendar')) : undefined}
         {#if calendarLink}
           <a href={calendarLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">

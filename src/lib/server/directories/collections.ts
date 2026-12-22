@@ -41,14 +41,14 @@ export async function loadTypedDirectoryRecords(slug: StructuredCollectionSlug, 
       const documents = await loadAllDocumentsFromDb(env);
       return documents.map((document) => record(document.slug, document.name, document.category, document.shortDescription, '/documents/' + encodeURIComponent(document.slug)));
     }
-    case 'academic-calendar-events': {
+    case 'academic-calendar-ay-2026-2027': {
       const calendar = await loadCalendarDataset(env, includeInactive);
       return calendar.events.map((event) => record(event.id, event.title,
         CALENDAR_CATEGORY_MAP[event.category]?.label ?? event.category,
         `${event.monthLabel} ${event.dateText} · ${event.academicCycle ?? calendar.meta.academicYear}`,
         '/calendar?' + new URLSearchParams({ month: event.month, event: event.id })));
     }
-    case 'main-campus-locations': {
+    case 'campus-map-directory': {
       const db = await getDb(env);
       const [map, paths] = includeInactive
         ? await Promise.all([loadMapDataset(env), db.select().from(mapPaths).orderBy(asc(mapPaths.sortOrder))])

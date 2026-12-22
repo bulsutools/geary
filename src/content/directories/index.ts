@@ -1,6 +1,6 @@
 import { directoryCollectionSchema, type DirectoryCollection } from '#lib/directory-schema';
 import studentOrganizations from './student-organizations.json';
-import bulsuPrograms from './bulsu-programs.json';
+import bulsuPrograms from './bulsu-programs-ay-2027-2028.json';
 import bulsuOffices from './bulsu-offices.json';
 
 const RAW_DIRECTORIES: readonly unknown[] = [studentOrganizations, bulsuPrograms, bulsuOffices];

@@ -163,7 +163,7 @@ export const GET: RequestHandler = async ({ platform }) => {
               ...rec.aliases,
             ],
           }))
-        : dir.slug === 'bulsu-programs'
+        : dir.slug === 'bulsu-programs-ay-2027-2028'
           ? dir.records.map((rec) => ({
               slug: `${dir.slug}-${rec.id}`,
               kind: 'directory',

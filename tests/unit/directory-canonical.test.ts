@@ -25,15 +25,15 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }));
 describe('Canonical directory foundation', () => {
   test('discovers all typed collections without creating duplicate JSON records', async () => {
     const collections = await loadAllDirectoriesFromDb(env);
-    for (const slug of ['main-campus-locations', 'university-documents', 'academic-calendar-events']) {
+    for (const slug of ['campus-map-directory', 'university-documents', 'academic-calendar-ay-2026-2027']) {
       expect(collections.find((collection) => collection.slug === slug)?.records.length).toBeGreaterThan(0);
     }
-    const publicLocations = collections.find((collection) => collection.slug === 'main-campus-locations')?.records ?? [];
+    const publicLocations = collections.find((collection) => collection.slug === 'campus-map-directory')?.records ?? [];
     expect(publicLocations.some((record) => record.id.startsWith('walkway:') || ('category' in record && record.category === 'Building entrance'))).toBe(false);
-    const adminLocations = (await loadDirectoryBySlugFromDb('main-campus-locations', env, true))?.records ?? [];
+    const adminLocations = (await loadDirectoryBySlugFromDb('campus-map-directory', env, true))?.records ?? [];
     const walkway = adminLocations.find((record) => record.id.startsWith('walkway:'));
     expect(walkway && 'details' in walkway ? walkway.details : '').toMatch(/path$/);
-    const copies = await db.all<{ total: number }>(sql`select count(*) total from directory_records where directory_slug in ('main-campus-locations','university-documents','academic-calendar-events')`);
+    const copies = await db.all<{ total: number }>(sql`select count(*) total from directory_records where directory_slug in ('campus-map-directory','university-documents','academic-calendar-ay-2026-2027')`);
     expect(copies[0]?.total).toBe(0);
     const orphaned = await db.all(sql`pragma foreign_key_check`);
     expect(orphaned).toEqual([]);
@@ -42,7 +42,7 @@ describe('Canonical directory foundation', () => {
   test('typed storage updates appear in both directory and specialized presentation', async () => {
     const original = (await loadMapDataset(env)).buildings.find((building) => building.id === 'flores-hall')!;
     await db.run(sql`update map_buildings set name='Flores Hall updated',center_x=123.5 where id='flores-hall'`);
-    const directory = await loadDirectoryBySlugFromDb('main-campus-locations', env);
+    const directory = await loadDirectoryBySlugFromDb('campus-map-directory', env);
     expect(directory?.records.find((record) => record.id === original.id)?.name).toBe('Flores Hall updated');
     const building = (await loadMapDataset(env)).buildings.find((item) => item.id === original.id)!;
     expect(building.name).toBe('Flores Hall updated');

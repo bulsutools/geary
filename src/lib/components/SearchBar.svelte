@@ -48,14 +48,14 @@
   const { variant = 'hero', enableGlobalShortcut = false }: Props = $props();
 
   const HERO_PLACEHOLDERS = [
-    'Search Geary...',
-    'How to request a TOR or COG?',
-    'How to apply for scholarships?',
-    'BulSU grading system & INC...',
-    'Lost my BulSU student ID...',
-    'Can I graduate with honors?',
-    'How to shift or transfer?',
-    'e-Library Turnitin & iPads...',
+    'Search guides, documents, directories, events, locations...',
+    'Request TOR, Good Moral, or COG',
+    'Find a building, office, or room',
+    'When are midterms or holidays?',
+    'Student organizations & publications',
+    'Satellite campus office contacts',
+    'BulSU programs & min GWA',
+    'How to shift, transfer, or drop',
   ] as const;
 
   const uid = $props.id();

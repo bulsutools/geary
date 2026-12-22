@@ -1,7 +1,7 @@
 ---
 title: "How to Transfer to BulSU"
 category: "enrollment"
-updatedDate: 2026-12-20
+updatedDate: 2026-12-22
 sources:
   - label: "Undergraduate Student Manual of Bulacan State University, BOR Resolution No. 85, Series of 2016"
     url: "https://www.bulsu.edu.ph/assets/downloads/files/student_handbook.pdf"
@@ -81,7 +81,7 @@ Prepare both scanned copies for online filing and physical copies for your Malol
 
 ## Contacts
 
-[University Admissions Office contact details for Main Campus](/directories/main-campus-locations?record=e-library%3A%3Aadmissions-office).
+[University Admissions Office contact details for Main Campus](/directories/campus-map-directory?record=e-library%3A%3Aadmissions-office).
 
 - Email: **admissions@bulsu.edu.ph**
 - Facebook: [BulSU Admissions Office](https://www.facebook.com/BulSUAdmissionsOffice)

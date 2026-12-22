@@ -1,16 +1,34 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { untrack } from 'svelte';
+  import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
+  import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
+  import RowActions from '#lib/components/admin/RowActions.svelte';
+  import FreshnessIndicator from '#lib/components/admin/FreshnessIndicator.svelte';
+  import { control, primaryAction, secondaryAction, recordLink } from '#lib/components/admin/management-styles';
   import { enhance } from '$app/forms';
   import { Dialog, Popover } from 'bits-ui';
   import { CATEGORY_ICON_PATHS, CATEGORY_ICONS, type CategoryIcon } from '../../../data/categories';
-  import type { FreshnessStatus } from '#lib/freshness';
+  import { parseFreshnessFilter } from '#lib/freshness';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
   let query = $state('');
   let categoryFilter = $state('all');
-  let statusFilter = $state<'all' | FreshnessStatus>('all');
+  let statusFilter = $state(untrack(() => parseFreshnessFilter(page.url.searchParams.get('freshness'))));
   let sortBy = $state<'title' | 'freshness' | 'updated'>('title');
   let sortDir = $state<'asc' | 'desc'>('asc');
+  let pageIndex = $state(0);
+  const filtersActive = $derived(Boolean(query.trim()) || categoryFilter !== 'all' || statusFilter !== 'all');
+  const firstPage = () => (pageIndex = 0);
+
+  function clearFilters() {
+    query = '';
+    categoryFilter = 'all';
+    statusFilter = 'all';
+    firstPage();
+  }
+
   let categoriesModalOpen = $state(false);
   let categoryNotice = $state<string | null>(null);
   let categoryIconDrafts = $state<Record<string, CategoryIcon>>({});
@@ -50,149 +68,69 @@
   });
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col">
-  <h1 class="shrink-0 font-heading text-2xl font-bold text-ink-primary">Student Guides</h1>
-
+<div class="space-y-4">
   {#if form?.error}
-    <p role="alert" class="mt-4 shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2.5 text-sm text-brand-crimson">
-      {form.error}
-    </p>
+    <p role="alert" class="rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-3 text-sm text-brand-crimson">{form.error}</p>
   {/if}
 
-  <div class="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-1 flex-wrap items-center gap-2.5">
-      <input
-        type="search"
-        bind:value={query}
-        placeholder="Filter by title, slug, or category..."
-        class="h-10 w-full max-w-xs rounded-lg border border-border-strong bg-surface-card px-3.5 text-sm text-ink-primary placeholder:text-ink-muted"
-      />
-      <select
-        bind:value={categoryFilter}
-        aria-label="Filter by category"
-        class="h-10 rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary"
-      >
+  <ManagementToolbar bind:query searchLabel="Search student guides" onSearch={firstPage} onReset={filtersActive ? clearFilters : undefined}>
+    {#snippet actions()}
+      <button type="button" class={secondaryAction} onclick={() => {
+        categoryNotice = null;
+        categoriesModalOpen = true;
+      }}>Edit categories</button>
+      <a href="/admin/articles/new" class={primaryAction}>New article</a>
+    {/snippet}
+
+    {#snippet filters()}
+      <select bind:value={categoryFilter} onchange={firstPage} aria-label="Filter by category" class={control}>
         <option value="all">All categories</option>
         {#each data.categories as cat (cat.slug)}
           <option value={cat.slug}>{cat.title}</option>
         {/each}
       </select>
-      <select
-        bind:value={statusFilter}
-        aria-label="Filter by freshness"
-        class="h-10 rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary"
-      >
+      <select bind:value={statusFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
         <option value="all">All freshness</option>
-        <option value="current">50%–100%</option>
-        <option value="aging">1%–49%</option>
-        <option value="stale">0%</option>
+        <option value="current">Current (50–100%)</option>
+        <option value="aging">Aging (1–49%)</option>
+        <option value="stale">Stale (0%)</option>
       </select>
-      <div class="inline-flex items-center overflow-hidden rounded-lg border border-border-strong bg-surface-card">
-        <select
-          bind:value={sortBy}
-          aria-label="Sort articles by"
-          class="h-10 bg-transparent px-3 text-sm text-ink-primary focus:outline-none"
-        >
-          <option value="title">Sort: Title</option>
-          <option value="freshness">Sort: Freshness</option>
-          <option value="updated">Sort: Updated</option>
-        </select>
-        <button
-          type="button"
-          onclick={() => {
-            sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-          }}
-          aria-label={sortDir === 'asc' ? 'Sort ascending (click for descending)' : 'Sort descending (click for ascending)'}
-          title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
-          class="flex h-10 w-9 cursor-pointer items-center justify-center border-l border-border-subtle text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
-        >
-          {sortDir === 'asc' ? '↑' : '↓'}
-        </button>
-      </div>
-    </div>
-    <div class="flex items-center gap-2.5">
-      <button
-        type="button"
-        onclick={() => {
-          categoryNotice = null;
-          categoriesModalOpen = true;
-        }}
-        class="cursor-pointer rounded-lg border border-border-strong bg-surface-card px-4 py-2 text-sm font-semibold text-ink-primary hover:border-brand-crimson hover:text-brand-crimson"
-      >
-        Edit categories
+      <select bind:value={sortBy} onchange={firstPage} aria-label="Sort articles by" class={control}>
+        <option value="title">Sort: Title</option>
+        <option value="freshness">Sort: Freshness</option>
+        <option value="updated">Sort: Updated</option>
+      </select>
+      <button type="button" aria-label={sortDir === 'asc' ? 'Sort descending' : 'Sort ascending'}
+        class="size-11 cursor-pointer rounded-lg border border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-subtle"
+        onclick={() => { sortDir = sortDir === 'asc' ? 'desc' : 'asc'; firstPage(); }}>
+        {sortDir === 'asc' ? '↑' : '↓'}
       </button>
-      <a
-        href="/admin/articles/new"
-        class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
-      >
-        New article
-      </a>
-    </div>
-  </div>
+    {/snippet}
+  </ManagementToolbar>
 
-  <div class="mt-4 min-h-0 flex-1 overflow-auto rounded-xl border border-border-subtle bg-surface-card [scrollbar-width:thin]">
-    <table class="w-full text-left text-sm">
-      <thead class="sticky top-0 z-10 border-b border-border-subtle bg-surface-subtle text-xs uppercase text-ink-muted">
-        <tr>
-          <th class="px-4 py-2.5">Title</th>
-          <th class="px-4 py-2.5">Category</th>
-          <th class="px-4 py-2.5">Freshness</th>
-          <th class="px-4 py-2.5">Updated</th>
-          <th class="px-4 py-2.5 text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-border-subtle">
-        {#each filtered as article (article.slug)}
-          <tr>
-            <td class="px-4 py-2.5">
-              <a href={`/admin/articles/${article.slug}`} class="font-medium text-ink-primary hover:text-brand-crimson">
-                {article.title}
-              </a>
-              <div class="text-xs text-ink-muted">/guides/{article.slug}</div>
-            </td>
-            <td class="px-4 py-2.5 text-ink-secondary">{article.category}</td>
-            <td class="whitespace-nowrap px-4 py-2.5">
-              {#if article.freshness.status === 'current'}
-                <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  {article.freshness.score}%
-                </span>
-              {:else if article.freshness.status === 'aging'}
-                <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                  {article.freshness.score}%
-                </span>
-              {:else}
-                <span class="inline-flex rounded bg-brand-crimson-wash px-2 py-0.5 text-xs font-medium text-brand-crimson">
-                  {article.freshness.score}%
-                </span>
-              {/if}
-            </td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-xs text-ink-muted">{article.updatedDate}</td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-right">
-              <div class="inline-flex items-center gap-2">
-                <a
-                  href={`/admin/articles/${article.slug}`}
-                  class="rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary hover:border-brand-crimson hover:text-brand-crimson"
-                >
-                  Edit
-                </a>
-                <form method="POST" action="?/delete" use:enhance={({ cancel }) => {
-                    if (!window.confirm('Delete this student guide?')) cancel();
-                }}>
-                  <input type="hidden" name="slug" value={article.slug} />
-                  <button
-                    type="submit"
-                    class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-                  >
-                    Delete
-                  </button>
-                </form>
-              </div>
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+  <ManagementTable
+    label="Student guides"
+    rows={filtered}
+    rowKey={(article) => article.slug}
+    columns={['Title', 'Category', 'Freshness', 'Updated', { label: 'Actions', class: 'w-20 text-right' }]}
+    empty="No student guides yet."
+    noResults={filtersActive && data.articles.length > 0}
+    bind:pageIndex
+  >
+    {#snippet cells(article)}
+      {@const href = `/admin/articles/${article.slug}`}
+      <td class="min-w-64">
+        <a {href} class={recordLink}>{article.title}</a>
+        <p class="mt-0.5 max-w-52 truncate text-xs text-ink-muted sm:max-w-80" title={`/guides/${article.slug}`}>/guides/{article.slug}</p>
+      </td>
+      <td class="text-ink-secondary">{article.category}</td>
+      <td><FreshnessIndicator freshness={article.freshness} /></td>
+      <td class="whitespace-nowrap text-ink-secondary">{article.updatedDate}</td>
+      <td class="text-right">
+        <RowActions label={article.title} editHref={href} action="?/delete" fields={{ slug: article.slug }} confirmation="Delete this student guide?" />
+      </td>
+    {/snippet}
+  </ManagementTable>
 </div>
 
 <Dialog.Root bind:open={categoriesModalOpen}>

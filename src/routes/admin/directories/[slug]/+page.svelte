@@ -5,7 +5,8 @@
   import TypedDirectoryEditor from '#lib/components/TypedDirectoryEditor.svelte';
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
-  import { onMount, tick, untrack } from 'svelte';
+  import { getContext, onMount, tick, untrack } from 'svelte';
+  import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import { Dialog, DropdownMenu, Tabs } from 'bits-ui';
   import { CATEGORY_ICONS } from '../../../../data/categories';
   import { cellText, toDirectoryRow, type DirectoryColumn, type DirectoryRow } from '#lib/directory-columns';
@@ -71,28 +72,31 @@
       return { ...link, label: link.label.trim() || raw, url: prefix && !raw.includes(':') ? prefix + raw : raw };
     }) : cell])),
   } : {});
+  const registerHeader = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
+  $effect(() => {
+    if (data.typedDocument || data.typedCalendar || data.typed) return;
+    return registerHeader(directoryHeaderActions, undefined, { title: 'Edit Directory', backHref: '/admin/directories' });
+  });
 </script>
+
+{#snippet directoryHeaderActions()}
+  <div class="flex flex-wrap gap-2">
+    <a href={`/directories/${dir.slug}`} target="_blank" rel="noopener noreferrer" class={button}>View public</a>
+    <button type="button" class={primary} bind:this={addRecordButton} onclick={(event) => edit(undefined, event.currentTarget)}>Add record</button>
+  </div>
+{/snippet}
 
 {#if data.typedDocument}
   <a href="/admin/directories/university-documents" class="mb-3 text-sm text-ink-secondary">← University Documents</a>
   <AdminDocumentEditor mode="edit" document={data.typedDocument} offices={data.offices} verifierName={data.verifierName} saveAction={'?/save&record=' + encodeURIComponent(data.typedDocument.slug)} verifyAction={'?/verifyToday&record=' + encodeURIComponent(data.typedDocument.slug)} errorMessage={form?.error} savedMessage={form?.savedDocument ? 'Document saved.' : null} />
 {:else if data.typedCalendar}
-  <a href="/admin/directories/academic-calendar-events" class="mb-3 text-sm text-ink-secondary">← Academic Calendar Events</a>
+  <a href="/admin/directories/academic-calendar-ay-2026-2027" class="mb-3 text-sm text-ink-secondary">← Academic Calendar (A.Y. 2026-2027)</a>
   <AdminCalendarEditor data={data.typedCalendar} {form} />
 {:else if data.typed}
   <TypedDirectoryEditor directory={dir} record={data.typedRecord} saved={Boolean(form?.savedTyped)} error={form?.error} />
 {:else}
 <div class="directory-editor min-w-0 space-y-4">
-  <header class="flex flex-wrap items-end justify-between gap-3">
-    <div class="min-w-0">
-      <a href="/admin/directories" class="text-sm font-medium text-ink-secondary hover:text-brand-crimson">← Directories</a>
-      <h1 class="mt-1 break-words font-heading text-xl font-bold text-ink-primary">{dir.title}</h1>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <a href={`/directories/${dir.slug}`} target="_blank" rel="noopener noreferrer" class={button}>View public</a>
-      <button type="button" class={primary} bind:this={addRecordButton} onclick={(event) => edit(undefined, event.currentTarget)}>Add record</button>
-    </div>
-  </header>
+  <h1 class="break-words font-heading text-2xl font-bold text-ink-primary">{dir.title}</h1>
 
   {#if form?.error && !entry}
     <p role="alert" class="rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2 text-sm text-brand-crimson">{form.error}</p>

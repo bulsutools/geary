@@ -4,4 +4,4 @@
   const { data, form }: PageProps = $props();
 </script>
 
-<AdminCalendarEditor {data} {form} />
+<AdminCalendarEditor {data} {form} sharedHeader />

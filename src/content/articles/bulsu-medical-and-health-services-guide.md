@@ -2,7 +2,7 @@
 title: "BulSU Medical Services and Student Insurance Guide"
 category: "health"
 categoryIcon: "health"
-updatedDate: 2026-12-20
+updatedDate: 2026-12-22
 sources:
   - label: "Bulacan State University Citizen's Charter 2026 (1st Edition) - Health Services & Office of Student Welfare"
     url: "https://bulsu.edu.ph/assets/transparency/bulsu-citizens-charter-2026-1st-edition.pdf"
@@ -18,7 +18,7 @@ Enrolled BulSU students get free walk-in care and medical certificates at Univer
 
 ## University Health Services clinic hours and care
 
-The [Main Campus clinic](/map?building=flores-hall&location=clinic) is open **Monday to Friday from 8:00 AM to 5:00 PM**. See [University Health Services contact details](/directories/main-campus-locations?record=flores-hall%3A%3Aclinic). During peak freshman enrollment periods, medical and dental exams may move to temporary campus venues such as Valencia Hall. Check [BulSU Health Services Main Campus](https://www.facebook.com/bulsuclinicmain) or Admissions posts before lining up.
+The [Main Campus clinic](/map?building=flores-hall&location=clinic) is open **Monday to Friday from 8:00 AM to 5:00 PM**. See [University Health Services contact details](/directories/campus-map-directory?record=flores-hall%3A%3Aclinic). During peak freshman enrollment periods, medical and dental exams may move to temporary campus venues such as Valencia Hall. Check [BulSU Health Services Main Campus](https://www.facebook.com/bulsuclinicmain) or Admissions posts before lining up.
 
 A University Physician, a dentist, and nurses staff the clinic. Enrolled students get free access to:
 

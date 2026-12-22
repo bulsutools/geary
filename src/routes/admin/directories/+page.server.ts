@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ platform }) => {
       freshness: getArticleFreshness({
         updatedDate: dir.updatedDate,
         category:
-          dir.slug === 'bulsu-programs'
+          dir.slug === 'bulsu-programs-ay-2027-2028'
             ? 'academics'
             : dir.slug === 'satellite-campus-offices'
               ? 'campus'

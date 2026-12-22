@@ -64,10 +64,11 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await page.goto('/admin/contributions');
       const filters = page.getByRole('navigation', { name: 'Filter contributions by status' });
       await filters.getByRole('link', { name: 'New', exact: true }).click();
+      await page.getByLabel('Rows per page').selectOption('30');
       const card = page.locator(`a[href^="/admin/contributions/${id}"]`);
       await expect(card).toBeVisible();
       await expect(card).toContainText(`Private contribution ${id}`);
-      const listBounds = (await page.getByRole('list', { name: 'Contributions', exact: true }).boundingBox())!;
+      const listBounds = (await page.getByRole('region', { name: 'Contributions table', exact: true }).boundingBox())!;
       await card.scrollIntoViewIfNeeded();
       const scrollTop = await page.evaluate(() => window.scrollY);
       expect(scrollTop).toBeGreaterThan(0);
@@ -78,7 +79,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       expect(detailBounds.width).toBeCloseTo(listBounds.width, 0);
       expect(detailBounds.x).toBeCloseTo(listBounds.x, 0);
       await expect(page.locator('article script')).toHaveCount(0);
-      await page.getByRole('link', { name: 'Back to contributions' }).click();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
       await expect(filters.getByRole('link', { name: 'New', exact: true })).toHaveAttribute('aria-current', 'true');
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollTop, 0);
       await card.click();
@@ -119,15 +120,35 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     }
   });
 
+  test('overview links its operational metrics to the matching management views', async ({ page, baseURL }) => {
+    const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+    await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+    await page.goto('/admin', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Requires attention' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Freshness totals' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Information inventory' })).toBeVisible();
+    for (const route of ['articles', 'documents', 'directories']) {
+      const link = page.locator(`a[href="/admin/${route}?freshness=stale"]`).last();
+      await link.click();
+      await expect(page.getByRole('combobox', { name: 'Filter by freshness' })).toHaveValue('stale');
+      await page.goto('/admin', { waitUntil: 'networkidle' });
+    }
+    await page.getByRole('button', { name: 'Create', exact: true }).press('Enter');
+    await page.getByRole('menuitem', { name: 'Document', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/documents\/new$/);
+  });
+
   test('admin navigation adapts to desktop and mobile layouts', async ({ page, baseURL }) => {
     const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
     await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/admin');
-    await expect(page.getByRole('link', { name: /^New Contributions\s+\d+$/ })).toBeVisible();
+    await expect(page.locator('a[href="/admin/contributions?status=new"]').filter({ hasText: /^New\s+\d+$/ })).toBeVisible();
     const sidebar = page.getByRole('navigation', { name: 'Admin navigation', exact: true });
     await expect(sidebar).toBeVisible();
-    await expect(page.locator('header')).toBeHidden();
+    const workspaceHeader = page.locator('header').filter({ has: page.getByRole('button', { name: 'Account menu' }) });
+    await expect(workspaceHeader).toBeVisible();
     const account = page.getByRole('button', { name: 'Account menu' });
     const theme = page.getByRole('button', { name: 'Choose color theme' });
     await expect(account).toBeVisible();
@@ -135,13 +156,16 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     const accountBounds = await account.boundingBox();
     const themeBounds = await theme.boundingBox();
     expect(Math.abs(accountBounds!.y - themeBounds!.y)).toBeLessThan(5);
-    expect(accountBounds!.y).toBeGreaterThan(800);
+    expect(accountBounds!.y).toBeLessThan(64);
+    await expect(workspaceHeader.getByRole('button', { name: 'Account menu' })).toBeVisible();
     await account.click();
     await expect(page.getByRole('link', { name: 'Account Settings' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sidebar.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
     await sidebar.getByRole('link', { name: 'Campus Map' }).click();
-    await expect(page.getByRole('heading', { name: 'Campus Map Editor' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Campus Map', exact: true })).toBeVisible();
+    await expect(workspaceHeader.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
+    await expect(workspaceHeader.getByRole('button', { name: 'Discard', exact: true })).toBeVisible();
     const tools = page.getByRole('toolbar', { name: 'Map editing tools' });
     const selectTool = tools.getByRole('button', { name: 'Select', exact: true });
     await expect(selectTool).toHaveAttribute('aria-pressed', 'true');
@@ -257,11 +281,53 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(inspector.getByRole('heading', { name: 'Marker position' })).toBeVisible();
     await expect(inspector.getByRole('spinbutton', { name: 'X', exact: true })).toBeVisible();
     await expect(inspector.getByText('Advanced')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Admin navigation', exact: true }).click();
     const mobileNav = page.getByRole('navigation', { name: 'Admin mobile navigation' });
     await expect(mobileNav).toBeVisible();
     await mobileNav.getByRole('link', { name: 'Student Guides' }).click();
     await expect(page).toHaveURL(/\/admin\/articles\/?$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('management lists share the workspace without losing search, pagination or row actions', async ({ page, baseURL }) => {
+    const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+    await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+    await page.setViewportSize({ width: 375, height: 812 });
+
+    for (const [path, title, table] of [
+      ['articles', 'Student Guides', 'Student guides'],
+      ['documents', 'Documents', 'Documents'],
+      ['directories', 'Directories', 'Directory collections'],
+      ['contributions', 'Contributions', 'Contributions'],
+      ['users', 'Users', 'Users'],
+    ]) {
+      await page.goto(`/admin/${path}`, { waitUntil: 'networkidle' });
+      await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toHaveCount(1);
+      await expect(page.getByRole('table', { name: table, exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/admin/articles', { waitUntil: 'networkidle' });
+    const articles = page.getByRole('table', { name: 'Student guides' });
+    const firstLink = articles.getByRole('link').first();
+    const firstTitle = (await firstLink.textContent())!.trim();
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect(firstLink).not.toHaveText(firstTitle);
+    await page.getByRole('searchbox', { name: 'Search student guides' }).fill('no-such-guide-8675309');
+    await expect(page.getByText('No records match these filters.')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(firstLink).toHaveText(firstTitle);
+
+    await articles.getByRole('button', { name: `Actions for ${firstTitle}` }).click();
+    await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveAttribute('href', (await firstLink.getAttribute('href'))!);
+    const confirmation = page.waitForEvent('dialog').then(async (dialog) => {
+      expect(dialog.message()).toBe('Delete this student guide?');
+      await dialog.dismiss();
+    });
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await confirmation;
+    await expect(firstLink).toHaveText(firstTitle);
   });
 
   test('an admin can create and move a building entrance', async ({ page, request, baseURL }) => {

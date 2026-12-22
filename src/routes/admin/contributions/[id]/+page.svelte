@@ -2,7 +2,8 @@
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import { AlertDialog, DropdownMenu } from 'bits-ui';
-  import { untrack } from 'svelte';
+  import { getContext, untrack } from 'svelte';
+  import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import {
     contributionFilter, contributionInboxHref, contributionStatuses,
     contributionStatusLabels, contributionStatusStyles, contributionTypeLabels,
@@ -21,36 +22,40 @@
   let actionsButton = $state<HTMLButtonElement | null>(null);
 
   $effect(() => { reviewStatus = data.contribution.status; });
+
+  const registerHeader = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
+  $effect(() => {
+    const headerTitle = contributionTypeLabels[data.contribution.type] ?? data.contribution.type;
+    return registerHeader(data.canDelete ? contributionHeaderActions : undefined, undefined, {
+      title: headerTitle,
+      backHref: contributionInboxHref(filter),
+    });
+  });
 </script>
 
+{#snippet contributionHeaderActions()}
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger type="button" bind:ref={actionsButton}
+      class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-3 text-sm font-medium text-ink-secondary hover:border-brand-crimson hover:text-ink-primary">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+      More actions
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content align="end" sideOffset={5} onCloseAutoFocus={(event) => { if (deleteOpen) event.preventDefault(); }}
+        class="geary-popover z-50 rounded-lg border border-border-subtle bg-surface-card p-1 shadow-lg">
+        <DropdownMenu.Item onSelect={() => { deleteError = ''; deleteOpen = true; }}
+          class="cursor-pointer rounded-md px-3 py-2 text-sm text-brand-crimson data-highlighted:bg-brand-crimson-wash">Delete contribution</DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>
+{/snippet}
+
 <div class="min-w-0 space-y-4">
-  <header class="space-y-2">
-    <a href={contributionInboxHref(filter)} class="inline-flex text-sm font-medium text-ink-secondary hover:text-brand-crimson hover:underline">← Back to contributions</a>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex min-w-0 flex-wrap items-center gap-2.5">
-        <h1 class="font-heading text-2xl font-bold text-ink-primary">{contributionTypeLabels[data.contribution.type] ?? data.contribution.type}</h1>
-        {#if status !== 'all'}
-          <span class={`rounded-full px-2.5 py-1 text-xs font-medium ${contributionStatusStyles[status]}`}>{contributionStatusLabels[status]}</span>
-        {/if}
-      </div>
-      {#if data.canDelete}
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger type="button" bind:ref={actionsButton}
-            class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-3 text-sm font-medium text-ink-secondary hover:border-brand-crimson hover:text-ink-primary">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
-            More actions
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content align="end" sideOffset={5} onCloseAutoFocus={(event) => { if (deleteOpen) event.preventDefault(); }}
-              class="geary-popover z-50 rounded-lg border border-border-subtle bg-surface-card p-1 shadow-lg">
-              <DropdownMenu.Item onSelect={() => { deleteError = ''; deleteOpen = true; }}
-                class="cursor-pointer rounded-md px-3 py-2 text-sm text-brand-crimson data-highlighted:bg-brand-crimson-wash">Delete contribution</DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-      {/if}
+  {#if status !== 'all'}
+    <div>
+      <span class={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${contributionStatusStyles[status]}`}>{contributionStatusLabels[status]}</span>
     </div>
-  </header>
+  {/if}
 
   <div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
     <article class="min-w-0 space-y-5 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-6">

@@ -6,7 +6,7 @@
   import { formatCalendarDay, parseEventDateSpans } from '#lib/calendar';
   import CalendarOverlay from './CalendarOverlay.svelte';
 
-  let { relationships = {}, open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), presidentialNote }: {
+  let { relationships = {}, open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), presidentialNote, onAdd, onEdit, onDelete }: {
     relationships?: Record<string, ResourceAction[]>;
     open?: boolean;
     mobile: boolean;
@@ -16,7 +16,19 @@
     events: CalendarEvent[];
     event?: CalendarEvent | null;
     presidentialNote: string;
+    onAdd?: (date: string, trigger?: HTMLElement) => void;
+    onEdit?: (event: CalendarEvent, trigger?: HTMLElement) => void;
+    onDelete?: (event: CalendarEvent, trigger?: HTMLElement) => void;
   } = $props();
+
+  const actionClass = 'inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border-strong px-3 text-sm font-semibold hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson';
+
+  async function handoff(action: (trigger?: HTMLElement) => void) {
+    const trigger = returnFocus();
+    open = false;
+    await tick();
+    action(trigger);
+  }
 
   let showBack = $state(false);
   const title = $derived(event?.title ?? (date ? formatCalendarDay(date) : 'Events with dates to be announced'));
@@ -47,9 +59,23 @@
         <li>{event.monthLabel} · Date to be announced</li>
       {/each}
     </ul>
+    {#if onEdit && event.lifecycle && event.lifecycle !== 'active'}
+      <p class="mt-2 text-sm font-medium capitalize text-ink-secondary">{event.lifecycle}</p>
+    {/if}
     {#if event.subjectToPresidentialChange}<p class="mt-3 text-sm text-ink-secondary">{presidentialNote}</p>{/if}
 
     <DirectoryRelatedRecords actions={relationships['event:' + event.id]} />
+    {#if onEdit || onDelete}
+      {@const selected = event}
+      <div class="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+        {#if onEdit}
+          <button type="button" class={actionClass} onclick={() => void handoff((trigger) => onEdit?.(selected, trigger))}>Edit event</button>
+        {/if}
+        {#if onDelete}
+          <button type="button" class={actionClass + ' text-brand-crimson'} onclick={() => void handoff((trigger) => onDelete?.(selected, trigger))}>Delete event</button>
+        {/if}
+      </div>
+    {/if}
     {#if showBack}
       <button type="button" onclick={() => showDetails(null)} class="mt-3 min-h-10 cursor-pointer rounded-lg border border-border-strong px-3 text-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">Back to events</button>
     {/if}
@@ -69,6 +95,11 @@
           </li>
         {/each}
       </ul>
+    {/if}
+    {#if onAdd && date}
+      <div class="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+        <button type="button" class={actionClass + ' bg-brand-crimson-solid text-white hover:bg-brand-crimson-solid hover:opacity-90'} onclick={() => void handoff((trigger) => onAdd?.(date, trigger))}>Add event</button>
+      </div>
     {/if}
   {/if}
 </CalendarOverlay>

@@ -19,7 +19,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/documents/transcript-of-records',
       '/directories',
       '/directories/student-organizations',
-      '/directories/bulsu-programs',
+      '/directories/bulsu-programs-ay-2027-2028',
       '/directories/bulsu-offices',
       '/calendar',
       '/contribute',
@@ -108,7 +108,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/documents/transcript-of-records',
       '/directories',
       '/directories/student-organizations',
-      '/directories/bulsu-programs',
+      '/directories/bulsu-programs-ay-2027-2028',
       '/directories/bulsu-offices',
       '/guides?category=enrollment',
       '/guides?category=documents',
@@ -318,14 +318,14 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await page.keyboard.press('Escape');
     await expect(explore).toBeFocused();
 
-    const tablist = page.getByRole('tablist', { name: 'Filter student guides by category' });
-    const viewAllTab = tablist.getByRole('tab', { name: 'View all' });
-    await expect(viewAllTab).toHaveAttribute('aria-selected', 'true');
-    const secondTab = tablist.getByRole('tab').nth(1);
-    await secondTab.click();
-    await expect(secondTab).toHaveAttribute('aria-selected', 'true');
-    await viewAllTab.click();
-    await expect(viewAllTab).toHaveAttribute('aria-selected', 'true');
+    const filterGroup = page.getByRole('group', { name: 'Filter student guides by category' });
+    const firstChip = filterGroup.getByRole('button').first();
+    await expect(firstChip).toHaveAttribute('aria-pressed', 'true');
+    const secondChip = filterGroup.getByRole('button').nth(1);
+    await secondChip.click();
+    await expect(secondChip).toHaveAttribute('aria-pressed', 'true');
+    await firstChip.click();
+    await expect(firstChip).toHaveAttribute('aria-pressed', 'true');
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.locator('#mobile-menu-toggle').click();
@@ -467,7 +467,7 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
       '/documents/transcript-of-records',
       '/directories',
       '/directories/student-organizations',
-      '/directories/bulsu-programs',
+      '/directories/bulsu-programs-ay-2027-2028',
       '/directories/bulsu-offices',
       '/guides?category=enrollment',
       '/guides/can-i-graduate-with-honors',

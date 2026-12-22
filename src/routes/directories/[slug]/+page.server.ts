@@ -1,3 +1,4 @@
+import { renamedDirectorySlug } from '#lib/directory-collections';
 import { loadLocationOfficeContacts, publicDirectoryRelationships, type LocationOfficeContact } from '#lib/server/directories/public-relations';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
@@ -9,11 +10,10 @@ import { requestOrigin } from '#lib/seo-runtime';
 import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
+  const renamed = renamedDirectorySlug(params.slug);
+  if (renamed) redirect(301, `/directories/${renamed}${url.search}`);
   if (params.slug === 'bulsu-offices') {
     redirect(301, `/directories/satellite-campus-offices${url.search}`);
-  }
-  if (params.slug === 'academic-events') {
-    redirect(301, `/directories/academic-calendar-events${url.search}`);
   }
   const directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env);
   if (!directory) {
@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
 
   const [relationships, officeContacts] = await Promise.all([
     publicDirectoryRelationships(platform?.env),
-    directory.slug === 'main-campus-locations' ? loadLocationOfficeContacts(platform?.env) : Promise.resolve<Record<string, LocationOfficeContact[]>>({}),
+    directory.slug === 'campus-map-directory' ? loadLocationOfficeContacts(platform?.env) : Promise.resolve<Record<string, LocationOfficeContact[]>>({}),
   ]);
 
   return {
@@ -39,7 +39,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     freshness: getArticleFreshness({
       updatedDate,
       category:
-        directory.slug === 'bulsu-programs'
+        directory.slug === 'bulsu-programs-ay-2027-2028'
           ? 'academics'
           : directory.slug === 'satellite-campus-offices'
             ? 'campus'

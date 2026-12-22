@@ -89,10 +89,10 @@ describe('Directories content model and helpers', () => {
     expect(sortedDesc[0]?.name.localeCompare(sortedDesc[sortedDesc.length - 1]!.name)).toBeGreaterThan(0);
   });
 
-  test('loads bulsu-programs directory with all 107 records and filters by campus, college, exam type, and new flag', () => {
-    const programs = loadDirectoryBySlug('bulsu-programs');
-    expect(programs && !('isCustom' in programs) && programs.slug === 'bulsu-programs').toBe(true);
-    if (!programs || 'isCustom' in programs || programs.slug !== 'bulsu-programs') return;
+  test('loads bulsu-programs-ay-2027-2028 directory with all 107 records and filters by campus, college, exam type, and new flag', () => {
+    const programs = loadDirectoryBySlug('bulsu-programs-ay-2027-2028');
+    expect(programs && !('isCustom' in programs) && programs.slug === 'bulsu-programs-ay-2027-2028').toBe(true);
+    if (!programs || 'isCustom' in programs || programs.slug !== 'bulsu-programs-ay-2027-2028') return;
     expect(programs.records.length).toBe(107);
 
     const newPrograms = filterPrograms(programs.records, { newOnly: true });
