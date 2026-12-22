@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CategoryIcon } from '../data/categories';
 
-export const DIRECTORY_SLUGS = ['student-organizations', 'bulsu-programs', 'satellite-campus-offices'] as const;
+export const DIRECTORY_SLUGS = ['student-organizations', 'bulsu-programs-ay-2027-2028', 'satellite-campus-offices'] as const;
 export type DirectorySlug = (typeof DIRECTORY_SLUGS)[number];
 
 export interface DirectoryCollectionMeta {
@@ -19,8 +19,8 @@ export const DIRECTORY_COLLECTIONS: readonly DirectoryCollectionMeta[] = [
     icon: 'organizations',
   },
   {
-    slug: 'bulsu-programs',
-    title: 'BulSU Programs (A.Y. 27-28)',
+    slug: 'bulsu-programs-ay-2027-2028',
+    title: 'BulSU Programs (A.Y. 2027-2028)',
     description: 'Undergraduate degree programs offered across Malolos and external campuses for A.Y. 2027–2028.',
     icon: 'academics',
   },
@@ -122,7 +122,7 @@ const studentOrganizationsDirectorySchema = z.object({
 });
 
 const programsDirectorySchema = z.object({
-  slug: z.literal('bulsu-programs'),
+  slug: z.literal('bulsu-programs-ay-2027-2028'),
   title: z.string().trim().min(1),
   description: z.string().trim().min(1),
   icon: z.string().trim().min(1),

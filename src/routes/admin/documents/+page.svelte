@@ -1,13 +1,31 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { page } from '$app/state';
+  import { untrack } from 'svelte';
+  import { parseFreshnessFilter } from '#lib/freshness';
+  import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
+  import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
+  import RowActions from '#lib/components/admin/RowActions.svelte';
+  import FreshnessIndicator from '#lib/components/admin/FreshnessIndicator.svelte';
+  import { control, primaryAction, recordLink } from '#lib/components/admin/management-styles';
   import { DOCUMENT_CATEGORIES } from '#lib/document-schema';
   import type { ActionData, PageData } from './$types';
 
   const { data, form }: { data: PageData; form: ActionData } = $props();
   let query = $state('');
   let categoryFilter = $state('all');
-  let freshnessFilter = $state('all');
+  let freshnessFilter = $state(untrack(() => parseFreshnessFilter(page.url.searchParams.get('freshness'))));
   let sortBy = $state<'name' | 'updated-desc' | 'freshness-asc'>('name');
+
+  let pageIndex = $state(0);
+  const filtersActive = $derived(Boolean(query.trim()) || categoryFilter !== 'all' || freshnessFilter !== 'all');
+  const firstPage = () => (pageIndex = 0);
+
+  function clearFilters() {
+    query = '';
+    categoryFilter = 'all';
+    freshnessFilter = 'all';
+    firstPage();
+  }
 
   const filtered = $derived.by(() => {
     const q = query.trim().toLowerCase();
@@ -31,131 +49,58 @@
   });
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col">
-  <h1 class="shrink-0 font-heading text-2xl font-bold text-ink-primary">Documents</h1>
-
+<div class="space-y-4">
   {#if form?.error}
-    <p role="alert" class="mt-4 shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2.5 text-sm text-brand-crimson">
-      {form.error}
-    </p>
+    <p role="alert" class="rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-3 text-sm text-brand-crimson">{form.error}</p>
   {/if}
 
-  <div class="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-1 flex-wrap items-center gap-2.5">
-      <input
-        type="search"
-        bind:value={query}
-        placeholder="Filter by name, slug, or category..."
-        class="h-10 w-full max-w-xs rounded-lg border border-border-strong bg-surface-card px-3.5 text-sm text-ink-primary placeholder:text-ink-muted"
-      />
-      <select
-        bind:value={categoryFilter}
-        aria-label="Filter by category"
-        class="h-10 cursor-pointer rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary"
-      >
+  <ManagementToolbar bind:query searchLabel="Search documents" onSearch={firstPage} onReset={filtersActive ? clearFilters : undefined}>
+    {#snippet actions()}
+      <a href="/admin/documents/new" class={primaryAction}>New document</a>
+    {/snippet}
+    {#snippet filters()}
+      <select bind:value={categoryFilter} onchange={firstPage} aria-label="Filter by category" class={control}>
         <option value="all">All categories</option>
         {#each DOCUMENT_CATEGORIES as cat (cat.slug)}
           <option value={cat.slug}>{cat.title}</option>
         {/each}
       </select>
-      <select
-        bind:value={freshnessFilter}
-        aria-label="Filter by freshness"
-        class="h-10 cursor-pointer rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary"
-      >
+      <select bind:value={freshnessFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
         <option value="all">All freshness</option>
-        <option value="current">Fresh (80–100%)</option>
-        <option value="aging">Aging (40–79%)</option>
-        <option value="stale">Stale (&lt; 40%)</option>
+        <option value="current">Current</option>
+        <option value="aging">Aging</option>
+        <option value="stale">Stale</option>
       </select>
-      <select
-        bind:value={sortBy}
-        aria-label="Sort documents"
-        class="h-10 cursor-pointer rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary"
-      >
+      <select bind:value={sortBy} onchange={firstPage} aria-label="Sort documents" class={control}>
         <option value="name">Sort: Name (A–Z)</option>
         <option value="updated-desc">Sort: Recently updated</option>
         <option value="freshness-asc">Sort: Least fresh first</option>
       </select>
-    </div>
+    {/snippet}
+  </ManagementToolbar>
 
-    <a
-      href="/admin/documents/new"
-      class="inline-flex h-10 items-center rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:bg-brand-crimson-hover"
-    >
-      + New Document
-    </a>
-  </div>
-
-  <div class="mt-4 min-h-0 flex-1 overflow-auto rounded-xl border border-border-subtle bg-surface-card [scrollbar-width:thin]">
-    <table class="w-full text-left text-sm">
-      <thead class="sticky top-0 z-10 border-b border-border-subtle bg-surface-subtle text-xs uppercase text-ink-muted">
-        <tr>
-          <th class="px-4 py-2.5">Document</th>
-          <th class="px-4 py-2.5">Category</th>
-          <th class="px-4 py-2.5">Fee / Time</th>
-          <th class="px-4 py-2.5">Freshness</th>
-          <th class="px-4 py-2.5">Updated</th>
-          <th class="px-4 py-2.5 text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-border-subtle">
-        {#each filtered as doc (doc.slug)}
-          <tr>
-            <td class="px-4 py-2.5">
-              <a href={`/admin/documents/${doc.slug}`} class="font-medium text-ink-primary hover:text-brand-crimson">
-                {doc.name}
-              </a>
-              <div class="text-xs text-ink-muted">/documents/{doc.slug}</div>
-            </td>
-            <td class="px-4 py-2.5 text-ink-secondary">{doc.categoryTitle}</td>
-            <td class="px-4 py-2.5 text-xs text-ink-secondary">
-              {[doc.fee, doc.processingTime].filter(Boolean).join(' · ') || '—'}
-            </td>
-            <td class="whitespace-nowrap px-4 py-2.5">
-              {#if doc.freshness.status === 'current'}
-                <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 [.dark_&]:text-emerald-300">
-                  {doc.freshness.score}%
-                </span>
-              {:else if doc.freshness.status === 'aging'}
-                <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 [.dark_&]:text-amber-300">
-                  {doc.freshness.score}%
-                </span>
-              {:else}
-                <span class="inline-flex rounded bg-brand-crimson-wash px-2 py-0.5 text-xs font-medium text-brand-crimson">
-                  {doc.freshness.score}%
-                </span>
-              {/if}
-            </td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-xs text-ink-muted">{doc.updatedDate}</td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-right">
-              <div class="inline-flex items-center gap-2">
-                <a
-                  href={`/admin/documents/${doc.slug}`}
-                  class="rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary hover:border-brand-crimson hover:text-brand-crimson"
-                >
-                  Edit
-                </a>
-                <form
-                  method="POST"
-                  action="?/delete"
-                  use:enhance={({ cancel }) => {
-                    if (!window.confirm('Delete this document?')) cancel();
-                  }}
-                >
-                  <input type="hidden" name="slug" value={doc.slug} />
-                  <button
-                    type="submit"
-                    class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-                  >
-                    Delete
-                  </button>
-                </form>
-              </div>
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+  <ManagementTable
+    label="Documents"
+    rows={filtered}
+    rowKey={(doc) => doc.slug}
+    columns={['Document', 'Category', 'Fee / Time', 'Freshness', 'Updated', { label: 'Actions', class: 'w-20 text-right' }]}
+    empty="No documents yet."
+    noResults={filtersActive && data.documents.length > 0}
+    bind:pageIndex
+  >
+    {#snippet cells(doc)}
+      {@const href = `/admin/documents/${doc.slug}`}
+      <td class="min-w-56">
+        <a {href} class={recordLink}>{doc.name}</a>
+        <p class="mt-0.5 max-w-52 truncate text-xs text-ink-muted sm:max-w-80" title={`/documents/${doc.slug}`}>/documents/{doc.slug}</p>
+      </td>
+      <td class="text-ink-secondary">{doc.categoryTitle}</td>
+      <td class="min-w-32 text-xs text-ink-secondary">{[doc.fee, doc.processingTime].filter(Boolean).join(' · ') || '—'}</td>
+      <td><FreshnessIndicator freshness={doc.freshness} /></td>
+      <td class="whitespace-nowrap text-ink-secondary">{doc.updatedDate}</td>
+      <td class="text-right">
+        <RowActions label={doc.name} editHref={href} action="?/delete" fields={{ slug: doc.slug }} confirmation="Delete this document?" />
+      </td>
+    {/snippet}
+  </ManagementTable>
 </div>

@@ -10,7 +10,7 @@
     canPrevious: boolean;
     canNext: boolean;
     step: (delta: number) => void;
-    onDay: (date: string) => void;
+    onDay: (date: string, trigger: HTMLButtonElement) => void;
   } = $props();
   const weeks = $derived(buildMonthGrid(month, [], undefined, CALENDAR_WORKSPACE_WEEKS).weeks);
   const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -38,7 +38,7 @@
         <button type="button" aria-label={formatCalendarDay(day.date)}
           aria-current={day.date === today ? 'date' : undefined}
           aria-pressed={day.date === selectedDate}
-          onclick={() => onDay(day.date)}
+          onclick={(event) => onDay(day.date, event.currentTarget)}
           class="grid size-7 cursor-pointer place-items-center rounded-full font-medium hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson"
           class:bg-brand-crimson-solid={day.date === today}
           class:text-white={day.date === today}

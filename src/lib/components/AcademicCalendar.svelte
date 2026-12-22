@@ -2,7 +2,7 @@
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { Select } from 'bits-ui';
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { fade, slide } from 'svelte/transition';
   import { ACADEMIC_CALENDAR_META, type CalendarCategory, type CalendarEvent } from '#lib/calendar-types';
   import { CALENDAR_WORKSPACE_WEEKS, buildMonthGrid, buildMonthSchedule, calendarMonths, filterCalendarEvents, getDefaultCalendarMonth, getTodayIso, parseEventDateSpans } from '#lib/calendar';
@@ -18,10 +18,14 @@
 
   import type { ResourceAction } from '#lib/resource-links';
 
-  const { events, meta, relationships = {} }: {
+  const { events, meta, relationships = {}, onAdd, onEdit, onDelete, headerAction }: {
     events: readonly CalendarEvent[];
     relationships?: Record<string, ResourceAction[]>;
     meta: typeof ACADEMIC_CALENDAR_META;
+    onAdd?: (date: string, trigger?: HTMLElement) => void;
+    onEdit?: (event: CalendarEvent, trigger?: HTMLElement) => void;
+    onDelete?: (event: CalendarEvent, trigger?: HTMLElement) => void;
+    headerAction?: Snippet;
   } = $props();
 
   const buttonClass = 'inline-flex h-11 min-w-11 md:h-10 md:min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-subtle px-2.5 text-sm font-medium hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-default disabled:opacity-50';
@@ -34,7 +38,7 @@
   let searchButton = $state<HTMLButtonElement>();
   let searchOpen = $state(false);
   let todayButton = $state<HTMLButtonElement>();
-  let selectedCategories = $state<CalendarCategory[]>(['all', 'undergraduate', 'holiday']);
+  let selectedCategories = $state<CalendarCategory[]>(untrack(() => onEdit ? [] : ['all', 'undergraduate', 'holiday']));
   let mobile = $state(false);
   let reducedMotion = $state(false);
   let filterButton = $state<HTMLButtonElement>();
@@ -182,7 +186,9 @@
     <aside id="calendar-sidebar" aria-label="Calendar sidebar" class="hidden w-64 shrink-0 flex-col border-r border-border-subtle md:flex">
       <div class="min-h-0 space-y-4 overflow-y-auto p-3">
         <CalendarMiniCalendar month={activeMonth} label={monthLabel} {today} {selectedDate}
-          canPrevious={monthIndex > 0} canNext={monthIndex < months.length - 1} step={stepMonth} onDay={(date) => selectedDate = date} />
+          canPrevious={monthIndex > 0} canNext={monthIndex < months.length - 1} step={stepMonth} onDay={(date) => {
+            selectedDate = date;
+          }} />
         <div class="border-t border-border-subtle pt-3">
           <p class="mb-1 text-sm font-semibold">Categories</p>
           <CalendarCategories bind:selected={selectedCategories} />
@@ -191,12 +197,12 @@
           <p class="text-sm font-semibold">Source</p>
           <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
             <a
-              href="https://www.facebook.com/osrbulsu/posts/pfbid0iEHJ2Lru7YEvnEBZo43CKdpJvVJ5PWLn9HaHVpy2a3EnAgmGyxtCK7jBwXz9zB73l"
+              href={meta.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
               class="text-brand-crimson hover:underline underline-offset-2"
             >
-              BULSU Office of the Student Regent - BULSU ACADEMIC CALENDAR A.Y. 2026–2027
+              {meta.sourceLabel}
             </a>
           </p>
         </div>
@@ -317,6 +323,15 @@
             </Select.Content>
           </Select.Portal>
         </Select.Root>
+        {#if page.data.adminUser && !onEdit}
+          <a href="/admin/calendar" class={buttonClass}>
+            <span>Admin</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        {/if}
+        {#if headerAction}
+          {@render headerAction()}
+        {/if}
       </div>
     </div>
     {/if}
@@ -351,7 +366,7 @@
         {/if}
       </div>
     {:else}
-      <CalendarSchedule groups={schedule} label={monthLabel} {today} {selectedDate} onEvent={openEvent} />
+      <CalendarSchedule groups={schedule} label={monthLabel} {today} {selectedDate} onEvent={openEvent} onDay={onAdd ? openDay : undefined} />
     {/if}
   </div>
 </section>
@@ -359,7 +374,7 @@
 <CalendarContext {relationships} {mobile} bind:open={contextOpen} bind:event={eventDetails} {anchor}
   returnFocus={() => anchor?.isConnected ? anchor : todayButton}
   date={selectedDate} events={dayEvents}
-  presidentialNote={meta.presidentialNote} />
+  presidentialNote={meta.presidentialNote} {onAdd} {onEdit} {onDelete} />
 
 <CalendarOverlay bind:open={filtersOpen} {mobile} anchor={filterButton} title="Calendar filters"
   id="calendar-filter-title" returnFocus={() => filterButton}>

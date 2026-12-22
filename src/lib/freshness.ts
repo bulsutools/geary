@@ -76,3 +76,7 @@ export function getArticleFreshness(
   }
   return { status: 'stale', score, ageDays, isTimeSensitive, mode, label: 'Needs update' };
 }
+
+export function parseFreshnessFilter(value: string | null): FreshnessStatus | 'all' {
+  return value === 'current' || value === 'aging' || value === 'stale' ? value : 'all';
+}

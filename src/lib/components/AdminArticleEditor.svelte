@@ -4,7 +4,8 @@
   import { beforeNavigate, goto } from '$app/navigation';
   import { Dialog } from 'bits-ui';
   import { getArticleFreshness, normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
-  import type { Snippet } from 'svelte';
+  import { getContext, type Snippet } from 'svelte';
+  import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import MilkdownEditor from '#lib/components/MilkdownEditor.svelte';
 
   interface SourceEntry {
@@ -200,7 +201,55 @@
     leaveDialogOpen = false;
     await goto(pendingUrl ?? '/admin/articles');
   }
+
+  const registerHeader = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
+  $effect(() => {
+    const headerTitle = title.trim() || (mode === 'create' ? 'New Student Guide' : 'Edit Student Guide');
+    return registerHeader(articleHeaderActions, undefined, { title: headerTitle, backHref: '/admin/articles' });
+  });
 </script>
+
+{#snippet articleHeaderActions()}
+  <div class="flex flex-wrap items-center gap-2">
+    <span
+      role="status"
+      class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+        isDirty
+          ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson'
+          : 'border-border-subtle bg-canvas-paper text-ink-secondary'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        class={`h-1.5 w-1.5 rounded-full ${
+          isSubmitting
+            ? 'bg-brand-gold animate-pulse'
+            : isDirty
+              ? 'bg-brand-crimson'
+              : saved || mode === 'edit'
+                ? 'bg-emerald-600 dark:bg-emerald-400'
+                : 'bg-ink-muted'
+        }`}
+      ></span>
+      {isSubmitting
+        ? 'Saving…'
+        : isDirty
+          ? 'Unsaved changes'
+          : saved || mode === 'edit'
+            ? 'Saved'
+            : 'Draft'}
+    </span>
+    {@render sectionDialog('Details', 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', editDetails)}
+    {@render sectionDialog('Review', 'M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zm-1 10 3 3 5-5', editReview)}
+    <button
+      type="submit"
+      form={formId}
+      class="cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
+    >
+      {mode === 'create' ? 'Create guide' : 'Save changes'}
+    </button>
+  </div>
+{/snippet}
 
 <form
   id={formId}
@@ -234,59 +283,6 @@
   <input type="hidden" name="sourcesJson" value={serializedSources} />
   <input type="hidden" name="freshnessMode" value={freshnessMode} />
   <input type="hidden" name="verificationAction" value={verificationAction} />
-  <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-card px-4 py-3">
-    <div class="flex min-w-0 grow basis-full items-center gap-3 sm:basis-56">
-      <a
-        href="/admin/articles"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
-      >
-        ← Student Guides
-      </a>
-      <span aria-hidden="true" class="text-border-strong">/</span>
-      <h1 class="truncate font-heading text-base font-bold text-ink-primary sm:text-lg">
-        {title.trim() || (mode === 'create' ? 'New Student Guide' : 'Edit Student Guide')}
-      </h1>
-    </div>
-
-    <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-      <span
-        role="status"
-        class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
-          isDirty
-            ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson'
-            : 'border-border-subtle bg-canvas-paper text-ink-secondary'
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          class={`h-1.5 w-1.5 rounded-full ${
-            isSubmitting
-              ? 'bg-brand-gold animate-pulse'
-              : isDirty
-                ? 'bg-brand-crimson'
-                : saved || mode === 'edit'
-                  ? 'bg-emerald-600 dark:bg-emerald-400'
-                  : 'bg-ink-muted'
-          }`}
-        ></span>
-        {isSubmitting
-          ? 'Saving…'
-          : isDirty
-            ? 'Unsaved changes'
-            : saved || mode === 'edit'
-              ? 'Saved'
-              : 'Draft'}
-      </span>
-      {@render sectionDialog('Details', 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', editDetails)}
-      {@render sectionDialog('Review', 'M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zm-1 10 3 3 5-5', editReview)}
-      <button
-        type="submit"
-        class="cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
-      >
-        {mode === 'create' ? 'Create guide' : 'Save changes'}
-      </button>
-    </div>
-  </div>
 
   {#if errorMessage && !openSection}
     <div role="alert" class="shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-3 text-sm text-brand-crimson">

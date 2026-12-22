@@ -34,7 +34,7 @@ export async function ensureDirectoriesSeeded(db: GearyDb): Promise<void> {
         description: dir.description,
         icon: dir.icon,
         columnsJson: JSON.stringify(catalogDefaults[dir.slug] ?? defaultColumns),
-        notes: dir.slug === 'bulsu-programs' ? programDirectoryNotes : null,
+        notes: dir.slug === 'bulsu-programs-ay-2027-2028' ? programDirectoryNotes : null,
         showEntryDetails: dir.slug === 'satellite-campus-offices',
         legacyArticleSlug: dir.legacyArticleSlug ?? null,
         updatedDate: dir.updatedDate.toISOString().slice(0, 10),
@@ -66,7 +66,7 @@ export type DirectoryWithLayout = DirectoryCollection & { columns: DirectoryColu
 
 function defaultLayout(directory: DirectoryCollection): DirectoryWithLayout {
   return { ...directory, columns: catalogDefaults[directory.slug] ?? defaultColumns,
-    notes: directory.slug === 'bulsu-programs' ? programDirectoryNotes : '',
+    notes: directory.slug === 'bulsu-programs-ay-2027-2028' ? programDirectoryNotes : '',
     showEntryDetails: directory.slug === 'satellite-campus-offices' };
 }
 

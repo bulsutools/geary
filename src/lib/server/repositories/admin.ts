@@ -102,21 +102,20 @@ const CONTENT_ENTITY_TYPES = [
   'map_config',
 ] as const;
 
+export async function listAdminOverviewActivity(runtimeEnv?: AdminRuntimeEnv, contentOnly = false, limit = 25) {
+  const db = await getDb(runtimeEnv);
+  const query = db.select().from(adminAuditLogs);
+  return (contentOnly ? query.where(inArray(adminAuditLogs.entityType, [...CONTENT_ENTITY_TYPES])) : query)
+    .orderBy(desc(adminAuditLogs.createdAt), desc(adminAuditLogs.id))
+    .limit(limit);
+}
+
 export async function getAdminOverview(
   runtimeEnv?: AdminRuntimeEnv,
   options?: { contentOnly?: boolean },
 ) {
   const db = await getDb(runtimeEnv);
   const contentOnly = Boolean(options?.contentOnly);
-  const logsQuery = contentOnly
-    ? db
-        .select()
-        .from(adminAuditLogs)
-        .where(inArray(adminAuditLogs.entityType, [...CONTENT_ENTITY_TYPES]))
-        .orderBy(desc(adminAuditLogs.id))
-        .limit(25)
-    : db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.id)).limit(25);
-
   type OverviewCounts = Record<'articles' | 'documents' | 'directories' | 'events' | 'buildings' | 'locations' | 'users', number>;
   const users = contentOnly ? sql`0` : sql`(select count(*) from ${adminUsers})`;
   const [counts, logs] = await Promise.all([
@@ -128,7 +127,7 @@ export async function getAdminOverview(
       (select count(*) from ${mapBuildings}) as buildings,
       (select count(*) from ${mapLocations}) as locations,
       ${users} as users`),
-    logsQuery,
+    listAdminOverviewActivity(runtimeEnv, contentOnly),
   ]);
 
   return { counts: counts ?? { articles: 0, documents: 0, directories: 0, events: 0, buildings: 0, locations: 0, users: 0 }, logs };
@@ -1620,7 +1619,7 @@ export async function upsertDirectoryRecord(
   const parsed =
     directorySlug === 'student-organizations'
       ? studentOrgRecordSchema.parse(rawRecord)
-      : directorySlug === 'bulsu-programs'
+      : directorySlug === 'bulsu-programs-ay-2027-2028'
         ? programRecordSchema.parse(rawRecord)
         : directorySlug === 'satellite-campus-offices'
           ? officeRecordSchema.parse(rawRecord)

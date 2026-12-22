@@ -41,6 +41,8 @@ The `docs/` folder is the source of truth for Geary's scope, requirements, archi
 
 **Before writing code:** Read the relevant spec file(s). If your change alters scope, features, requirements, user flows, architecture, design tokens, or testing strategy, **update the matching spec in `docs/` first** in the same PR.
 
+When adding or revising a design or writing principle, name the student objective it serves and find the document that owns the decision. Check whether an existing rule already covers it and extend that rule where possible. Add a section only for a distinct concern. Review the change for repeated rules, contradictions and overlap between the specifications. Link to the canonical rule when another document needs to refer to it.
+
 In the guide editor, place the cursor in the block the resource supports and use **Insert Geary resource**. Check the card in the public guide after saving. Use regular Markdown links when an inline reference is enough.
 
 ## 3. Writing and Updating Articles

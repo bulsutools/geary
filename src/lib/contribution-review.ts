@@ -16,8 +16,8 @@ export const contributionTypeLabels: Record<string, string> = {
 
 export const contributionStatusStyles: Record<ContributionStatus, string> = {
   new: 'bg-brand-crimson-wash text-brand-crimson',
-  'in-review': 'bg-amber-500/15 text-amber-800 dark:text-amber-200',
-  resolved: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200',
+  'in-review': 'bg-amber-500/15 text-amber-800 [.dark_&]:text-amber-200',
+  resolved: 'bg-emerald-500/15 text-emerald-800 [.dark_&]:text-emerald-200',
 };
 
 export const contributionInbox = '/admin/contributions';

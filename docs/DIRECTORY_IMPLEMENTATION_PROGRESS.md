@@ -46,7 +46,7 @@ University Documents and Academic Events use the directory-owned typed repositor
 
 - **Relationship authoring & reverse discovery:** `DirectoryRelationships` is embedded in directory record editors, `/admin/map`, `/admin/documents/[slug]`, and `/admin/calendar`, backed by `directory_entities` and `directory_relationships`. Public inspectors and detail pages (`DirectoryRelatedRecords`) render verified incoming and outgoing links.
 - **Unresolved legacy reporting:** `listUnresolvedLegacyRelationships` inspects preserved `cross_feature_relationships` rows and surfaces any missing source or target endpoints on `/admin/directories` without guessing or discarding legacy data.
-- **Search & Ask deduplication:** `/search-index.json` and `/ask-index.json` expose the structured collection entries while skipping duplicate per-record entries for `main-campus-locations`, `university-documents`, and `academic-events`.
+- **Search & Ask deduplication:** `/search-index.json` and `/ask-index.json` expose the structured collection entries while skipping duplicate per-record entries for `campus-map-directory`, `university-documents`, and `academic-events`.
 - **Contributions:** `/contribute` resolves `canonicalEntityId` against public `directory_entities` and records it on saved contributions.
 
 ## Phase 6 validation

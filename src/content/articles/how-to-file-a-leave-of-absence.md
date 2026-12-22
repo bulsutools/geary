@@ -1,7 +1,7 @@
 ---
 title: "How to File a Leave of Absence"
 category: "enrollment"
-updatedDate: 2026-12-20
+updatedDate: 2026-12-22
 sources:
   - label: "ALAB School Management System"
     url: "https://alabsms.bulsu.edu.ph"
@@ -38,7 +38,7 @@ If you stop attending without an approved LOA, your residency clock continues to
 
 ## Prepare your documents
 
-Before submitting your request in ALAB, bring these to your campus Registrar’s office. If you study at Main Campus, see the [Registrar’s location and contact details](/directories/main-campus-locations?record=flores-hall%3A%3Aregistrar).
+Before submitting your request in ALAB, bring these to your campus Registrar’s office. If you study at Main Campus, see the [Registrar’s location and contact details](/directories/campus-map-directory?record=flores-hall%3A%3Aregistrar).
 
 - Your letter endorsed by your Dean
 - Your LOA form

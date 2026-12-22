@@ -1,7 +1,8 @@
 <script lang="ts">
   import DirectoryRelationships from '#lib/components/DirectoryRelationships.svelte';
-  import { onMount, tick } from 'svelte';
+  import { getContext, onMount, tick } from 'svelte';
   import { Dialog, DropdownMenu, Select, Tabs } from 'bits-ui';
+  import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import { page } from '$app/state';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
@@ -17,6 +18,9 @@
     type MapPoint,
   } from '#lib/map-editor';
   import { createMapViewport } from '#lib/components/campus-map/viewport.svelte';
+
+  const registerWorkspaceActions = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
+  onMount(() => registerWorkspaceActions(mapSaveControls));
 
   type ToolMode = 'select' | 'rect' | 'polygon' | 'path' | 'gate' | 'building-entrance';
   type Selection =
@@ -1191,24 +1195,22 @@
   </DropdownMenu.Root>
 {/snippet}
 
-<div class="flex min-h-0 flex-1 flex-col gap-3">
-  <header class="shrink-0 rounded-xl border border-border-subtle bg-surface-card">
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4">
-      <h1 class="min-w-0 font-heading text-base font-bold text-ink-primary sm:text-lg">Campus Map Editor</h1>
-      <div class="flex flex-wrap items-center gap-2">
-        <span role="status" class={`inline-flex min-w-[7.5rem] items-center justify-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${
-          isStagedDirty || pendingShape ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-canvas-paper text-ink-secondary'
-        }`}>
-          <span aria-hidden="true" class={`size-1.5 rounded-full ${isStagedDirty || pendingShape ? 'bg-brand-crimson' : 'bg-emerald-600 dark:bg-emerald-400'}`}></span>
-          {pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
-        </span>
-        <button type="button" onclick={discardStagedChanges} disabled={!isStagedDirty} class={`${toolButton} ${inactiveTool}`}>Discard</button>
-        <button type="button" onclick={saveStagedChanges} disabled={!isStagedDirty || pendingShape?.kind === 'building-entrance'}
-          class="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-50">Save changes</button>
-      </div>
-    </div>
+{#snippet mapSaveControls()}
+  <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+    <span role="status" class={`mr-auto inline-flex lg:mr-0 items-center justify-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${
+      isStagedDirty || pendingShape ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-canvas-paper text-ink-secondary'
+    }`}>
+      <span aria-hidden="true" class={`size-1.5 rounded-full ${isStagedDirty || pendingShape ? 'bg-brand-crimson' : 'bg-emerald-600 [.dark_&]:bg-emerald-400'}`}></span>
+      {pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
+    </span>
+    <button type="button" onclick={discardStagedChanges} disabled={!isStagedDirty} class={`${toolButton} ${inactiveTool} min-h-11`}>Discard</button>
+    <button type="button" onclick={saveStagedChanges} disabled={!isStagedDirty || pendingShape?.kind === 'building-entrance'}
+      class="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-50">Save changes</button>
+  </div>
+{/snippet}
 
-    <div role="toolbar" aria-label="Map editing tools" class="flex flex-wrap items-center gap-1.5 border-t border-border-subtle px-3 py-2 sm:px-4">
+<div class="flex min-h-0 flex-1 flex-col gap-3">
+    <div role="toolbar" aria-label="Map editing tools" class="flex flex-wrap items-center gap-1.5">
       <button type="button" aria-pressed={tool === 'select'} onclick={() => setTool('select')} class={`${toolButton} ${tool === 'select' ? activeTool : inactiveTool}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m5 3 14 10-7 1.5-3 6z" /></svg>
         Select
@@ -1224,7 +1226,6 @@
         </button>
       </div>
     </div>
-  </header>
 
   <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance class="hidden">
     <input type="hidden" name="payloadJson" value={universalPayload} />
@@ -1238,14 +1239,14 @@
 
   <div class="relative min-h-[600px] flex-1 overflow-hidden rounded-xl border border-border-subtle bg-surface-subtle lg:min-h-0">
     <div class="pointer-events-none absolute inset-x-3 top-3 bottom-3 z-20 flex flex-col gap-2.5 sm:right-auto sm:w-[360px] lg:w-[400px]">
-      <div class="pointer-events-auto shrink-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md">
+      <div class="pointer-events-auto shrink-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md transition-colors focus-within:border-brand-crimson">
         <div class="relative flex items-center">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
           <input type="search" bind:value={directoryQuery} disabled={Boolean(pendingShape)} aria-label={searchLabel} placeholder={searchLabel + '…'}
             onfocus={() => { if (selection) searchFromInspector = true; }}
             oninput={() => { if (selection) searchFromInspector = true; resetFeatureScroll(); }}
             onkeydown={(event) => { if (event.key === 'Escape') searchFromInspector = false; }}
-            class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-crimson/30 disabled:cursor-not-allowed disabled:opacity-60" />
+            class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-60" />
         </div>
         {#if selection && searchFromInspector && directoryQuery.trim()}
           <div aria-label="Matching map features" class="max-h-40 overflow-y-auto border-t border-border-subtle p-1">

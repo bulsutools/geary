@@ -1,236 +1,221 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { Dialog } from 'bits-ui';
+  import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
+  import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
+  import RowActions from '#lib/components/admin/RowActions.svelte';
+  import { control, primaryAction, secondaryAction } from '#lib/components/admin/management-styles';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
-  let inviteModalOpen = $state(false);
-  let inviteModalUrl = $state('');
-  let inviteModalEmail = $state('');
+  let query = $state('');
+  let roleFilter = $state('all');
+  let statusFilter = $state('all');
+  let pageIndex = $state(0);
+  let provisionOpen = $state(false);
+  let mode = $state<'admin' | 'editor' | 'invite-link'>('editor');
+  let inviteUrl = $state('');
+  let inviteEmail = $state('');
   let copied = $state(false);
-  let generatingInvite = $state(false);
+  let busy = $state(false);
+  let provisionError = $state('');
+  let provisionTrigger: HTMLButtonElement | undefined;
 
-  const editorRows = $derived([
-    ...data.invites.map((invite) => ({
-      key: `invite:${invite.id}`,
-      id: invite.id,
-      email: invite.email,
-      status: 'pending' as const,
-      expiresAt: invite.expiresAt,
+  const rows = $derived([
+    ...data.admins.map((admin) => ({
+      key: `admin:${admin.githubLogin}`, id: admin.githubLogin, identity: `@${admin.githubLogin}`,
+      role: 'Admin', status: 'Active', expiresAt: '', action: '?/deleteAdmin',
     })),
     ...data.editors.map((editor) => ({
-      key: `editor:${editor.id}`,
-      id: editor.id,
-      email: editor.email,
-      status: 'active' as const,
-      expiresAt: '',
+      key: `editor:${editor.id}`, id: String(editor.id), identity: editor.email,
+      role: 'Editor', status: 'Active', expiresAt: '', action: '?/deleteEditor',
+    })),
+    ...data.invites.map((invite) => ({
+      key: `invite:${invite.id}`, id: String(invite.id), identity: invite.email,
+      role: 'Editor', status: 'Pending invite', expiresAt: invite.expiresAt, action: '?/revokeInvite',
     })),
   ]);
 
+  const visible = $derived.by(() => {
+    const search = query.trim().toLowerCase();
+    return rows.filter((row) =>
+      (roleFilter === 'all' || row.role === roleFilter) &&
+      (statusFilter === 'all' || row.status === statusFilter) &&
+      [row.identity, row.role, row.status].some((value) => value.toLowerCase().includes(search)),
+    ).sort((a, b) => a.identity.localeCompare(b.identity));
+  });
+
+  const filtersActive = $derived(Boolean(query.trim()) || roleFilter !== 'all' || statusFilter !== 'all');
+  const firstPage = () => (pageIndex = 0);
+
+  function clearFilters() {
+    query = '';
+    roleFilter = 'all';
+    statusFilter = 'all';
+    firstPage();
+  }
+
+  function openProvision(nextMode: 'admin' | 'editor', trigger: HTMLButtonElement) {
+    mode = nextMode;
+    provisionTrigger = trigger;
+    provisionError = '';
+    provisionOpen = true;
+  }
+
   async function copyInviteUrl() {
-    if (!inviteModalUrl) return;
     try {
-      await navigator.clipboard.writeText(inviteModalUrl);
+      await navigator.clipboard.writeText(inviteUrl);
       copied = true;
-      setTimeout(() => {
-        copied = false;
-      }, 2000);
     } catch {
       copied = false;
     }
   }
 </script>
 
-<h1 class="font-heading text-2xl font-bold text-ink-primary">Provision Users</h1>
+<div class="space-y-4">
+  {#if form?.error && !provisionOpen}
+    <p role="alert" class="rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-3 text-sm text-brand-crimson">{form.error}</p>
+  {/if}
 
-{#if form?.error}
-  <p role="alert" class="mt-4 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2.5 text-sm text-brand-crimson">
-    {form.error}
-  </p>
-{/if}
+  <ManagementToolbar bind:query searchLabel="Search users" onSearch={firstPage} onReset={filtersActive ? clearFilters : undefined}>
+    {#snippet actions()}
+      <button type="button" class={secondaryAction} onclick={(event) => openProvision('admin', event.currentTarget)}>Add admin</button>
+      <button type="button" class={primaryAction} onclick={(event) => openProvision('editor', event.currentTarget)}>Invite editor</button>
+    {/snippet}
+    {#snippet filters()}
+      <select bind:value={roleFilter} onchange={firstPage} aria-label="Filter by role" class={control}>
+        <option value="all">All roles</option>
+        <option value="Admin">Admin</option>
+        <option value="Editor">Editor</option>
+      </select>
+      <select bind:value={statusFilter} onchange={firstPage} aria-label="Filter by account status" class={control}>
+        <option value="all">All statuses</option>
+        <option value="Active">Active</option>
+        <option value="Pending invite">Pending invite</option>
+      </select>
+    {/snippet}
+  </ManagementToolbar>
 
-<section class="mt-6">
-  <h2 class="font-heading text-lg font-semibold text-ink-primary">Admins</h2>
-  <form method="POST" action="?/addAdmin" use:enhance class="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-card p-5">
-    <label class="flex-1 min-w-[220px] text-sm">
-      <span class="font-medium text-ink-primary">GitHub Username</span>
-      <input name="githubLogin" required placeholder="e.g. octocat" class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
-    </label>
-    <button type="submit" class="h-10 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:opacity-95">
-      Add Admin
-    </button>
-  </form>
-
-  <div class="mt-3 overflow-x-auto rounded-xl border border-border-subtle bg-surface-card">
-    <table class="w-full text-left text-sm">
-      <thead class="border-b border-border-subtle bg-surface-subtle text-xs uppercase text-ink-muted">
-        <tr>
-          <th class="px-4 py-2.5">GitHub</th>
-          <th class="px-4 py-2.5">Role</th>
-          <th class="px-4 py-2.5 text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-border-subtle">
-        {#each data.admins as admin (admin.githubLogin)}
-          <tr>
-            <td class="px-4 py-2.5 font-medium text-ink-primary">@{admin.githubLogin}</td>
-            <td class="px-4 py-2.5 text-xs uppercase text-ink-secondary">admin</td>
-            <td class="px-4 py-2.5 text-right">
-              <form method="POST" action="?/deleteAdmin" use:enhance>
-                <input type="hidden" name="githubLogin" value={admin.githubLogin} />
-                <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
-                  Remove
-                </button>
-              </form>
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="mt-8">
-  <h2 class="font-heading text-lg font-semibold text-ink-primary">Editors</h2>
-  <form
-    method="POST"
-    action="?/inviteEditor"
-    use:enhance={() => {
-      generatingInvite = true;
-      return async ({ result, update }) => {
-        try {
-          await update();
-          if (result.type === 'success' && result.data && 'inviteUrl' in result.data) {
-            inviteModalUrl = String(result.data.inviteUrl);
-            inviteModalEmail = String(result.data.inviteEmail ?? '');
-            copied = false;
-            inviteModalOpen = true;
-          }
-        } finally {
-          generatingInvite = false;
-        }
-      };
-    }}
-    class="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-card p-5"
+  <ManagementTable
+    label="Users"
+    rows={visible}
+    rowKey={(row) => row.key}
+    columns={['User', 'Role', 'Status', { label: 'Actions', class: 'w-20 text-right' }]}
+    empty="No users or pending invites yet."
+    noResults={filtersActive && rows.length > 0}
+    bind:pageIndex
   >
-    <label class="flex-1 min-w-[220px] text-sm">
-      <span class="font-medium text-ink-primary">Editor Email</span>
-      <input type="email" name="email" required placeholder="editor@bulsu.edu.ph" class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary" />
-    </label>
-    <button
-      type="submit"
-      disabled={generatingInvite}
-      aria-label={generatingInvite ? 'Generating invite link' : 'Generate Invite Link'}
-      class="inline-flex h-10 min-w-[152px] cursor-pointer items-center justify-center rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-75"
-    >
-      {#if generatingInvite}
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4 animate-spin">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" />
-          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-        </svg>
-      {:else}
-        Generate Invite Link
-      {/if}
-    </button>
-  </form>
-
-  <div class="mt-3 overflow-x-auto rounded-xl border border-border-subtle bg-surface-card">
-    <table class="w-full text-left text-sm">
-      <thead class="border-b border-border-subtle bg-surface-subtle text-xs uppercase text-ink-muted">
-        <tr>
-          <th class="px-4 py-2.5">Editor Email</th>
-          <th class="px-4 py-2.5">Status</th>
-          <th class="px-4 py-2.5 text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-border-subtle">
-        {#if editorRows.length === 0}
-          <tr>
-            <td colspan="3" class="px-4 py-4 text-center text-sm text-ink-muted">No editors or pending invites yet.</td>
-          </tr>
-        {:else}
-          {#each editorRows as row (row.key)}
-            <tr>
-              <td class="px-4 py-2.5 font-medium text-ink-primary">{row.email}</td>
-              <td class="px-4 py-2.5">
-                {#if row.status === 'pending'}
-                  <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                    Pending
-                  </span>
-                  <span class="ml-1.5 text-xs text-ink-muted">expires {row.expiresAt.slice(0, 10)}</span>
-                {:else}
-                  <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                    Active
-                  </span>
-                {/if}
-              </td>
-              <td class="px-4 py-2.5 text-right">
-                {#if row.status === 'pending'}
-                  <form method="POST" action="?/revokeInvite" use:enhance>
-                    <input type="hidden" name="id" value={row.id} />
-                    <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
-                      Revoke
-                    </button>
-                  </form>
-                {:else}
-                  <form method="POST" action="?/deleteEditor" use:enhance>
-                    <input type="hidden" name="id" value={row.id} />
-                    <button type="submit" class="cursor-pointer rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:bg-brand-crimson-wash">
-                      Remove
-                    </button>
-                  </form>
-                {/if}
-              </td>
-            </tr>
-          {/each}
+    {#snippet cells(row)}
+      <td class="min-w-48 break-all font-semibold text-ink-primary">{row.identity}</td>
+      <td class="text-ink-secondary">{row.role}</td>
+      <td class="min-w-32">
+        <p class={row.status === 'Pending invite' ? 'text-sm font-medium text-amber-800 [.dark_&]:text-amber-300' : 'text-sm text-ink-secondary'}>{row.status}</p>
+        {#if row.expiresAt}
+          <p class="mt-0.5 whitespace-nowrap text-xs text-ink-muted">Expires {row.expiresAt.slice(0, 10)}</p>
         {/if}
-      </tbody>
-    </table>
-  </div>
-</section>
+      </td>
+      <td class="text-right">
+        <RowActions
+          label={row.identity}
+          action={row.action}
+          fields={row.role === 'Admin' ? { githubLogin: row.id } : { id: row.id }}
+          actionLabel={row.status === 'Pending invite' ? 'Revoke invite' : 'Remove user'}
+          confirmation={row.status === 'Pending invite' ? `Revoke the invite for ${row.identity}?` : `Remove ${row.identity}?`}
+        />
+      </td>
+    {/snippet}
+  </ManagementTable>
+</div>
 
-<Dialog.Root bind:open={inviteModalOpen}>
+<Dialog.Root bind:open={provisionOpen}>
   <Dialog.Portal>
-    <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
-    <Dialog.Content class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
+    <Dialog.Overlay class="fixed inset-0 z-40 bg-black/50" />
+    <Dialog.Content
+      class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-5 shadow-lg"
+      onCloseAutoFocus={(event) => {
+        if (provisionTrigger?.isConnected) {
+          event.preventDefault();
+          provisionTrigger.focus();
+        }
+      }}
+    >
       <div class="flex items-center justify-between gap-3">
         <Dialog.Title class="font-heading text-lg font-bold text-ink-primary">
-          One-Time Invite Link
+          {mode === 'admin' ? 'Add admin' : mode === 'editor' ? 'Invite editor' : 'One-time invite link'}
         </Dialog.Title>
-        <Dialog.Close type="button" aria-label="Close" class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink-primary">
-          ✕
-        </Dialog.Close>
+        <Dialog.Close aria-label="Close" class="flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-surface-subtle">✕</Dialog.Close>
       </div>
-      <p class="mt-2 text-sm text-ink-secondary">
-        Share this link with <span class="font-medium text-ink-primary">{inviteModalEmail}</span>. It expires in 48 hours and can only be used once.
-      </p>
-      <div class="mt-4 flex items-center gap-2">
-        <input
-          type="text"
-          readonly
-          value={inviteModalUrl}
-          aria-label="Editor invite link"
-          class="h-10 flex-1 min-w-0 rounded-lg border border-border-strong bg-canvas-paper px-3 font-mono text-xs text-ink-primary"
-        />
-        <button
-          type="button"
-          onclick={copyInviteUrl}
-          aria-label={copied ? 'Copied invite link' : 'Copy invite link'}
-          title={copied ? 'Copied' : 'Copy link'}
-          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand-crimson-solid text-white hover:opacity-95"
+
+      {#if mode === 'invite-link'}
+        <Dialog.Description class="text-sm text-ink-secondary">
+          Share this link with <span class="font-medium text-ink-primary">{inviteEmail}</span>. It expires in 48 hours and can only be used once.
+        </Dialog.Description>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <input type="text" readonly value={inviteUrl} aria-label="Editor invite link"
+            class="h-11 min-w-32 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 font-mono text-xs text-ink-primary" />
+          <button type="button" onclick={copyInviteUrl} class={primaryAction}>{copied ? 'Copied' : 'Copy link'}</button>
+        </div>
+      {:else}
+        <Dialog.Description class="text-sm text-ink-secondary">
+          {mode === 'admin' ? 'Enter the GitHub username for the new admin.' : 'Generate a one-time link for an editor’s email address.'}
+        </Dialog.Description>
+
+        {#if provisionError}
+          <p role="alert" class="mt-3 rounded-lg bg-brand-crimson-wash px-3 py-2 text-sm text-brand-crimson">{provisionError}</p>
+        {/if}
+
+        <form
+          method="POST"
+          action={mode === 'admin' ? '?/addAdmin' : '?/inviteEditor'}
+          class="mt-4 space-y-4"
+          use:enhance={() => {
+            busy = true;
+            provisionError = '';
+            return async ({ result, update }) => {
+              try {
+                await update();
+                if (result.type === 'failure' && result.data?.error) {
+                  provisionError = String(result.data.error);
+                } else if (result.type === 'success' && result.data) {
+                  if ('inviteUrl' in result.data) {
+                    inviteUrl = String(result.data.inviteUrl);
+                    inviteEmail = String(result.data.inviteEmail ?? '');
+                    copied = false;
+                    mode = 'invite-link';
+                    roleFilter = 'Editor';
+                    statusFilter = 'Pending invite';
+                  } else {
+                    provisionOpen = false;
+                    roleFilter = 'Admin';
+                    statusFilter = 'all';
+                  }
+                  query = '';
+                  firstPage();
+                }
+              } finally {
+                busy = false;
+              }
+            };
+          }}
         >
-          {#if copied}
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 10.5 3.5 3.5 7.5-8" />
-            </svg>
+          {#if mode === 'admin'}
+            <label class="block text-sm font-medium text-ink-primary">
+              GitHub username
+              <input name="githubLogin" required autocomplete="off" placeholder="e.g. octocat" class="mt-1 h-11 w-full rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary" />
+            </label>
           {:else}
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4">
-              <rect x="7" y="7" width="9" height="10" rx="1.5" />
-              <path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-6A1.5 1.5 0 0 0 4 4.5v8A1.5 1.5 0 0 0 5.5 14H7" />
-            </svg>
+            <label class="block text-sm font-medium text-ink-primary">
+              Editor email
+              <input type="email" name="email" required placeholder="editor@bulsu.edu.ph" class="mt-1 h-11 w-full rounded-lg border border-border-strong bg-surface-card px-3 text-sm text-ink-primary" />
+            </label>
           {/if}
-        </button>
-      </div>
+          <div class="flex justify-end">
+            <button type="submit" disabled={busy} class={primaryAction}>
+              {busy ? 'Working…' : mode === 'admin' ? 'Add admin' : 'Generate invite link'}
+            </button>
+          </div>
+        </form>
+      {/if}
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>

@@ -1,7 +1,7 @@
 ---
 title: "How to Add, Change, or Drop Subjects"
 category: "academics"
-updatedDate: 2026-12-20
+updatedDate: 2026-12-22
 sources:
   - label: "BulSU ICTO - Regular and Irregular Student Enrollment Guides in ALAB SMS (Nov 14, 2026)"
     url: "https://www.facebook.com/bulsu.icto/posts/pfbid0EbpbEz5CeD5FbZgMWbxnE42PfWLDo8B1xPJewtTGzeCu9ErTecwdYEQKd1px7Shnl"
@@ -38,7 +38,7 @@ Check these rules before submitting a request:
 5. Enter a reason between 5 and 255 characters, such as "Schedule adjustment for this term," and click Send Request.
 6. Wait for Registrar approval and track your status under Your requests.
 
-If you miss the online adjustment deadline, request assistance directly from the Office of the University Registrar. If you study at Main Campus, see [Registrar contact details](/directories/main-campus-locations?record=flores-hall%3A%3Aregistrar). For login or account trouble, submit a ticket through the [ICTO Helpdesk](https://icto-helpdesk.bulsu.edu.ph/).
+If you miss the online adjustment deadline, request assistance directly from the Office of the University Registrar. If you study at Main Campus, see [Registrar contact details](/directories/campus-map-directory?record=flores-hall%3A%3Aregistrar). For login or account trouble, submit a ticket through the [ICTO Helpdesk](https://icto-helpdesk.bulsu.edu.ph/).
 
 ## Substitute subjects under an old curriculum
 

@@ -124,7 +124,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
                 `${rec.name}${rec.acronym ? ` (${rec.acronym})` : ''} — ${rec.college ? rec.college.abbr : (rec.category ?? rec.scope)}`,
             )
             .join('; ')
-        : dir.slug === 'bulsu-programs'
+        : dir.slug === 'bulsu-programs-ay-2027-2028'
           ? dir.records
               .map(
                 (rec) =>
@@ -142,7 +142,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
       slug: `dir-${dir.slug}`,
       title: dir.title,
       excerpt: dir.description,
-      category: dir.slug === 'bulsu-programs' ? 'academics' : dir.slug === 'satellite-campus-offices' ? 'campus' : 'organizations',
+      category: dir.slug === 'bulsu-programs-ay-2027-2028' ? 'academics' : dir.slug === 'satellite-campus-offices' ? 'campus' : 'organizations',
       categoryLabel: 'Directory',
       headings:
         !('isCustom' in dir) && dir.slug === 'student-organizations'

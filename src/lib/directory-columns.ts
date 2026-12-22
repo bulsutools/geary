@@ -37,7 +37,7 @@ export const catalogDefaults: Record<string, DirectoryColumn[]> = {
     { key: 'group', label: 'Category / College', type: 'category-college', filter: true },
     { key: 'links', label: 'Links', type: 'links', filter: false },
   ],
-  'bulsu-programs': [
+  'bulsu-programs-ay-2027-2028': [
     { key: 'name', label: 'Program', type: 'name', filter: false },
     { key: 'campus', label: 'Campus', type: 'text', filter: true },
     { key: 'group', label: 'College', type: 'category-college', filter: true },

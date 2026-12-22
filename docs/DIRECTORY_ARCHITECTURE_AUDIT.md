@@ -30,7 +30,7 @@ Directories will own a registry of typed collections. Existing domain tables rem
 
 Shared identities and relationships use relational tables with stable keys and foreign keys. Typed tables keep their existing primary keys. Directory identity metadata references those keys, and synchronization must cover writes from every supported entry point. Graphical geometry, document content, and event dates remain typed and validated.
 
-Existing collections remain available. The new collections are `main-campus-locations`, `university-documents`, and `academic-events`. Their public listings use the shared Directories shell with appropriate fields, filtering, details, and specialized presentation links.
+Existing collections remain available. The new collections are `campus-map-directory`, `university-documents`, and `academic-events`. Their public listings use the shared Directories shell with appropriate fields, filtering, details, and specialized presentation links.
 
 ## Dependencies and sequence
 

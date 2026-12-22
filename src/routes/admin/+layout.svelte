@@ -1,4 +1,26 @@
 <script lang="ts">
+  import { setContext, type Snippet } from 'svelte';
+  import { workspaceHeaderActions, type RegisterWorkspaceActions, type WorkspaceHeaderOptions } from '#lib/components/admin/workspace-header';
+
+  let activeHeaderToken: object | undefined;
+  let headerActions = $state<Snippet>();
+  let headerTrailingActions = $state<Snippet>();
+  let headerOptions = $state<WorkspaceHeaderOptions>();
+  setContext<RegisterWorkspaceActions>(workspaceHeaderActions, (actions, trailingActions, options) => {
+    const token = {};
+    activeHeaderToken = token;
+    headerActions = actions;
+    headerTrailingActions = trailingActions;
+    headerOptions = options;
+    return () => {
+      if (activeHeaderToken === token) {
+        activeHeaderToken = undefined;
+        headerActions = undefined;
+        headerTrailingActions = undefined;
+        headerOptions = undefined;
+      }
+    };
+  });
   import type { LayoutProps } from './$types';
   import { navigating, page } from '$app/state';
   import { Popover } from 'bits-ui';
@@ -7,6 +29,8 @@
 
   const { data, children }: LayoutProps = $props();
   const pathname = $derived(page.url.pathname.replace(/\/+$/, '') || '/admin');
+  const isCalendarWorkspace = $derived(pathname === '/admin/calendar');
+  const isMapWorkspace = $derived(pathname === '/admin/map');
   const isSplitWorkspace = $derived(
     pathname === '/admin/articles/new' ||
       /^\/admin\/articles\/[^/]+$/.test(pathname) ||
@@ -15,15 +39,13 @@
       pathname === '/admin/calendar' ||
       pathname === '/admin/map',
   );
-  const isFixedContainer = $derived(
-    pathname === '/admin' ||
-      pathname === '/admin/articles' ||
-      pathname === '/admin/documents' ||
-      pathname === '/admin/directories',
-  );
-  const isLockedViewport = $derived(isSplitWorkspace || isFixedContainer);
-  const isDirectoryEditor = $derived(/^\/admin\/directories\/(?!new$)[^/]+$/.test(pathname));
+  const managementPaths = [
+    '/admin', '/admin/articles', '/admin/documents', '/admin/directories', '/admin/contributions', '/admin/users',
+  ];
+  const isManagementPage = $derived(managementPaths.includes(pathname));
+  const isLockedViewport = $derived(isSplitWorkspace);
   const isContributionsWorkspace = $derived(/^\/admin\/contributions(?:\/|$)/.test(pathname));
+  let mobileNavigationOpen = $state(false);
   const isNavigating = $derived(
     Boolean(navigating.to && (navigating.to.url.pathname.replace(/\/+$/, '') || '/admin') !== pathname),
   );
@@ -44,6 +66,17 @@
     return items;
   });
 
+  const accountName = $derived(data.adminUser?.role === 'admin'
+    ? `@${data.adminUser.githubLogin}`
+    : data.adminUser?.githubLogin ?? '',
+  );
+
+  const workspaceTitle = $derived(
+    pathname === '/admin/account'
+      ? 'Account Settings'
+      : navLinks.find((link) => isActive(link.href))?.label ?? 'Admin',
+  );
+
   function isActive(href: string): boolean {
     if (href === '/admin') return pathname === '/admin';
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -62,90 +95,171 @@
   noindex={true}
 />
 
+{#snippet navigation()}
+  {#each navLinks as link (link.href)}
+    <a
+      href={link.href}
+      aria-current={isActive(link.href) ? 'page' : undefined}
+      onclick={() => (mobileNavigationOpen = false)}
+      class={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium motion-safe:transition-colors ${isActive(link.href)
+        ? 'bg-brand-crimson-wash font-semibold text-brand-crimson'
+        : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'}`}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-5 shrink-0"><path d={link.icon} /></svg>
+      <span class="flex-1">{link.label}</span>
+      {#if link.href === '/admin/contributions'}
+        {#await data.newContributions then count}
+          {#if count > 0}
+            <span class="rounded-full bg-brand-crimson-wash px-2 py-0.5 text-xs text-brand-crimson" aria-label={`${count} new contributions`}>{count}</span>
+          {/if}
+        {/await}
+      {/if}
+    </a>
+  {/each}
+{/snippet}
+
 {#if data.adminUser}
-  <div class={isLockedViewport ? 'flex min-h-dvh flex-col lg:h-dvh lg:flex-row lg:overflow-hidden' : 'flex min-h-dvh flex-col lg:flex-row'}>
-    <aside class="hidden w-60 shrink-0 flex-col border-r border-border-subtle bg-surface-card lg:sticky lg:top-0 lg:flex lg:h-dvh">
-      <a href="/admin" class="flex h-16 shrink-0 items-center gap-2.5 border-b border-border-subtle px-6 font-heading text-base font-bold text-ink-primary hover:text-brand-crimson">
-            <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" class="h-8 w-8 shrink-0">
-              <g fill="var(--color-brand-crimson)">
-                <rect x="13" y="2" width="6" height="28" rx="1.5" />
-                <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(45 16 16)" />
-                <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(90 16 16)" />
-                <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(135 16 16)" />
-                <circle cx="16" cy="16" r="10.5" />
-              </g>
-              <circle cx="16" cy="16" r="6.5" fill="var(--color-brand-gold)" />
-              <circle cx="16" cy="16" r="3.4" fill="var(--color-canvas-paper)" />
-            </svg>
+  <div class={`flex min-h-dvh flex-col bg-canvas-paper lg:flex-row ${isCalendarWorkspace ? 'h-dvh overflow-hidden' : isLockedViewport ? 'lg:h-dvh lg:overflow-hidden' : ''}`}>
+    <aside class="hidden h-dvh w-56 shrink-0 flex-col border-r border-border-subtle bg-surface-card lg:sticky lg:top-0 lg:flex">
+      <a href="/admin" class="flex h-16 shrink-0 items-center gap-2.5 border-b border-border-subtle px-5 font-heading text-base font-bold text-ink-primary hover:text-brand-crimson">
+        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" class="h-8 w-8 shrink-0">
+        <g fill="var(--color-brand-crimson)">
+        <rect x="13" y="2" width="6" height="28" rx="1.5" />
+        <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(45 16 16)" />
+        <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(90 16 16)" />
+        <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(135 16 16)" />
+        <circle cx="16" cy="16" r="10.5" />
+        </g>
+        <circle cx="16" cy="16" r="6.5" fill="var(--color-brand-gold)" />
+        <circle cx="16" cy="16" r="3.4" fill="var(--color-canvas-paper)" />
+        </svg>
         <span>Geary <span class="font-normal text-ink-muted">Admin</span></span>
       </a>
-      <nav aria-label="Admin navigation" class="flex flex-col gap-1 p-3">
-        {#each navLinks as link (link.href)}
-          <a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}
-            class={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive(link.href) ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'}`}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d={link.icon} /></svg>
-            <span class="min-w-0 flex-1">{link.label}</span>
-            {#if link.href === '/admin/contributions'}{#await data.newContributions then count}{#if count > 0}<span class="rounded-full bg-brand-crimson-wash px-2 py-0.5 text-xs text-brand-crimson" aria-label={`${count} new contributions`}>{count}</span>{/if}{/await}{/if}
-          </a>
-        {/each}
+      <nav aria-label="Admin navigation" class="flex min-h-0 flex-col gap-1 overflow-y-auto p-3">
+        {@render navigation()}
       </nav>
-      <div class="mt-auto flex items-center justify-between gap-2 border-t border-border-subtle p-3">
-        <ThemeToggle />
-        <Popover.Root>
-          <Popover.Trigger
-            aria-label="Account menu"
-            class="group flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-2.5 text-xs font-medium text-ink-primary hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
-          >
-            {#if data.adminUser.avatarUrl}
-              <img
-                src={data.adminUser.avatarUrl}
-                alt=""
-                class="h-5 w-5 rounded-full object-cover"
-              />
-            {/if}
-            <span class="min-w-0 flex-1 truncate text-left">{data.adminUser.role === 'admin' ? `@${data.adminUser.githubLogin}` : data.adminUser.githubLogin}</span>
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5 shrink-0 text-ink-muted motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
-              <path d="m5 7.5 5 5 5-5" />
-            </svg>
-          </Popover.Trigger>
-          <Popover.Content
-            align="end"
-            side="top"
-            sideOffset={8}
-            class="geary-popover z-50 w-52 origin-top-right rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg"
-          >
-            <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-2.5 py-2">
-              <p class="min-w-0 truncate text-sm font-semibold text-ink-primary">{data.adminUser.role === 'admin' ? `@${data.adminUser.githubLogin}` : data.adminUser.githubLogin}</p>
-              <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
-                {data.adminUser.role}
-              </span>
-            </div>
-            <div class="mt-1.5 space-y-1">
-              <a
-                href="/admin/account"
-                class="flex w-full items-center rounded-lg px-2.5 py-2 text-sm font-medium text-ink-primary hover:bg-surface-subtle hover:text-brand-crimson"
-              >
-                Account Settings
-              </a>
-              <form method="POST" action="/admin/logout">
-                <button
-                  type="submit"
-                  class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-                >
-                  Sign out
-                </button>
-              </form>
-            </div>
-          </Popover.Content>
-        </Popover.Root>
-      </div>
     </aside>
 
-    <div class="flex min-w-0 flex-1 flex-col lg:min-h-0">
-      <header class="sticky top-0 z-30 shrink-0 border-b border-border-subtle bg-surface-card lg:hidden">
-        <div class="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <a href="/admin" class="inline-flex items-center gap-2 font-heading text-base font-bold text-ink-primary lg:hidden">
-            <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" class="h-8 w-8 shrink-0">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+      <header class={`sticky top-0 z-30 grid shrink-0 items-center gap-x-2 border-b border-border-subtle bg-surface-card px-4 sm:gap-x-4 sm:px-6 lg:px-8 ${isCalendarWorkspace ? 'grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]' : isMapWorkspace || headerActions ? 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto]' : 'grid-cols-[minmax(0,1fr)_auto]'}`}>
+        <div class={`flex h-16 min-w-0 items-center gap-2.5 ${isCalendarWorkspace ? 'col-span-2 lg:col-span-1' : ''}`}>
+          <div class="lg:hidden">
+            <Popover.Root bind:open={mobileNavigationOpen}>
+              <Popover.Trigger aria-label="Admin navigation" class="flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-primary hover:bg-surface-subtle">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="size-5"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content aria-label="Admin navigation" sideOffset={8} align="start" class="geary-popover z-50 max-h-[70dvh] w-56 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg">
+                  <nav aria-label="Admin mobile navigation" class="flex flex-col gap-1">
+                    {@render navigation()}
+                  </nav>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+          </div>
+          {#if headerOptions?.backHref}
+            <a
+              href={headerOptions.backHref}
+              class="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-border-subtle px-2.5 text-xs font-medium text-ink-secondary hover:border-brand-crimson hover:text-brand-crimson"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Back</span>
+            </a>
+          {/if}
+          {#if isManagementPage || isMapWorkspace || isCalendarWorkspace || headerOptions?.title}
+            <h1 class="min-w-0 truncate font-heading text-lg font-bold leading-tight text-ink-primary sm:text-xl">{headerOptions?.title ?? (isCalendarWorkspace ? 'Academic Calendar' : workspaceTitle)}</h1>
+          {:else}
+            <span class="min-w-0 truncate font-heading text-lg font-bold leading-tight text-ink-primary sm:text-xl">{workspaceTitle}</span>
+          {/if}
+        </div>
+        {#if isMapWorkspace || isCalendarWorkspace || headerActions}
+          <div class="col-span-2 col-start-1 row-start-2 flex min-h-11 items-center border-t border-border-subtle py-1.5 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:border-0 lg:py-0">
+            {@render headerActions?.()}
+          </div>
+        {/if}
+        <div class={`row-start-1 flex shrink-0 items-center gap-1.5 sm:gap-2 ${isCalendarWorkspace ? 'col-start-3' : isMapWorkspace || headerActions ? 'col-start-2 lg:col-start-3' : 'col-start-2'}`}>
+          <ThemeToggle />
+          <Popover.Root>
+            <Popover.Trigger
+              aria-label={`Account menu for ${accountName}`}
+              class="group flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-2.5 text-xs font-medium text-ink-primary hover:border-brand-crimson"
+            >
+              {#if data.adminUser.avatarUrl}
+                <img
+                  src={data.adminUser.avatarUrl}
+                  alt=""
+                  class="size-5 rounded-full object-cover"
+                />
+              {:else}
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" class="size-5 shrink-0">
+                  <circle cx="12" cy="8" r="3.5" /><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2" />
+                </svg>
+              {/if}
+              <span class="hidden max-w-40 truncate text-left sm:block">{accountName}</span>
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5 shrink-0 text-ink-muted motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
+                <path d="m5 7.5 5 5 5-5" />
+              </svg>
+            </Popover.Trigger>
+            <Popover.Content
+              align="end"
+              side="bottom"
+              sideOffset={8}
+              class="geary-popover z-50 w-52 origin-top-right rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg"
+            >
+              <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-2.5 py-2">
+                <p class="min-w-0 truncate text-sm font-semibold text-ink-primary">{accountName}</p>
+                <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                  {data.adminUser.role}
+                </span>
+              </div>
+              <div class="mt-1.5 space-y-1">
+                <a
+                  href="/admin/account"
+                  class="flex w-full items-center rounded-lg px-2.5 py-2 text-sm font-medium text-ink-primary hover:bg-surface-subtle hover:text-brand-crimson"
+                >
+                  Account Settings
+                </a>
+                <form method="POST" action="/admin/logout">
+                  <button
+                    type="submit"
+                    class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
+                  >
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            </Popover.Content>
+          </Popover.Root>
+        </div>
+        {#if isCalendarWorkspace}
+          <div class="col-start-3 row-start-2 flex min-h-11 items-center justify-end border-t border-border-subtle py-1.5 lg:col-start-4 lg:row-start-1 lg:border-0 lg:py-0">
+            {@render headerTrailingActions?.()}
+          </div>
+        {/if}
+      </header>
+
+      <div
+        class:admin-contributions-workspace={isContributionsWorkspace}
+        class={isCalendarWorkspace
+          ? 'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden'
+          : isSplitWorkspace
+          ? 'flex min-h-0 w-full flex-1 flex-col px-4 py-4 sm:px-6'
+          : isManagementPage || isContributionsWorkspace
+            ? 'w-full min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8'
+            : 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8'}
+      >
+        {#if isNavigating}
+          <div
+            role="status"
+            aria-label="Loading admin page"
+            class="geary-loader-fade flex min-h-[50vh] w-full items-center justify-center"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 32 32"
+              fill="none"
+              class="h-10 w-10 motion-safe:animate-[spin_1.2s_linear_infinite]"
+            >
               <g fill="var(--color-brand-crimson)">
                 <rect x="13" y="2" width="6" height="28" rx="1.5" />
                 <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(45 16 16)" />
@@ -156,103 +270,11 @@
               <circle cx="16" cy="16" r="6.5" fill="var(--color-brand-gold)" />
               <circle cx="16" cy="16" r="3.4" fill="var(--color-canvas-paper)" />
             </svg>
-            <span>Geary <span class="font-normal text-ink-muted">Admin</span></span>
-          </a>
-      <div class="flex items-center gap-2.5">
-        <ThemeToggle />
-        <Popover.Root>
-          <Popover.Trigger
-            aria-label="Account menu"
-            class="group flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-2.5 text-xs font-medium text-ink-primary hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
-          >
-            {#if data.adminUser.avatarUrl}
-              <img
-                src={data.adminUser.avatarUrl}
-                alt=""
-                class="h-5 w-5 rounded-full object-cover"
-              />
-            {/if}
-            <span class="max-w-28 truncate">{data.adminUser.role === 'admin' ? `@${data.adminUser.githubLogin}` : data.adminUser.githubLogin}</span>
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5 text-ink-muted motion-safe:transition-transform motion-safe:duration-200 group-data-[state=open]:rotate-180">
-              <path d="m5 7.5 5 5 5-5" />
-            </svg>
-          </Popover.Trigger>
-          <Popover.Content
-            align="end"
-            sideOffset={8}
-            class="geary-popover z-50 w-52 origin-top-right rounded-xl border border-border-subtle bg-surface-card p-2 shadow-lg"
-          >
-            <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-2.5 py-2">
-              <p class="min-w-0 truncate text-sm font-semibold text-ink-primary">{data.adminUser.role === 'admin' ? `@${data.adminUser.githubLogin}` : data.adminUser.githubLogin}</p>
-              <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
-                {data.adminUser.role}
-              </span>
-            </div>
-            <div class="mt-1.5 space-y-1">
-              <a
-                href="/admin/account"
-                class="flex w-full items-center rounded-lg px-2.5 py-2 text-sm font-medium text-ink-primary hover:bg-surface-subtle hover:text-brand-crimson"
-              >
-                Account Settings
-              </a>
-              <form method="POST" action="/admin/logout">
-                <button
-                  type="submit"
-                  class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
-                >
-                  Sign out
-                </button>
-              </form>
-            </div>
-          </Popover.Content>
-        </Popover.Root>
+          </div>
+        {:else}
+          {@render children()}
+        {/if}
       </div>
-        </div>
-        <nav aria-label="Admin mobile navigation" class="flex gap-1 overflow-x-auto border-t border-border-subtle px-4 py-2 lg:hidden">
-          {#each navLinks as link (link.href)}
-            <a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}
-              class={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${isActive(link.href) ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-secondary hover:bg-surface-subtle'}`}>
-              {link.label}{#if link.href === '/admin/contributions'}{#await data.newContributions then count}{#if count > 0} <span aria-label={`${count} new contributions`}>({count})</span>{/if}{/await}{/if}
-            </a>
-          {/each}
-        </nav>
-      </header>
-
-  <div
-    class:admin-contributions-workspace={isContributionsWorkspace}
-    class={isSplitWorkspace
-      ? 'flex min-h-0 flex-1 w-full flex-col px-4 py-4 sm:px-6'
-      : isFixedContainer
-        ? 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8'
-        : `mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 ${isDirectoryEditor || isContributionsWorkspace ? 'w-full min-w-0' : ''}`}
-  >
-    {#if isNavigating}
-      <div
-        role="status"
-        aria-label="Loading admin page"
-        class="geary-loader-fade flex min-h-[50vh] w-full items-center justify-center"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 32 32"
-          fill="none"
-          class="h-10 w-10 motion-safe:animate-[spin_1.2s_linear_infinite]"
-        >
-          <g fill="var(--color-brand-crimson)">
-            <rect x="13" y="2" width="6" height="28" rx="1.5" />
-            <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(45 16 16)" />
-            <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(90 16 16)" />
-            <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(135 16 16)" />
-            <circle cx="16" cy="16" r="10.5" />
-          </g>
-          <circle cx="16" cy="16" r="6.5" fill="var(--color-brand-gold)" />
-          <circle cx="16" cy="16" r="3.4" fill="var(--color-canvas-paper)" />
-        </svg>
-      </div>
-    {:else}
-      {@render children()}
-    {/if}
-  </div>
     </div>
   </div>
 {:else}

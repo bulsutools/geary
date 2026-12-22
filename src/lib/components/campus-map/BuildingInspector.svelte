@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
   import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
@@ -311,7 +312,12 @@
             <p class="mt-0.5 text-xs text-ink-secondary">
               {locationCount} {locationCount === 1 ? 'location' : 'locations'}
             </p>
-            <a href={'/directories/main-campus-locations?record=' + encodeURIComponent(selectedBuilding.id)} class="mt-1 inline-block text-xs font-semibold text-brand-crimson">View directory entry</a>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <a href={'/directories/campus-map-directory?record=' + encodeURIComponent(selectedBuilding.id)} class="text-xs font-semibold text-brand-crimson hover:underline">View directory entry</a>
+              {#if page.data.adminUser}
+                <a href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)} class="text-xs font-semibold text-brand-crimson hover:underline">Edit Building</a>
+              {/if}
+            </div>
           </div>
           <button
             type="button"
@@ -454,7 +460,12 @@
 {#if details}
   <EntryDetailsDialog bind:open={detailsOpen} title={details.title} description={details.description} origin="map" returnFocus={detailsTrigger}>
     {#if details.directoryRecordId}
-      <a class="mt-3 inline-block text-sm font-semibold text-brand-crimson" href={'/directories/main-campus-locations?record=' + encodeURIComponent(details.directoryRecordId)}>View directory entry</a>
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <a class="text-sm font-semibold text-brand-crimson hover:underline" href={'/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}>View directory entry</a>
+        {#if page.data.adminUser}
+          <a class="text-sm font-semibold text-brand-crimson hover:underline" href={'/admin/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}>Edit Location</a>
+        {/if}
+      </div>
     {/if}
     {#if details.notes}<p class="mt-3 text-sm text-ink-secondary">{details.notes}</p>{/if}
     <DirectoryRelatedRecords actions={relationships['location:' + details.directoryRecordId]} />

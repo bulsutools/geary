@@ -1,7 +1,7 @@
 ---
 title: "Admission Test for BulSU (ATBulSU)"
 category: "enrollment"
-updatedDate: 2026-12-20
+updatedDate: 2026-12-22
 sources:
   - label: "BulSU Freshman Undergraduate Admissions Policy (Updated Guidelines BulSU Freshmen 2027-2028, Student Policy Development Office / UAO - PDF)"
     url: "https://drive.google.com/file/d/16mFYH2WBi2gbmhCntvnljXbUiRUiwJZr/view"
@@ -104,7 +104,7 @@ For A.Y. 2027-2028, Bustos Campus posted closing dates 1 day later (Nov 27 onlin
 
 1. Open the [BulSU Admissions Portal](https://admissions.bulsu.edu.ph/) and select the Freshmen form using an active email address with free storage.
 2. Fill out all 7 sections of the form (personal details, educational background, application details, family background, medical records, medical history, and supporting documents) and upload your scanned files.
-3. Pick your 1st Choice Program and an allied 2nd Choice Program. For A.Y. 2027–2028, [browse programs by campus](/directories/bulsu-programs). Confirm available choices in the application portal. If you miss the cutoff for your 1st choice, the University Admissions Office (UAO) evaluates you for your 2nd choice automatically.
+3. Pick your 1st Choice Program and an allied 2nd Choice Program. For A.Y. 2027–2028, [browse programs by campus](/directories/bulsu-programs-ay-2027-2028). Confirm available choices in the application portal. If you miss the cutoff for your 1st choice, the University Admissions Office (UAO) evaluates you for your 2nd choice automatically.
 4. Download the Declaration Form sent to your email, print 2 copies, sign them, and attach a 2" x 2" white-background ID photo with name tag to each copy.
 5. Book an on-site appointment and bring your hard copies to your target campus's Admissions Office. Validation takes 5 to 8 minutes. On Main Campus, the office sits beside the College of Law Building and moves temporarily to the 2nd Floor of the University E-Library during peak periods.
 6. Wait for your emailed ATBulSU Test Permit, which lists your permit number, exam date, batch time, testing center, building, room assignment, and QR code.
@@ -338,5 +338,5 @@ For A.Y. 2026-2027 orientation, the BulSU University Calendar listed **July 18, 
 
 ### Contact UAO and ICTO Helpdesk
 
-- **[University Admissions Office (Main Campus)](/directories/main-campus-locations?record=e-library%3A%3Aadmissions-office):** Beside the College of Law Building, Brgy. Guinhawa, Malolos. Email **admissions@bulsu.edu.ph**, call (044) 919-7800 loc. 1087, or message the [BulSU Admissions Office Facebook page](https://www.facebook.com/BulSUAdmissionsOffice).
+- **[University Admissions Office (Main Campus)](/directories/campus-map-directory?record=e-library%3A%3Aadmissions-office):** Beside the College of Law Building, Brgy. Guinhawa, Malolos. Email **admissions@bulsu.edu.ph**, call (044) 919-7800 loc. 1087, or message the [BulSU Admissions Office Facebook page](https://www.facebook.com/BulSUAdmissionsOffice).
 - **ICTO Helpdesk (portal and ALAB SMS bugs):** Submit a ticket on the [BulSU ICTO Helpdesk](https://icto-helpdesk.bulsu.edu.ph/) under Information System Support. No account is needed; attach PNG, JPG, or PDF screenshots up to 10 MB and keep your ticket number. You can also email **icto@bulsu.edu.ph** or visit the ICTO office at Natividad Hall on Main Campus.

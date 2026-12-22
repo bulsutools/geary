@@ -311,7 +311,7 @@ export async function buildKnowledgeChunks(runtimeEnv?: DbEnv): Promise<Knowledg
               (rec) =>
                 `- ${rec.name}${rec.acronym ? ` (${rec.acronym})` : ''} — ${rec.college ? rec.college.abbr : (rec.category ?? rec.scope)}`,
             )
-          : dir.slug === 'bulsu-programs'
+          : dir.slug === 'bulsu-programs-ay-2027-2028'
             ? dir.records.map(
                 (rec) =>
                   `- ${rec.name} (${rec.campus}${rec.college ? `, ${rec.college.abbr}` : ''}, ${rec.examType === 'board' ? 'Board' : 'Non-Board'}, min GWA ${rec.minGwa}${rec.isNew ? ', New Program' : ''})`,

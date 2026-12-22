@@ -29,7 +29,7 @@
   <div class="relative z-10 col-start-1 row-start-2 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
     <div class="mx-auto max-w-2xl text-center">
       <div class="mx-auto flex w-fit items-center justify-center gap-3.5 text-left">
-        <svg aria-hidden="true" viewBox="0 0 32 32" class="hero-logo-intro h-11 w-11 shrink-0 sm:h-14 sm:w-14">
+        <svg aria-hidden="true" viewBox="0 0 32 32" class="h-11 w-11 shrink-0 sm:h-14 sm:w-14">
           <g fill="var(--color-brand-crimson)">
             <rect x="13" y="2" width="6" height="28" rx="1.5" />
             <rect x="13" y="2" width="6" height="28" rx="1.5" transform="rotate(45 16 16)" />
@@ -41,13 +41,13 @@
           <circle cx="16" cy="16" r="3.4" fill="var(--color-canvas-paper)" />
         </svg>
         <div class="overflow-hidden py-5 -my-5">
-          <h1 class="hero-title-intro font-heading text-[1.875rem] sm:text-[2.5rem] font-extrabold leading-[1.15] tracking-[-0.025em] text-ink-primary">
+          <h1 class="font-heading text-[1.875rem] sm:text-[2.5rem] font-extrabold leading-[1.15] tracking-[-0.025em] text-ink-primary">
             The Better BulSU<br />Student Handbook
           </h1>
         </div>
       </div>
 
-      <p class="hero-subtitle-intro mt-4 text-base sm:text-lg leading-relaxed text-ink-secondary">
+      <p class="mt-4 text-base sm:text-lg leading-relaxed text-ink-secondary">
         Student-managed information portal for BulSUans, by BulSUans.
       </p>
 
@@ -95,25 +95,6 @@
 
 <style>
   @media (prefers-reduced-motion: no-preference) {
-    .hero-logo-intro {
-      --logo-center-x: 285%;
-      animation: hero-logo-intro 3.2s linear 1 both;
-    }
-
-    .hero-title-intro {
-      animation: hero-title-intro 3.2s linear 1 both;
-    }
-
-    .hero-subtitle-intro {
-      animation: hero-subtitle-intro 3.2s linear 1 both;
-    }
-
-    @media (min-width: 640px) {
-      .hero-logo-intro {
-        --logo-center-x: 310%;
-      }
-    }
-
     .event-shine::after {
       content: '';
       position: absolute;
@@ -122,94 +103,6 @@
       background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
       transform: translateX(-150%);
       animation: event-shine 6s ease-in-out infinite;
-    }
-  }
-  @keyframes hero-logo-intro {
-    0%, 4% {
-      opacity: 0;
-      transform: translateX(var(--logo-center-x)) translateY(-56px) scale(0.95) rotate(0deg);
-      animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
-    }
-    16% {
-      opacity: 1;
-      transform: translateX(var(--logo-center-x)) translateY(0) scaleX(1.06) scaleY(0.94) rotate(0deg);
-      animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
-    }
-    22% {
-      opacity: 1;
-      transform: translateX(var(--logo-center-x)) translateY(-14px) scaleX(0.98) scaleY(1.03) rotate(0deg);
-      animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
-    }
-    27% {
-      opacity: 1;
-      transform: translateX(var(--logo-center-x)) translateY(0) scaleX(1.02) scaleY(0.98) rotate(0deg);
-      animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
-    }
-    30% {
-      opacity: 1;
-      transform: translateX(var(--logo-center-x)) translateY(-4px) scale(1) rotate(0deg);
-      animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
-    }
-    34% {
-      opacity: 1;
-      transform: translateX(var(--logo-center-x)) translateY(0) scale(1) rotate(0deg);
-      animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-    }
-    58%, 100% {
-      opacity: 1;
-      transform: translateX(0) translateY(0) scale(1) rotate(-360deg);
-    }
-  }
-  @keyframes hero-title-intro {
-    0%, 54% {
-      opacity: 0;
-      transform: translateX(-100%) translateY(0);
-      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    55% {
-      opacity: 1;
-      transform: translateX(-100%) translateY(0);
-      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    74%, 79% {
-      opacity: 1;
-      transform: translateX(0) translateY(0);
-      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    83% {
-      opacity: 1;
-      transform: translateX(0) translateY(-12px);
-      animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
-    }
-    88% {
-      opacity: 1;
-      transform: translateX(0) translateY(18px);
-      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    95%, 100% {
-      opacity: 1;
-      transform: translateX(0) translateY(0);
-    }
-  }
-  @keyframes hero-subtitle-intro {
-    0%, 86% {
-      opacity: 0;
-      transform: translateY(-22px);
-      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    92% {
-      opacity: 1;
-      transform: translateY(16px);
-      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    96% {
-      opacity: 1;
-      transform: translateY(-3px);
-      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
     }
   }
   @keyframes event-shine {

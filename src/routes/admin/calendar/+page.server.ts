@@ -1,9 +1,12 @@
 import type { PageServerLoad } from './$types';
-import { calendarMonths } from '#lib/calendar';
+import { publicDirectoryRelationships } from '#lib/server/directories/public-relations';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 export { actions } from '#lib/server/directories/event-actions';
 
 export const load: PageServerLoad = async ({ platform }) => {
-  const dataset = await loadCalendarDataset(platform?.env, true);
-  return { ...dataset, months: calendarMonths(dataset.events) };
+  const [dataset, relationships] = await Promise.all([
+    loadCalendarDataset(platform?.env, true),
+    publicDirectoryRelationships(platform?.env),
+  ]);
+  return { ...dataset, relationships };
 };

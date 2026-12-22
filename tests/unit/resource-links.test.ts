@@ -74,7 +74,7 @@ test('checked-in resource links resolve to canonical resources and map parents',
       if (building) expect(resolveMapHref(CAMPUS_BUILDINGS, { building, location: url.searchParams.get('location') ?? undefined })).toBeDefined();
     } else if (domain === 'documents' && slug) {
       expect(docs.has(slug)).toBe(true);
-    } else if (domain === 'directories' && slug === 'main-campus-locations') {
+    } else if (domain === 'directories' && slug === 'campus-map-directory') {
       const id = url.searchParams.get('record');
       if (id) {
         const [building, location] = id.split('::');

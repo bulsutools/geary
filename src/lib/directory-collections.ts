@@ -1,14 +1,14 @@
 export const structuredCollections = {
-  'main-campus-locations': {
-    kind: 'location', title: 'Main Campus Locations', description: 'Buildings, offices, facilities, parks, entrances, and campus paths.',
+  'campus-map-directory': {
+    kind: 'location', title: 'Campus Map Directory', description: 'Buildings, offices, facilities, parks, entrances, and campus paths.',
     icon: 'campus', presentation: '/map', editor: '/admin/map',
   },
   'university-documents': {
     kind: 'document', title: 'University Documents', description: 'University records, forms, and the procedures for obtaining them.',
     icon: 'document', presentation: '/documents', editor: '/admin/documents',
   },
-  'academic-calendar-events': {
-    kind: 'event', title: 'Academic Calendar Events', description: 'Academic dates, deadlines, and university calendar events.',
+  'academic-calendar-ay-2026-2027': {
+    kind: 'event', title: 'Academic Calendar (A.Y. 2026-2027)', description: 'Academic dates, deadlines, and university calendar events.',
     icon: 'academics', presentation: '/calendar', editor: '/admin/calendar',
   },
 } as const;
@@ -22,4 +22,10 @@ export function canonicalEntityId(kind: CanonicalEntityKind, id: string | number
 
 export function structuredCollection(slug: string) {
   return Object.hasOwn(structuredCollections, slug) ? structuredCollections[slug as StructuredCollectionSlug] : undefined;
+}
+
+export function renamedDirectorySlug(slug: string) {
+  if (slug === 'campus-locations' || slug === 'main-campus-locations') return 'campus-map-directory';
+  if (slug === 'academic-events' || slug === 'academic-calendar-events') return 'academic-calendar-ay-2026-2027';
+  if (slug === 'bulsu-programs') return 'bulsu-programs-ay-2027-2028';
 }

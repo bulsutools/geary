@@ -5,8 +5,8 @@ import { calendarMonths } from '#lib/calendar';
 import { upsertDocument, verifyDocumentToday } from '#lib/server/repositories/admin';
 import { actions as calendarActions } from '#lib/server/directories/event-actions';
 import { loadLocationEditRecord, saveLocationEditRecord } from '#lib/server/directories/location-editor';
-import { structuredCollection } from '#lib/directory-collections';
-import { error, fail } from '@sveltejs/kit';
+import { renamedDirectorySlug, structuredCollection } from '#lib/directory-collections';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { DirectorySlug, DirectorySource } from '#lib/directory-schema';
 import { getArticleFreshness } from '#lib/freshness';
@@ -30,6 +30,8 @@ function collectionSaveError(err: unknown, fallback: string) {
 }
 
 export const load: PageServerLoad = async ({ params, locals, platform, url }) => {
+  const renamed = renamedDirectorySlug(params.slug);
+  if (renamed) redirect(301, `/admin/directories/${renamed}${url.search}`);
   const typed = structuredCollection(params.slug);
   const [directory, verifierName] = await Promise.all([
     loadDirectoryBySlugFromDb(params.slug, platform?.env, true),
@@ -39,7 +41,7 @@ export const load: PageServerLoad = async ({ params, locals, platform, url }) =>
   const documentSlug = params.slug === 'university-documents' ? url.searchParams.get('record') : null;
   const typedDocument = documentSlug ? await loadDocumentBySlugFromDb(documentSlug, platform?.env) : undefined;
   const offices = typedDocument ? (await loadDocumentOffices(platform?.env)).offices : [];
-  const calendar = params.slug === 'academic-calendar-events' && url.searchParams.has('record') ? await loadCalendarDataset(platform?.env, true) : undefined;
+  const calendar = params.slug === 'academic-calendar-ay-2026-2027' && url.searchParams.has('record') ? await loadCalendarDataset(platform?.env, true) : undefined;
 
   return {
     directory,
@@ -47,12 +49,12 @@ export const load: PageServerLoad = async ({ params, locals, platform, url }) =>
     typedDocument,
     offices,
     typedCalendar: calendar ? { ...calendar, months: calendarMonths(calendar.events) } : undefined,
-    typedRecord: typed && params.slug === 'main-campus-locations' && url.searchParams.get('record') ? await loadLocationEditRecord(url.searchParams.get('record')!, platform?.env) : undefined,
+    typedRecord: typed && params.slug === 'campus-map-directory' && url.searchParams.get('record') ? await loadLocationEditRecord(url.searchParams.get('record')!, platform?.env) : undefined,
     verifierName,
     freshness: getArticleFreshness({
       updatedDate: directory.updatedDate,
       category:
-        directory.slug === 'bulsu-programs'
+        directory.slug === 'bulsu-programs-ay-2027-2028'
           ? 'academics'
           : directory.slug === 'satellite-campus-offices'
             ? 'campus'
@@ -80,19 +82,19 @@ export const actions: Actions = {
     }
   },
   saveMeta: async (event) => {
-    if (event.params.slug !== 'academic-calendar-events') return fail(400, { error: 'Choose the Academic Calendar Events collection.' });
+    if (event.params.slug !== 'academic-calendar-ay-2026-2027') return fail(400, { error: 'Choose the Academic Calendar (A.Y. 2026-2027) collection.' });
     return calendarActions.saveMeta!(event);
   },
   saveEvent: async (event) => {
-    if (event.params.slug !== 'academic-calendar-events') return fail(400, { error: 'Choose the Academic Calendar Events collection.' });
+    if (event.params.slug !== 'academic-calendar-ay-2026-2027') return fail(400, { error: 'Choose the Academic Calendar (A.Y. 2026-2027) collection.' });
     return calendarActions.saveEvent!(event);
   },
   deleteEvent: async (event) => {
-    if (event.params.slug !== 'academic-calendar-events') return fail(400, { error: 'Choose the Academic Calendar Events collection.' });
+    if (event.params.slug !== 'academic-calendar-ay-2026-2027') return fail(400, { error: 'Choose the Academic Calendar (A.Y. 2026-2027) collection.' });
     return calendarActions.deleteEvent!(event);
   },
   saveTypedRecord: async ({ request, params, locals, platform }) => {
-    if (params.slug !== 'main-campus-locations') return fail(400, { error: 'Use the specialized editor for this collection.' });
+    if (params.slug !== 'campus-map-directory') return fail(400, { error: 'Use the specialized editor for this collection.' });
     const form = await request.formData();
     try {
       await saveLocationEditRecord(String(form.get('recordId') ?? ''), form, locals.adminUser!.githubLogin, platform?.env);

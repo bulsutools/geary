@@ -1,71 +1,83 @@
 <script lang="ts">
-  import type { PageData } from './$types';
+  import { page } from '$app/state';
+  import { untrack } from 'svelte';
+  import { parseFreshnessFilter } from '#lib/freshness';
+  import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
+  import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
+  import FreshnessIndicator from '#lib/components/admin/FreshnessIndicator.svelte';
+  import { control, primaryAction, recordLink } from '#lib/components/admin/management-styles';
+  import type { PageProps } from './$types';
 
-  const { data }: { data: PageData } = $props();
+  const { data }: PageProps = $props();
+  let query = $state('');
+  let freshnessFilter = $state(untrack(() => parseFreshnessFilter(page.url.searchParams.get('freshness'))));
+  const filtersActive = $derived(Boolean(query.trim()) || freshnessFilter !== 'all');
+  let sort = $state<'title' | 'updated' | 'freshness'>('title');
+  let pageIndex = $state(0);
+
+  const directories = $derived.by(() => {
+    const search = query.trim().toLowerCase();
+    return data.directories
+      .filter((dir) => (freshnessFilter === 'all' || dir.freshness.status === freshnessFilter) &&
+        [dir.title, dir.slug, dir.description].some((value) => value.toLowerCase().includes(search)))
+      .sort((a, b) => {
+        if (sort === 'updated') return b.updatedDate.localeCompare(a.updatedDate);
+        if (sort === 'freshness') return a.freshness.score - b.freshness.score;
+        return a.title.localeCompare(b.title);
+      });
+  });
+
+  const firstPage = () => (pageIndex = 0);
+  function clearSearch() {
+    query = '';
+    freshnessFilter = 'all';
+    firstPage();
+  }
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col">
-  <div class="flex shrink-0 flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 class="font-heading text-2xl font-bold text-ink-primary">Directories</h1>
-      <p class="mt-1 text-sm text-ink-secondary">
-        Manage directory collections, verification status, and individual records.
-      </p>
-    </div>
+<div class="space-y-4">
+  <ManagementToolbar bind:query searchLabel="Search directories" onSearch={firstPage} onReset={filtersActive ? clearSearch : undefined}>
+    {#snippet actions()}
+      <a href="/admin/directories/new" class={primaryAction}>New directory</a>
+    {/snippet}
+    {#snippet filters()}
+      <select bind:value={freshnessFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
+        <option value="all">All freshness</option>
+        <option value="current">Current</option>
+        <option value="aging">Aging</option>
+        <option value="stale">Stale</option>
+      </select>
+      <select bind:value={sort} onchange={firstPage} class={control} aria-label="Sort directories">
+        <option value="title">Sort: Name (A–Z)</option>
+        <option value="updated">Sort: Recently updated</option>
+        <option value="freshness">Sort: Least fresh first</option>
+      </select>
+    {/snippet}
+  </ManagementToolbar>
 
-    <a
-      href="/admin/directories/new"
-      class="inline-flex h-10 items-center rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:bg-brand-crimson-hover"
-    >
-      + New Directory
-    </a>
-  </div>
-
-  <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-    {#each data.directories as dir (dir.slug)}
-      <a
-        href={`/admin/directories/${dir.slug}`}
-        class="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-card p-5 transition-colors hover:border-brand-crimson"
-      >
-        <div>
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex min-w-0 flex-wrap items-center gap-2">
-              <h2 class="font-heading text-base font-bold text-ink-primary group-hover:text-brand-crimson">
-                {dir.title}
-              </h2>
-              {#if dir.isEssential}
-                <span title="Essential system directory — cannot be deleted" class="inline-flex rounded bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-                  Essential
-                </span>
-              {/if}
-            </div>
-            {#if dir.freshness.status === 'current'}
-              <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 [.dark_&]:text-emerald-300">
-                {dir.freshness.score}%
-              </span>
-            {:else if dir.freshness.status === 'aging'}
-              <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 [.dark_&]:text-amber-300">
-                {dir.freshness.score}%
-              </span>
-            {:else}
-              <span class="inline-flex rounded bg-brand-crimson-wash px-2 py-0.5 text-xs font-medium text-brand-crimson">
-                {dir.freshness.score}%
-              </span>
-            {/if}
-          </div>
-          <p class="mt-1.5 text-xs leading-relaxed text-ink-secondary">{dir.description}</p>
-        </div>
-
-        <div class="mt-4 flex items-center justify-between border-t border-border-subtle pt-3 text-xs text-ink-muted">
-          <span>{dir.recordCount} records</span>
-          <span>Updated {dir.updatedDate}</span>
-        </div>
-      </a>
-    {/each}
-  </div>
+  <ManagementTable
+    label="Directory collections"
+    rows={directories}
+    rowKey={(dir) => dir.slug}
+    columns={['Collection', 'Type', 'Records', 'Freshness', 'Updated']}
+    empty="No directory collections yet."
+    noResults={filtersActive && data.directories.length > 0}
+    bind:pageIndex
+  >
+    {#snippet cells(dir)}
+      <td class="min-w-64">
+        <a href={`/admin/directories/${dir.slug}`} class={recordLink}>{dir.title}</a>
+        {#if dir.description}<p class="mt-0.5 max-w-prose text-xs text-ink-secondary">{dir.description}</p>{/if}
+      </td>
+      <td class="whitespace-nowrap text-ink-secondary">{dir.isEssential ? 'Essential' : 'Directory'}</td>
+      <td class="tabular-nums text-ink-secondary">{dir.recordCount}</td>
+      <td><FreshnessIndicator freshness={dir.freshness} /></td>
+      <td class="whitespace-nowrap text-ink-secondary">{dir.updatedDate}</td>
+    {/snippet}
+  </ManagementTable>
 
   {#if data.unresolvedLegacy.length > 0}
-    <section aria-label="Unresolved legacy relationships" class="mt-8 rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
+    <section id="unresolved-relationships" aria-label="Unresolved legacy relationships" class="mt-8 scroll-mt-24 rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
       <h2 class="font-heading text-base font-semibold text-ink-primary">
         Unresolved legacy relationships ({data.unresolvedLegacy.length})
       </h2>

@@ -252,10 +252,10 @@ test('directory columns and entry values can be edited and rendered with icon li
 test('directory location editing updates the map canonical record', async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto('/directories');
-  await expect(page.getByRole('link', { name: /Campus Locations/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Campus Map Directory/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /University Documents/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Academic Calendar Events/ })).toBeVisible();
-  await page.goto('/admin/directories/main-campus-locations?record=flores-hall', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: 'Academic Calendar (A.Y. 2026-2027)' })).toBeVisible();
+  await page.goto('/admin/directories/campus-map-directory?record=flores-hall', { waitUntil: 'networkidle' });
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Flores Hall canonical fixture');
   await page.getByRole('spinbutton', { name: 'Center X' }).fill('123.5');
   await page.getByRole('button', { name: 'Save record' }).click();
@@ -265,18 +265,18 @@ test('directory location editing updates the map canonical record', async ({ pag
   const building = map.buildings.find((item: { id: string }) => item.id === 'flores-hall');
   expect(building.name).toBe('Flores Hall canonical fixture');
   expect(building.center.x).toBe(123.5);
-  await page.goto('/directories/main-campus-locations?record=flores-hall');
+  await page.goto('/directories/campus-map-directory?record=flores-hall');
   await expect(page.locator('[data-linked-record]:visible')).toContainText('Flores Hall canonical fixture');
   await page.goto('/map?building=flores-hall');
   await expect(page.getByRole('heading', { name: 'Flores Hall canonical fixture' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'View directory entry' })).toHaveAttribute('href', '/directories/main-campus-locations?record=flores-hall');
+  await expect(page.getByRole('link', { name: 'View directory entry' })).toHaveAttribute('href', '/directories/campus-map-directory?record=flores-hall');
   await page.goto('/admin/map?building=flores-hall');
   const inspector = page.getByRole('complementary', { name: 'Map editor details' });
   await inspector.getByRole('tab', { name: 'Geometry' }).click();
   await inspector.getByRole('spinbutton', { name: 'Label X' }).fill('234.5');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
-  await page.goto('/admin/directories/main-campus-locations?record=flores-hall');
+  await page.goto('/admin/directories/campus-map-directory?record=flores-hall');
   await expect(page.getByRole('spinbutton', { name: 'Center X' })).toHaveValue('234.5');
 });
 
@@ -294,14 +294,60 @@ test('document directory editor and specialized document page share metadata', a
 
 test('academic event directory and calendar editor update the same record', async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto('/admin/directories/academic-calendar-events?record=2027-04-10&event=2027-04-10');
-  await page.getByRole('button', { name: 'Edit Event', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Edit Event', exact: true });
+  await page.goto('/admin/directories/academic-calendar-ay-2026-2027?record=2027-04-10&event=2027-04-10');
+  await page.getByRole('button', { name: 'Edit event', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit event', exact: true });
   await dialog.getByRole('textbox', { name: 'Title', exact: true }).fill('Canonical academic event fixture');
   await dialog.getByRole('button', { name: 'Update event', exact: true }).click();
   await expect(dialog).toBeHidden();
   const response = await page.request.get('/api/v1/calendar');
   expect((await response.json()).events.find((event: { id: string }) => event.id === '2027-04-10').title).toBe('Canonical academic event fixture');
-  await page.goto('/directories/academic-calendar-events?record=2027-04-10');
+  await page.goto('/directories/academic-calendar-ay-2026-2027?record=2027-04-10');
   await expect(page.locator('[data-linked-record]:visible')).toContainText('Canonical academic event fixture');
+});
+
+test('admin calendar edits events from the shared calendar workspace', async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin/calendar?month=2027-04', { waitUntil: 'networkidle' });
+  const heading = page.getByRole('heading', { name: 'Academic Calendar', exact: true });
+  const header = page.locator('header').filter({ has: heading });
+  const editCalendar = page.getByRole('button', { name: 'Edit calendar', exact: true });
+  await expect(heading).toHaveCount(1);
+  await expect(header.getByText(/^\d+ events$/)).toBeVisible();
+  await editCalendar.click();
+  const settings = page.getByRole('dialog', { name: 'Edit calendar', exact: true });
+  await expect(settings.getByLabel('Academic Year')).not.toHaveValue('');
+  await settings.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  const title = 'Calendar workspace fixture ' + crypto.randomUUID();
+  const day = page.locator('[data-calendar-day="2027-04-11"]');
+  await day.click({ position: { x: 12, y: 12 } });
+  await page.getByRole('button', { name: 'Add event', exact: true }).click();
+  const add = page.getByRole('dialog', { name: 'Add event', exact: true });
+  await expect(add.getByLabel('Start Date')).toHaveValue('2027-04-11');
+  await add.getByLabel('Title', { exact: true }).fill(title);
+  await expect(header.getByRole('status')).toHaveText('Unsaved changes');
+  await add.getByRole('button', { name: 'Add event', exact: true }).click();
+  await expect(add).toBeHidden();
+
+  await day.click({ position: { x: 12, y: 12 } });
+  await page.getByRole('button', { name: title + ' Undergraduate', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit event', exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit event', exact: true });
+  await expect(edit.getByLabel('Title', { exact: true })).toHaveValue(title);
+  await edit.getByLabel('Title', { exact: true }).fill(title + ' updated');
+  await edit.getByRole('button', { name: 'Update event', exact: true }).click();
+  await expect(edit).toBeHidden();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await day.click({ position: { x: 12, y: 12 } });
+  await page.getByRole('button', { name: title + ' updated Undergraduate', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete event', exact: true }).click();
+  const deletion = page.getByRole('alertdialog', { name: 'Delete event?' });
+  await expect(deletion).toContainText(title + ' updated');
+  await deletion.getByRole('button', { name: 'Delete event', exact: true }).click();
+  await expect(deletion).toBeHidden();
+  await expect(header.getByRole('status')).toHaveText('Event deleted');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
