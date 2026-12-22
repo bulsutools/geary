@@ -1,4 +1,3 @@
-import { publicDirectoryRelationships } from '#lib/server/directories/public-relations';
 import { contextualTarget } from '#lib/resource-links';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error } from '@sveltejs/kit';
@@ -50,7 +49,6 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     siteOrigin: baseOrigin,
     documentUrl,
     doc: { ...doc, resources: doc.resources?.filter(({ href }) => !contextualTarget(href)) },
-    relatedRecords: (await publicDirectoryRelationships(platform?.env))['document:' + doc.slug] ?? [],
     stepLocations,
     officeLocation,
     summaryLocation,

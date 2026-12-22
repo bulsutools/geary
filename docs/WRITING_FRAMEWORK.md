@@ -34,7 +34,7 @@ Use topic-specific headings such as “Eligibility and Grade Cutoffs,” “Docu
 
 ### Contextual resources
 
-Use an inline Markdown link when it is enough to complete or clarify the step. Use **Insert Geary resource** in the guide editor when a card materially improves an action. Place it in the relevant block and check the saved public guide. Keep the instruction useful if a linked resource becomes unavailable. The [design system’s contextual discovery rule](./DESIGN_SYSTEM.md#1-design-goals-and-information-architecture) applies to card placement and fallback.
+Use **Insert Geary resource** in the guide editor to add Geary resource cards as much as reasonably possible instead of plain hyperlinks whenever referencing another Geary page (guides, documents, directories, campus map locations, or academic calendar events). Reserve inline Markdown links for external destinations, or when a card would disrupt a tight table cell, list item, or inline sentence. Place each card directly in the relevant block and check the saved public guide. Keep the instruction useful if a linked resource becomes unavailable. The [design system’s contextual discovery rule](./DESIGN_SYSTEM.md#1-design-goals-and-information-architecture) applies to card placement and fallback.
 
 ### Frequently asked questions
 
@@ -95,7 +95,7 @@ You MUST use ordinary bullets instead of Markdown task lists in student articles
 - Use bold for dealbreakers, critical deadlines or brief scan anchors where the detail is easy to miss. Avoid full bold paragraphs, routine terms and repeated mentions of an office or document. Bold an email address only when sending that email is a required or time-critical action.
 - Use digits for figures such as counts, deadlines, dates and fees (`3`, `15 days`, `₱50`). Use italics sparingly for document titles, brief parenthetical notes or clarification. Inline code is for technical literals, commands, paths and exact input such as a portal code. Do not use code styling for emails, UI labels, nouns or general emphasis.
 - Reserve blockquotes for brief official excerpts or standout rules. A restriction MUST appear before or beside the action it affects. Bold and blockquotes never replace that placement. Use capitals for official acronyms such as TOR or BOR. Never underline non-link text. Prefer plain text when emphasis adds little.
-- Link to the specific official page, form, post or document when it helps students act or verify information. Use descriptive text and a verified direct URL. Avoid links on peripheral mentions because skimming readers treat links as signs of importance. Follow the [attribution rules](#attribution) for source links. Avoid raw URLs and generic link text such as “here” or “this.” Place portal and form links under a relevant task heading, such as “Apply online.” “BulSU Online Application Portal” and “UAO Freshman Admission announcement on Facebook” identify useful destinations.
+- Prefer **Insert Geary resource** cards over plain hyperlinks when pointing to another Geary resource (see [contextual resources](#contextual-resources)). For external destinations, link to the specific official page, form, post or document when it helps students act or verify information. Use descriptive text and a verified direct URL. Avoid links on peripheral mentions because skimming readers treat links as signs of importance. Follow the [attribution rules](#attribution) for source links. Avoid raw URLs and generic link text such as “here” or “this.” Place portal and form links under a relevant task heading, such as “Apply online.” “BulSU Online Application Portal” and “UAO Freshman Admission announcement on Facebook” identify useful destinations.
 
 ## 5. Sources and verification
 
@@ -133,6 +133,6 @@ Use these checks before publishing.
 
 - [ ] The opening and heading outline help students recognize what applies. The heading outline and chronological steps let students find what to prepare, what to do and what happens next. Conditions, alternate paths and dealbreakers appear where needed.
 - [ ] The page works when skimmed on a phone. Headings, paragraph length, lists, tables and emphasis guide scanning without dense symbol clusters or redundant text.
-- [ ] Claims are current and verified or clearly qualified. Check PDF revisions and announcements, resolve conflicting claims, check every hyperlink and confirm the Sources card credits the official material consulted.
+- [ ] Claims are current and verified or clearly qualified. Check PDF revisions and announcements, resolve conflicting claims, confirm internal Geary references use resource cards where reasonable, check every hyperlink and confirm the Sources card credits the official material consulted.
 - [ ] For a high-stakes guide, ask students to answer task questions using only the guide and revise anything they miss or misunderstand.
 - [ ] Review the final copy with `humanizer` and confirm `updatedDate`. Can a student immediately find what they need, understand it on the first read and know what to do next? If not, sharpen the content before publishing.

@@ -56,10 +56,13 @@ export async function loadCategoryFreshnessDefaults(
 
 export async function loadAllArticles(runtimeEnv?: DbEnv): Promise<ParsedArticle[]> {
   const db = await getDb(runtimeEnv);
-  const [rows, categoryDefaults] = await Promise.all([
+  const [rows, categoryRows] = await Promise.all([
     db.select().from(articles).orderBy(asc(articles.title)),
-    loadCategoryFreshnessDefaults(runtimeEnv),
+    db.select().from(categorySettings),
   ]);
+  const categoryDefaults = new Map(
+    categoryRows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]),
+  );
   return rows.map((row) => hydrateArticle(row, categoryDefaults));
 }
 
@@ -68,9 +71,14 @@ export async function loadArticleBySlug(
   runtimeEnv?: DbEnv,
 ): Promise<ParsedArticle | undefined> {
   const db = await getDb(runtimeEnv);
-  const [row] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
+  const [[row], categoryRows] = await Promise.all([
+    db.select().from(articles).where(eq(articles.slug, slug)).limit(1),
+    db.select().from(categorySettings),
+  ]);
   if (!row) return undefined;
-  const categoryDefaults = await loadCategoryFreshnessDefaults(runtimeEnv);
+  const categoryDefaults = new Map(
+    categoryRows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]),
+  );
   return hydrateArticle(row, categoryDefaults);
 }
 
@@ -79,7 +87,18 @@ export async function loadSearchIndex(runtimeEnv?: DbEnv): Promise<SearchIndexIt
 }
 
 export async function loadDynamicCategories(runtimeEnv?: DbEnv): Promise<CategoryMeta[]> {
-  return buildDynamicCategories(await loadAllArticles(runtimeEnv));
+  const db = await getDb(runtimeEnv);
+  const rows = await db
+    .select({ category: articles.category, categoryIcon: articles.categoryIcon })
+    .from(articles);
+  return buildDynamicCategories(
+    rows.map((row) => ({
+      data: {
+        category: row.category,
+        ...(row.categoryIcon ? { categoryIcon: row.categoryIcon as CategoryIcon } : {}),
+      },
+    })),
+  );
 }
 
 export async function loadDynamicCategoryBySlug(
