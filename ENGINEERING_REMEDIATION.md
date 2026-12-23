@@ -14,9 +14,9 @@ Tracks incremental remediation of the 13 findings established in [ENGINEERING_AU
 | **ENG-OBS-002** | 2 | Unverified | Medium (9) | **Implemented** (alerts pending) | Version-controlled `observability` block added to `wrangler.jsonc` (`redact_query_string: true`, `logs.enabled: true`, `invocation_logs: true`, `persist: true`, `issues.enabled: true`) + guardrail test | `wrangler.jsonc`, `docs/OPERATIONS.md` §5, `tests/unit/runtime-guardrails.test.ts` | Low–Med (alert routing unverified) | Maintainer: confirm Workers Issues/CPU alerts in Cloudflare Dashboard |
 | **ENG-CICD-001** | 2 | NC | Medium (8) | **Implemented** | Added manual/callable `.github/workflows/post-deploy-smoke.yml` (9 core routes, bounded retries, non-empty 200 assertion) + rollback runbook | `.github/workflows/post-deploy-smoke.yml`, `docs/OPERATIONS.md` §3 | Low (manual trigger until hooked to deploy webhook) | Maintainer: run after deploy / hook to deploy event |
 | **ENG-A11Y-001** | 3 | Unverified | Medium (6) | **Implemented** (auto+kb pass, SR pending) | Ran live Playwright WCAG 2.2 AA audit across 13 routes (light & dark), 375px reflow, target-size, reduced-motion, and keyboard flows. **Found & fixed** WCAG 2.5.8 `target-size` defect on `/calendar` event bars (22px → 24px via `my-0 min-h-6` in `CalendarMonthGrid.svelte:188`). Re-verified **0 violations** light & dark. | Live Playwright run (13/13 routes, 0 axe violations, 0 mobile overflow, skip link / `/` search / modal Enter+Esc focus restore / `aria-live` count / `aria-pressed` verified) | Low (automated + keyboard verified; real screen-reader speech output untested) | Maintainer: quick NVDA/VoiceOver/Orca listen-through of checklist below |
-| **ENG-COMP-001** | 3 | Unverified | Medium (6) | **Implemented** (legal sign-off pending) | Audited `/privacy`, `/contribute`, `contributions.ts`, `schema.ts`, `wrangler.jsonc` (`redact_query_string: true`), cookies, Umami, Turnstile, Ask AI. Updated `src/routes/privacy/+page.svelte` to disclose dashboard accounts/audit logs, signed cookie attributes, query-string redaction, transient IP rate limiting, and RA 10173 rights + NPC complaint right. | `src/routes/privacy/+page.svelte`, `wrangler.jsonc`, `src/lib/server/repositories/contributions.ts`, privacy inventory below | Low–Med (legal review & retention period pending) | Maintainer/legal: approve retention periods & designate privacy contact/DPO |
-| **ENG-TEST-001** | 3 | Unverified | Medium (6) | **Verified** | Added deterministic `tests/unit/runtime-guardrails.test.ts` (verifies `wrangler.jsonc` observability/redaction, `motion` stays removed, zero raw `console.error`, and decomposed `admin.ts` barrel exports) with zero new deps | `tests/unit/runtime-guardrails.test.ts`, `bun run build:cloudflare` | Low | Add Wrangler local smoke only if Workers-only runtime bugs recur |
-| **ENG-QUAL-001** | 4 | NC / PC | Medium (6) | **Verified** (`admin.ts` split; `admin/map` partial) | Decomposed monolithic `src/lib/server/repositories/admin.ts` (1,714L) into 7 cohesive domain modules (`shared`, `articles`, `calendar`, `map`, `users`, `documents`, `directories`) + 8-line backward-compatible barrel | `src/lib/server/repositories/admin.ts`, `src/lib/server/repositories/admin/*.ts`, `tests/unit/runtime-guardrails.test.ts` | Low (`admin/map/+page.svelte` remains 2,132L; split incrementally when next edited) | Split `admin/map/+page.svelte` only when next modifying map editor UI |
+| **ENG-COMP-001** | 3 | Unverified | Medium (6) | **Implemented** (policy published; automated purge & formal legal review pending) | Audited `/privacy`, `/contribute`, `contributions.ts`, `schema.ts`, `wrangler.jsonc` (`redact_query_string: true`), cookies, Umami, Turnstile, Ask AI. Updated `src/routes/privacy/+page.svelte` to disclose dashboard accounts/audit logs, signed cookie attributes, query-string redaction, transient IP rate limiting, RA 10173 rights + NPC complaint right, privacy contact (`geary.contact@gmail.com`), and maintainer-proposed retention schedule. | `src/routes/privacy/+page.svelte`, `wrangler.jsonc`, `src/lib/server/repositories/contributions.ts`, privacy inventory below | Low (manual enforcement until automated cleanup exists; formal legal review optional/pending) | Implement periodic retention cleanup if needed; confirm formal legal/DPO status if required |
+| **ENG-TEST-001** | 3 | Unverified | Medium (6) | **Implemented** (partial — Wrangler runtime smoke pending) | Added deterministic `tests/unit/runtime-guardrails.test.ts` (static guardrails: `wrangler.jsonc` observability/redaction, zero raw `console.error`, and decomposed `admin.ts` barrel exports) with zero new deps. Static guardrails and `build:cloudflare` do **not** replace live Wrangler/workerd runtime smoke testing. | `tests/unit/runtime-guardrails.test.ts`, `bun run build:cloudflare` | Low–Med (Workers-only runtime behavior not yet smoke-tested in CI/Wrangler) | Add a Wrangler local runtime smoke test (e.g. `wrangler dev` + route health check) |
+| **ENG-QUAL-001** | 4 | NC / PC | Medium (6) | **Implemented** (partial — `admin/map` undecomposed) | Decomposed monolithic `src/lib/server/repositories/admin.ts` (1,714L) into 7 cohesive domain modules (`shared`, `articles`, `calendar`, `map`, `users`, `documents`, `directories`) + 8-line backward-compatible barrel. `src/routes/admin/map/+page.svelte` (2,132L) remains undecomposed. | `src/lib/server/repositories/admin.ts`, `src/lib/server/repositories/admin/*.ts`, `tests/unit/runtime-guardrails.test.ts` | Medium (`admin/map/+page.svelte` remains 2,132L) | Decompose `src/routes/admin/map/+page.svelte` into focused editor subcomponents |
 | **ENG-API-001** | 4 | NC | Medium (6) | **Verified** | Updated `apiError()` to emit RFC 9457 fields (`type`, `title`, `status`, `detail`) alongside legacy `error` field | `src/lib/server/api.ts`, `tests/unit/reliability.test.ts` | Low | None |
 | **ENG-DOC-001** | 4 | PC | Low (4) | **Verified** | Added `ENGINEERING.md`, `ENGINEERING_AUDIT.md`, and `ENGINEERING_REMEDIATION.md` to CI `paths-ignore` | `.github/workflows/ci.yml` | None | None |
 
@@ -36,7 +36,20 @@ Tracks incremental remediation of the 13 findings established in [ENGINEERING_AU
 | Client IP (transient) | In-memory `Map` in `rate-limit.ts` (never persisted to DB) | Burst rate limiting | No |
 | Privacy-respecting page metrics | Umami (`cloud.umami.is`) | Product analytics | No |
 
-**Open maintainer/legal questions:** Define retention period for resolved `contributions` and `admin_audit_logs`; confirm RA 10173 data-privacy notice wording on `/privacy` and `/contribute`.
+**Privacy contact:** `geary.contact@gmail.com`
+
+**Maintainer-proposed retention schedule (published on `/privacy`):**
+- Resolved `contributions`: 90 days
+- `admin_audit_logs`: 12 months
+- Expired `editor_invites`: 30 days after expiration
+- Former editor account info (`editor_users`): 30 days after closure, subject to justified exceptions
+- Active admin/editor accounts (`admin_users`, `editor_users`): duration of authorization
+- Rate-limiting IP info (`rate-limit.ts`): until applicable rate-limiting window expires
+- Ask Geary prompts (`/api/ask`): no application-side retention by default
+- Observability logs: shortest practical provider-supported period
+- Backups: applicable recovery retention period
+
+**Remaining follow-ups:** Automated retention enforcement/purge job is not yet implemented (enforced manually for now); formal legal/RA 10173 counsel review and any institutional DPO designation remain separate from maintainer policy approval.
 
 ---
 
@@ -57,8 +70,8 @@ Run with keyboard-only + NVDA or VoiceOver (light & dark mode, 375px & 1280px):
 
 | Metric | Audit Baseline (`bc19c73`) | After Remediation |
 | --- | --- | --- |
-| Findings verified/closed in repo | 0 / 13 | **7 / 13** (`ENG-REL-001`, `ENG-PERF-001`, `ENG-OBS-001`, `ENG-TEST-001`, `ENG-QUAL-001`, `ENG-API-001`, `ENG-DOC-001`) |
-| Findings implemented (pending trigger/check) | 0 / 13 | **4 / 13** (`ENG-OBS-002`, `ENG-CICD-001`, `ENG-A11Y-001`, `ENG-COMP-001`) |
+| Findings verified/closed in repo | 0 / 13 | **5 / 13** (`ENG-REL-001`, `ENG-PERF-001`, `ENG-OBS-001`, `ENG-API-001`, `ENG-DOC-001`) |
+| Findings implemented (partial / pending verification) | 0 / 13 | **6 / 13** (`ENG-OBS-002`, `ENG-CICD-001`, `ENG-A11Y-001`, `ENG-COMP-001`, `ENG-TEST-001`, `ENG-QUAL-001`) |
 | Findings blocked on external access/legal | 0 / 13 | **2 / 13** (`ENG-OPS-001`, `ENG-SEC-001`) |
 | Findings intentionally deferred | 0 / 13 | **0 / 13** |
 | High-risk repo-side gaps remaining | 4 | **0 repo-side** (2 external ops/WAF checks pending) |

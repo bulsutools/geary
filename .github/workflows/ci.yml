@@ -75,6 +75,13 @@ jobs:
       - name: Production SSR build (Vercel)
         run: bun run build
 
+      - name: Upload Vercel SSR build for E2E & Security
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssr-build-${{ github.run_id }}
+          path: .svelte-kit/output/
+          retention-days: 1
+
       - name: Production SSR build (Cloudflare)
         run: bun run build:cloudflare
 
@@ -83,6 +90,8 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      PW_CHANNEL: chromium
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -102,26 +111,33 @@ jobs:
       - name: Install dependencies
         run: mkdir -p node_modules && bun install --frozen-lockfile
 
+      - name: Read Playwright version
+        id: pw-version
+        run: echo "version=$(bun -e "console.log(require('./package.json').devDependencies['@playwright/test'])")" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         id: playwright-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-playwright-chromium-${{ steps.pw-version.outputs.version }}
 
-      - name: Install Playwright browsers & dependencies
+      - name: Install Playwright Chromium & dependencies
         run: |
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
-            bunx playwright install --with-deps chrome chromium
+            bunx playwright install --with-deps chromium
           else
-            bunx playwright install-deps chrome chromium
+            bunx playwright install-deps chromium
           fi
 
       - name: Push schema and seed local SQLite
         run: bun run db:push && bun run db:seed
 
-      - name: Production SSR build
-        run: bun run build
+      - name: Download SSR build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ssr-build-${{ github.run_id }}
+          path: .svelte-kit/output/
 
       - name: Run Playwright smoke & accessibility tests
         run: bunx playwright test tests/e2e/smoke.spec.ts tests/e2e/guide-resources.spec.ts tests/e2e/calendar-workspace.spec.ts
@@ -144,6 +160,7 @@ jobs:
       ADMIN_GITHUB_USERNAMES: ci-admin
       GITHUB_CLIENT_ID: ci-test-client-id
       GITHUB_CLIENT_SECRET: ci-test-client-secret
+      PW_CHANNEL: chromium
     steps:
       - name: Checkout full history
         uses: actions/checkout@v4
@@ -176,22 +193,29 @@ jobs:
       - name: Security unit tests
         run: bun test tests/unit/security.test.ts
 
-      - name: Production SSR build
-        run: bun run build
+      - name: Download SSR build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ssr-build-${{ github.run_id }}
+          path: .svelte-kit/output/
+
+      - name: Read Playwright version
+        id: pw-version
+        run: echo "version=$(bun -e "console.log(require('./package.json').devDependencies['@playwright/test'])")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         id: playwright-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+          key: ${{ runner.os }}-playwright-chromium-${{ steps.pw-version.outputs.version }}
 
-      - name: Install Playwright browsers & dependencies
+      - name: Install Playwright Chromium & dependencies
         run: |
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
-            bunx playwright install --with-deps chrome chromium
+            bunx playwright install --with-deps chromium
           else
-            bunx playwright install-deps chrome chromium
+            bunx playwright install-deps chromium
           fi
 
       - name: Security E2E tests (Auth, RBAC, CSRF, Headers)
