@@ -11,9 +11,9 @@ function cardReferences(html: string) {
   });
 }
 
-export async function loadGuideCardResources(html: string, env?: DbEnv) {
+export async function loadGuideCardResources(html: string, env?: DbEnv, existingDb?: ReadDb) {
   const refs = cardReferences(html);
-  return refs.length ? readResources(await getDb(env), refs) : [];
+  return refs.length ? readResources(existingDb ?? (await getDb(env)), refs) : [];
 }
 
 export async function validateGuideCardResources(db: ReadDb, html: string, previousHtml = '') {
@@ -34,8 +34,8 @@ export async function validateGuideCardResources(db: ReadDb, html: string, previ
   }
 }
 
-export async function resolveInlineGuideCards(html: string, env?: DbEnv) {
-  const catalog = new Map((await loadGuideCardResources(html, env)).map((item) => [resourceKey(item), item]));
+export async function resolveInlineGuideCards(html: string, env?: DbEnv, existingDb?: ReadDb) {
+  const catalog = new Map((await loadGuideCardResources(html, env, existingDb)).map((item) => [resourceKey(item), item]));
   const result: Record<string, GuideCardPreview> = {};
   for (const { card, encoded } of guideCardSlots(html)) {
     const ref = card && contextualTarget(card.href);

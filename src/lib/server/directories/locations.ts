@@ -11,7 +11,7 @@ import {
   type LocationCategory,
   type MapApiResponse,
 } from '#lib/map-types';
-import { getDb, type DbEnv } from '#lib/server/db';
+import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import {
   mapBuildings,
   mapColleges,
@@ -55,8 +55,8 @@ function hydrateBuilding(
   };
 }
 
-export async function loadMapDataset(runtimeEnv?: DbEnv): Promise<MapApiResponse> {
-  const db = await getDb(runtimeEnv);
+export async function loadMapDataset(runtimeEnv?: DbEnv, existingDb?: GearyDb): Promise<MapApiResponse> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
 
   const [configRow] = await db.select().from(mapConfig).limit(1);
   if (!configRow) {

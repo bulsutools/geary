@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { cellText, toDirectoryRow } from '#lib/directory-columns';
 import { savedOfficeMapHref, type DocumentOfficeOption } from '#lib/document-map-links';
-import { getDb, type DbEnv } from '#lib/server/db';
+import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import { directoryRecords, directoryRelationships, mapBuildings, mapLocations } from '#lib/server/db/schema';
 import { resolveMapHref, type MapLinkBuilding } from '#lib/resource-links';
 
@@ -21,8 +21,8 @@ function parseRecord(raw: string): OfficeRecord | null {
   }
 }
 
-export async function loadDocumentOffices(env?: DbEnv) {
-  const db = await getDb(env);
+export async function loadDocumentOffices(env?: DbEnv, existingDb?: GearyDb) {
+  const db = existingDb ?? (await getDb(env));
   const [recordRows, buildingRows, locationRows, relationships] = await Promise.all([
     db
       .select({ dataJson: directoryRecords.dataJson })

@@ -7,6 +7,7 @@ import {
   type MapApiResponse,
 } from '#lib/map-types';
 import { apiError, apiJson, apiOptions } from '#lib/server/api';
+import { logServerError } from '#lib/server/log';
 import { loadMapDataset } from '#lib/server/repositories/map';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
@@ -21,23 +22,28 @@ export const GET: RequestHandler = async ({ url, platform }) => {
     category = rawCategory as LocationCategory;
   }
 
-  const dataset = await loadMapDataset(platform?.env);
-  const q = url.searchParams.get('q')?.trim() ?? '';
-  const buildingId = url.searchParams.get('building')?.trim() ?? '';
+  try {
+    const dataset = await loadMapDataset(platform?.env);
+    const q = url.searchParams.get('q')?.trim() ?? '';
+    const buildingId = url.searchParams.get('building')?.trim() ?? '';
 
-  let buildings = dataset.buildings;
-  if (buildingId) {
-    buildings = buildings.filter((b) => b.id === buildingId);
+    let buildings = dataset.buildings;
+    if (buildingId) {
+      buildings = buildings.filter((b) => b.id === buildingId);
+    }
+    if (q || category !== 'all') {
+      const matchedIds = new Set(searchCampusLocations(buildings, q, category).map((m) => m.buildingId));
+      buildings = buildings.filter((b) => matchedIds.has(b.id));
+    }
+
+    const payload: MapApiResponse = {
+      ...dataset,
+      buildings,
+    };
+
+    return apiJson({ ...payload, attribution: CAMPUS_MAP_DATA_ATTRIBUTION });
+  } catch (err) {
+    logServerError(err, { scope: 'api.v1.map.GET', route: url.pathname });
+    return apiError('Map service temporarily unavailable', 503);
   }
-  if (q || category !== 'all') {
-    const matchedIds = new Set(searchCampusLocations(buildings, q, category).map((m) => m.buildingId));
-    buildings = buildings.filter((b) => matchedIds.has(b.id));
-  }
-
-  const payload: MapApiResponse = {
-    ...dataset,
-    buildings,
-  };
-
-  return apiJson({ ...payload, attribution: CAMPUS_MAP_DATA_ATTRIBUTION });
 };

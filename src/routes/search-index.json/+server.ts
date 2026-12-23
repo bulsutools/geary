@@ -4,21 +4,25 @@ import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
 import { getDocumentCategoryMeta } from '#lib/documents';
 import { LOCATION_CATEGORY_LABELS } from '#lib/map-types';
 import { getLocationTypeLabel, type UnifiedSearchItem } from '#lib/search';
-import { CACHE_CONTROL_HEADER } from '#lib/server/cache';
+import { LONG_CACHE_HEADERS } from '#lib/server/cache';
+import { getDb } from '#lib/server/db';
+import { logServerError } from '#lib/server/log';
 import { loadSearchIndex } from '#lib/server/repositories/articles';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 import { loadMapDataset } from '#lib/server/repositories/map';
 import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';
 import { loadAllDirectoriesFromDb } from '#lib/server/repositories/directories';
 
-export const GET: RequestHandler = async ({ platform }) => {
-  const [articleItems, calendarDataset, mapDataset, allDocuments, allDirectories] = await Promise.all([
-    loadSearchIndex(platform?.env),
-    loadCalendarDataset(platform?.env),
-    loadMapDataset(platform?.env),
-    loadAllDocumentsFromDb(platform?.env),
-    loadAllDirectoriesFromDb(platform?.env),
-  ]);
+export const GET: RequestHandler = async ({ platform, url }) => {
+  try {
+    const db = await getDb(platform?.env);
+    const [articleItems, calendarDataset, mapDataset, allDocuments, allDirectories] = await Promise.all([
+      loadSearchIndex(platform?.env, db),
+      loadCalendarDataset(platform?.env, false, db),
+      loadMapDataset(platform?.env, db),
+      loadAllDocumentsFromDb(platform?.env, db),
+      loadAllDirectoriesFromDb(platform?.env, false, db),
+    ]);
 
   const documents: UnifiedSearchItem[] = allDocuments.map((doc) => ({
     slug: doc.slug,
@@ -202,7 +206,18 @@ export const GET: RequestHandler = async ({ platform }) => {
   return new Response(JSON.stringify(items), {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': CACHE_CONTROL_HEADER,
+      ...LONG_CACHE_HEADERS,
     },
   });
+  } catch (err) {
+    logServerError(err, { scope: 'search-index.GET', route: url.pathname });
+    return new Response(JSON.stringify({ error: 'Search index temporarily unavailable' }), {
+      status: 503,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'retry-after': '30',
+        'cache-control': 'no-store',
+      },
+    });
+  }
 };

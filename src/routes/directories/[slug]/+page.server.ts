@@ -1,5 +1,9 @@
 import { renamedDirectorySlug } from '#lib/directory-collections';
-import { loadLocationOfficeContacts, publicDirectoryRelationships, type LocationOfficeContact } from '#lib/server/directories/public-relations';
+import {
+  loadLocationOfficeContacts,
+  loadPublicRelationshipsForEntities,
+  type LocationOfficeContact,
+} from '#lib/server/directories/public-relations';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -8,6 +12,8 @@ import { formatArticleDate } from '#lib/articles';
 import { getArticleFreshness } from '#lib/freshness';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
+import { getDb } from '#lib/server/db';
+import { logServerError } from '#lib/server/log';
 import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
@@ -16,7 +22,16 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   if (params.slug === 'bulsu-offices') {
     redirect(301, `/directories/satellite-campus-offices${url.search}`);
   }
-  const directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env);
+
+  let db;
+  let directory;
+  try {
+    db = await getDb(platform?.env);
+    directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env, false, db);
+  } catch (err) {
+    logServerError(err, { scope: 'directories.detail.load', route: url.pathname });
+    error(503, 'This directory is temporarily unavailable. Please try again shortly.');
+  }
   if (!directory) {
     error(404, 'Directory not found');
   }
@@ -25,9 +40,21 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   const directoryUrl = new URL(`/directories/${directory.slug}`, baseOrigin).href;
   const updatedDate = new Date(directory.updatedDate);
 
+  const ownerIds = directory.records.map(
+    (record) => directory.recordIdentities?.[record.id] ?? `record:${directory.slug}:${record.id}`,
+  );
+
   const [relationships, officeContacts] = await Promise.all([
-    publicDirectoryRelationships(platform?.env),
-    directory.slug === 'campus-map-directory' ? loadLocationOfficeContacts(platform?.env) : Promise.resolve<Record<string, LocationOfficeContact[]>>({}),
+    loadPublicRelationshipsForEntities(ownerIds, platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'directories.detail.relationships', route: url.pathname });
+      return {} as Record<string, import('#lib/resource-links').ResourceAction[]>;
+    }),
+    directory.slug === 'campus-map-directory'
+      ? loadLocationOfficeContacts(platform?.env, db).catch((err) => {
+          logServerError(err, { scope: 'directories.detail.officeContacts', route: url.pathname });
+          return {} as Record<string, LocationOfficeContact[]>;
+        })
+      : Promise.resolve<Record<string, LocationOfficeContact[]>>({}),
   ]);
 
   return {

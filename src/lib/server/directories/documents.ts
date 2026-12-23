@@ -1,10 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
 import { Marked } from 'marked';
-import { documentSchema, type DocumentCategorySlug, type DocumentFrontmatter } from '#lib/document-schema';
+import type { DocumentCategorySlug, DocumentFrontmatter } from '#lib/document-schema';
 import type { CompiledDocument } from '#lib/documents';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import { seedState, documents } from '#lib/server/db/schema';
-import { ALL_DOCUMENTS } from '../../../content/documents';
+import { logServerError } from '#lib/server/log';
 
 const marked = new Marked({ gfm: true, breaks: false });
 
@@ -34,8 +34,13 @@ export function compileDocumentRecord(doc: DocumentFrontmatter): CompiledDocumen
   };
 }
 
-function hydrateDocument(row: typeof documents.$inferSelect): CompiledDocument {
-  const raw: DocumentFrontmatter = {
+/**
+ * Hydrate a trusted document row read from the database.
+ * Runtime Zod validation is enforced on write/admin paths, not on hot reads.
+ * Pass `compileMarkdown = false` for list/index reads that do not render HTML.
+ */
+function hydrateDocument(row: typeof documents.$inferSelect, compileMarkdown = true): CompiledDocument {
+  const doc: DocumentFrontmatter = {
     slug: row.slug,
     name: row.name,
     category: row.category as DocumentCategorySlug,
@@ -54,13 +59,13 @@ function hydrateDocument(row: typeof documents.$inferSelect): CompiledDocument {
     ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
     ...(row.legacyArticleSlug ? { legacyArticleSlug: row.legacyArticleSlug } : {}),
   };
-  const parsed = documentSchema.parse(raw);
-  return compileDocumentRecord(parsed);
+  return compileMarkdown ? compileDocumentRecord(doc) : doc;
 }
 
 export async function ensureDocumentsSeeded(db: GearyDb): Promise<void> {
   const id = 'document-seed';
   if ((await db.select().from(seedState).where(eq(seedState.id, id)).limit(1)).length) return;
+  const { ALL_DOCUMENTS } = await import('../../../content/documents');
   await db.transaction(async (tx) => {
     if ((await tx.select().from(seedState).where(eq(seedState.id, id)).limit(1)).length) return;
     const [existing] = await tx.select({ slug: documents.slug }).from(documents).limit(1);
@@ -94,45 +99,62 @@ export async function ensureDocumentsSeeded(db: GearyDb): Promise<void> {
   });
 }
 
-export async function loadAllDocumentsFromDb(runtimeEnv?: DbEnv): Promise<CompiledDocument[]> {
+export async function loadAllDocumentsFromDb(
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+  compileMarkdown = false,
+): Promise<CompiledDocument[]> {
   try {
-    const db = await getDb(runtimeEnv);
-    await ensureDocumentsSeeded(db);
+    const db = existingDb ?? (await getDb(runtimeEnv));
     const rows = await db.select().from(documents).orderBy(asc(documents.name));
-    return rows.map(hydrateDocument);
-  } catch {
-    return [...ALL_DOCUMENTS];
+    return rows.map((row) => hydrateDocument(row, compileMarkdown));
+  } catch (err) {
+    logServerError(err, { scope: 'documents.loadAll' });
+    throw err;
   }
+}
+
+export async function loadDocumentSitemapEntries(
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<Array<{ slug: string; updatedDate: string }>> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
+  return db
+    .select({ slug: documents.slug, updatedDate: documents.updatedDate })
+    .from(documents)
+    .orderBy(asc(documents.slug));
 }
 
 export async function loadDocumentBySlugFromDb(
   slug: string,
   runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
 ): Promise<CompiledDocument | undefined> {
   try {
-    const db = await getDb(runtimeEnv);
-    await ensureDocumentsSeeded(db);
+    const db = existingDb ?? (await getDb(runtimeEnv));
     const rows = await db.select().from(documents).where(eq(documents.slug, slug)).limit(1);
-    return rows[0] ? hydrateDocument(rows[0]) : undefined;
-  } catch {
-    return ALL_DOCUMENTS.find((d) => d.slug === slug);
+    return rows[0] ? hydrateDocument(rows[0], true) : undefined;
+  } catch (err) {
+    logServerError(err, { scope: 'documents.loadBySlug', detail: { slug } });
+    throw err;
   }
 }
 
 export async function loadLegacyArticleToDocumentSlug(
   legacySlug: string,
   runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
 ): Promise<string | undefined> {
   try {
-    const db = await getDb(runtimeEnv);
-    await ensureDocumentsSeeded(db);
+    const db = existingDb ?? (await getDb(runtimeEnv));
     const rows = await db
       .select({ slug: documents.slug })
       .from(documents)
       .where(eq(documents.legacyArticleSlug, legacySlug))
       .limit(1);
     return rows[0]?.slug;
-  } catch {
-    return ALL_DOCUMENTS.find((d) => d.legacyArticleSlug === legacySlug)?.slug;
+  } catch (err) {
+    logServerError(err, { scope: 'documents.legacyLookup', detail: { legacySlug } });
+    return undefined;
   }
 }

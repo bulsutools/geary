@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 import { buildDynamicCategories, type CategoryIcon, type CategoryMeta } from '../../../data/categories';
 import type { SearchIndexItem } from '#lib/search';
 import { normalizeFreshnessMode } from '#lib/freshness';
-import { getDb, type DbEnv } from '#lib/server/db';
+import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import { articles, categorySettings } from '#lib/server/db/schema';
 import { buildSearchIndex, type MarkdownHeading, type ParsedArticle } from '#lib/server/markdown';
 
@@ -54,8 +54,8 @@ export async function loadCategoryFreshnessDefaults(
   return new Map(rows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]));
 }
 
-export async function loadAllArticles(runtimeEnv?: DbEnv): Promise<ParsedArticle[]> {
-  const db = await getDb(runtimeEnv);
+export async function loadAllArticles(runtimeEnv?: DbEnv, existingDb?: GearyDb): Promise<ParsedArticle[]> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
   const [rows, categoryRows] = await Promise.all([
     db.select().from(articles).orderBy(asc(articles.title)),
     db.select().from(categorySettings),
@@ -66,11 +66,23 @@ export async function loadAllArticles(runtimeEnv?: DbEnv): Promise<ParsedArticle
   return rows.map((row) => hydrateArticle(row, categoryDefaults));
 }
 
+export async function loadArticleSitemapEntries(
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<Array<{ slug: string; updatedDate: string }>> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
+  return db
+    .select({ slug: articles.slug, updatedDate: articles.updatedDate })
+    .from(articles)
+    .orderBy(asc(articles.slug));
+}
+
 export async function loadArticleBySlug(
   slug: string,
   runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
 ): Promise<ParsedArticle | undefined> {
-  const db = await getDb(runtimeEnv);
+  const db = existingDb ?? (await getDb(runtimeEnv));
   const [[row], categoryRows] = await Promise.all([
     db.select().from(articles).where(eq(articles.slug, slug)).limit(1),
     db.select().from(categorySettings),
@@ -82,8 +94,8 @@ export async function loadArticleBySlug(
   return hydrateArticle(row, categoryDefaults);
 }
 
-export async function loadSearchIndex(runtimeEnv?: DbEnv): Promise<SearchIndexItem[]> {
-  return buildSearchIndex(await loadAllArticles(runtimeEnv));
+export async function loadSearchIndex(runtimeEnv?: DbEnv, existingDb?: GearyDb): Promise<SearchIndexItem[]> {
+  return buildSearchIndex(await loadAllArticles(runtimeEnv, existingDb));
 }
 
 export async function loadDynamicCategories(runtimeEnv?: DbEnv): Promise<CategoryMeta[]> {

@@ -2,35 +2,41 @@ import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
 import { resolveInlineGuideCards } from '#lib/server/guide-card-resolution';
 import type { PageServerLoad } from './$types';
+import { getCategoryBySlug } from '../../../data/categories';
 import { formatArticleDate, resolveArticleSources } from '#lib/articles';
 import { getArticleFreshness } from '#lib/freshness';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
-import { loadArticleBySlug, loadDynamicCategoryBySlug } from '#lib/server/repositories/articles';
+import { getDb } from '#lib/server/db';
+import { logServerError } from '#lib/server/log';
+import { loadArticleBySlug } from '#lib/server/repositories/articles';
 import { loadLegacyArticleToDocumentSlug } from '#lib/server/repositories/documents';
 import { loadLegacyArticleToDirectorySlug } from '#lib/server/repositories/directories';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const [migratedDocumentSlug, migratedDirectorySlug] = await Promise.all([
-    loadLegacyArticleToDocumentSlug(params.slug, platform?.env),
-    loadLegacyArticleToDirectorySlug(params.slug, platform?.env),
-  ]);
-  if (migratedDocumentSlug) {
-    redirect(301, `/documents/${migratedDocumentSlug}`);
-  }
-  if (migratedDirectorySlug) {
-    redirect(301, `/directories/${migratedDirectorySlug}`);
-  }
+  const db = await getDb(platform?.env);
+  const article = await loadArticleBySlug(params.slug, platform?.env, db);
 
-  const article = await loadArticleBySlug(params.slug, platform?.env);
   if (!article) {
+    const [migratedDocumentSlug, migratedDirectorySlug] = await Promise.all([
+      loadLegacyArticleToDocumentSlug(params.slug, platform?.env, db),
+      loadLegacyArticleToDirectorySlug(params.slug, platform?.env, db),
+    ]);
+    if (migratedDocumentSlug) {
+      redirect(301, `/documents/${migratedDocumentSlug}`);
+    }
+    if (migratedDirectorySlug) {
+      redirect(301, `/directories/${migratedDirectorySlug}`);
+    }
     error(404, 'Student guide not found');
   }
 
-  const categoryMeta = await loadDynamicCategoryBySlug(article.data.category, platform?.env);
-  if (!categoryMeta) {
-    error(500, `Unknown category slug: ${article.data.category}`);
-  }
+  const categoryMeta = getCategoryBySlug(article.data.category) ?? {
+    slug: article.data.category,
+    title: article.data.category,
+    description: `BulSU student articles on ${article.data.category}.`,
+    icon: article.data.categoryIcon ?? 'document',
+  };
 
   const baseOrigin = requestOrigin(url);
   const articleUrl = new URL(`/guides/${article.slug}`, baseOrigin).href;
@@ -58,7 +64,11 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     ]),
   ];
 
-  const inlineCards = await resolveInlineGuideCards(article.html, platform?.env).catch(() => ({}));
+  const inlineCards = await resolveInlineGuideCards(article.html, platform?.env, db).catch((err) => {
+    logServerError(err, { scope: 'guides.inlineCards', route: url.pathname });
+    return {};
+  });
+
   return {
     inlineCards,
     guideSlug: article.slug,

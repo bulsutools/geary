@@ -1,19 +1,36 @@
 import { publicDirectoryRelationships } from '#lib/server/directories/public-relations';
 import type { PageServerLoad } from './$types';
+import { getDb } from '#lib/server/db';
+import { logServerError } from '#lib/server/log';
 import { loadDocumentOffices } from '#lib/server/document-offices';
 import { savedOfficeMapHref } from '#lib/document-map-links';
 import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';
 
-export const load: PageServerLoad = async ({ platform }) => {
-  const [documents, { offices, buildings }] = await Promise.all([
-    loadAllDocumentsFromDb(platform?.env).catch(() => []),
-    loadDocumentOffices(platform?.env),
+export const load: PageServerLoad = async ({ platform, url }) => {
+  const db = await getDb(platform?.env);
+  const [documents, officeData, relationships] = await Promise.all([
+    loadAllDocumentsFromDb(platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'map.load.documents', route: url.pathname });
+      return [];
+    }),
+    loadDocumentOffices(platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'map.load.offices', route: url.pathname });
+      return { offices: [], buildings: [] };
+    }),
+    publicDirectoryRelationships(platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'map.load.relationships', route: url.pathname });
+      return {};
+    }),
   ]);
+  const { offices, buildings } = officeData;
+  const officeById = new Map(offices.map((office) => [office.id, office]));
   const locationDocuments: Record<string, { slug: string; name: string }[]> = {};
   for (const document of documents) {
     const office = document.issuingOffice;
     if (!office) continue;
-    const href = offices.find(({ id }) => id === office.directoryRecordId)?.mapHref ?? savedOfficeMapHref(buildings, office.mapHref);
+    const href =
+      (office.directoryRecordId ? officeById.get(office.directoryRecordId)?.mapHref : undefined) ??
+      savedOfficeMapHref(buildings, office.mapHref);
     if (!href) continue;
     const query = new URLSearchParams(href.slice('/map?'.length));
     const location = query.get('location');
@@ -21,5 +38,5 @@ export const load: PageServerLoad = async ({ platform }) => {
     const key = `${query.get('building')}/${location}`;
     (locationDocuments[key] ??= []).push({ slug: document.slug, name: document.name });
   }
-  return { locationDocuments, relationships: await publicDirectoryRelationships(platform?.env) };
+  return { locationDocuments, relationships };
 };

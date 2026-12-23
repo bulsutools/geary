@@ -1,5 +1,6 @@
-import { sql } from 'drizzle-orm';
-import { getDb, type DbEnv } from '#lib/server/db';
+import { inArray, sql } from 'drizzle-orm';
+import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
+import { directoryEntities } from '#lib/server/db/schema';
 
 export const canonicalEntityCatalog = sql`
 select e.*,
@@ -32,15 +33,15 @@ export type CanonicalEntitySummary = {
   id: string; kind: string; record_id: string; collection_slug: string | null; name: string; available: number;
 };
 
-export async function searchDirectoryEntities(query: string, exclude: string, env?: DbEnv) {
-  const db = await getDb(env);
+export async function searchDirectoryEntities(query: string, exclude: string, env?: DbEnv, existingDb?: GearyDb) {
+  const db = existingDb ?? (await getDb(env));
   return db.all<CanonicalEntitySummary>(sql`select * from (${canonicalEntityCatalog}) where id!=${exclude}
     and name is not null and instr(lower(name || ' ' || coalesce(collection_slug,'')),${query.trim().toLowerCase()})>0
     order by name collate nocase,id limit 40`);
 }
 
-export async function directoryRelationshipDetails(entityId: string, env?: DbEnv) {
-  const db = await getDb(env);
+export async function directoryRelationshipDetails(entityId: string, env?: DbEnv, existingDb?: GearyDb) {
+  const db = existingDb ?? (await getDb(env));
   return db.all<{
     id: string; kind: string; sourceId: string; targetId: string;
     sourceName: string; targetName: string; sourceAvailable: number; targetAvailable: number;
@@ -52,6 +53,41 @@ export async function directoryRelationshipDetails(entityId: string, env?: DbEnv
     order by r.kind,sourceName,targetName`);
 }
 
-export async function allDirectoryEntities(env?: DbEnv) {
-  return (await getDb(env)).all<CanonicalEntitySummary>(sql`select * from (${canonicalEntityCatalog}) where name is not null`);
+export async function loadDirectoryEntitiesByIds(
+  ids: readonly string[],
+  env?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<CanonicalEntitySummary[]> {
+  if (ids.length === 0) return [];
+  const db = existingDb ?? (await getDb(env));
+  const uniqueIds = Array.from(new Set(ids));
+  const results: CanonicalEntitySummary[] = [];
+  for (let i = 0; i < uniqueIds.length; i += 200) {
+    const chunk = uniqueIds.slice(i, i + 200);
+    const rows = await db.all<CanonicalEntitySummary>(
+      sql`select * from (${canonicalEntityCatalog}) where id in (${sql.join(
+        chunk.map((id) => sql`${id}`),
+        sql`, `,
+      )}) and name is not null`,
+    );
+    results.push(...rows);
+  }
+  return results;
+}
+
+export async function loadDirectoryEntitiesByCollection(
+  collectionSlug: string,
+  env?: DbEnv,
+  existingDb?: GearyDb,
+) {
+  const db = existingDb ?? (await getDb(env));
+  return db
+    .select({ id: directoryEntities.id, kind: directoryEntities.kind, recordId: directoryEntities.recordId })
+    .from(directoryEntities)
+    .where(inArray(directoryEntities.collectionSlug, [collectionSlug]));
+}
+
+export async function allDirectoryEntities(env?: DbEnv, existingDb?: GearyDb) {
+  const db = existingDb ?? (await getDb(env));
+  return db.all<CanonicalEntitySummary>(sql`select * from (${canonicalEntityCatalog}) where name is not null`);
 }

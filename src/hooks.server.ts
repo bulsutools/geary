@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
   ADMIN_SESSION_COOKIE,
   resolveAdminRole,
@@ -7,6 +7,7 @@ import {
   resolveEditorUser,
   verifySessionToken,
 } from '#lib/server/auth';
+import { logServerError } from '#lib/server/log';
 
 const PUBLIC_ADMIN_PATHS = new Set(['/admin/login', '/admin/auth/callback', '/admin/logout']);
 
@@ -62,4 +63,27 @@ export const handle: Handle = async ({ event, resolve }) => {
     response.headers.set('cache-control', 'private, no-store');
   }
   return response;
+};
+
+export const handleError: HandleServerError = ({ error, event }) => {
+  const requestId =
+    event.request.headers.get('cf-ray') ??
+    event.request.headers.get('x-request-id') ??
+    undefined;
+  const errObj = error && typeof error === 'object' ? (error as { status?: number; message?: string }) : {};
+  const status = typeof errObj.status === 'number' ? errObj.status : 500;
+  logServerError(error, {
+    scope: 'sveltekit.handleError',
+    route: event.url.pathname,
+    requestId,
+    status,
+  });
+  return {
+    message:
+      status === 503
+        ? errObj.message || 'Service temporarily unavailable.'
+        : status === 404
+          ? errObj.message || 'Not found'
+          : 'An unexpected error occurred.',
+  };
 };
