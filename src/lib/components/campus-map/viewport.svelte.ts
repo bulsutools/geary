@@ -40,30 +40,26 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function clientToSvgPoint(
+function clientToViewBoxPoint(
   svg: SVGSVGElement,
   clientX: number,
   clientY: number,
-  fallbackViewBox: ViewBoxRect,
+  viewBox: ViewBoxRect,
 ): { x: number; y: number } | null {
-  const ctm = typeof svg.getScreenCTM === 'function' ? svg.getScreenCTM() : null;
-  if (ctm && ctm.a !== 0 && ctm.d !== 0) {
-    try {
-      const inv = ctm.inverse();
-      return {
-        x: clientX * inv.a + clientY * inv.c + inv.e,
-        y: clientX * inv.b + clientY * inv.d + inv.f,
-      };
-    } catch {
-      // Fall through to bounding rect calculation
-    }
-  }
-
   const rect = svg.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return null;
+
+  // Match SVG's default preserveAspectRatio="xMidYMid meet" without reading a
+  // potentially stale getScreenCTM() during an in-flight zoom animation.
+  const scale = Math.min(rect.width / viewBox.width, rect.height / viewBox.height);
+  const renderedWidth = viewBox.width * scale;
+  const renderedHeight = viewBox.height * scale;
+  const offsetX = rect.left + (rect.width - renderedWidth) / 2;
+  const offsetY = rect.top + (rect.height - renderedHeight) / 2;
+
   return {
-    x: fallbackViewBox.x + ((clientX - rect.left) / rect.width) * fallbackViewBox.width,
-    y: fallbackViewBox.y + ((clientY - rect.top) / rect.height) * fallbackViewBox.height,
+    x: viewBox.x + (clientX - offsetX) / scale,
+    y: viewBox.y + (clientY - offsetY) / scale,
   };
 }
 
@@ -77,6 +73,8 @@ export function createMapViewport() {
   let didGestureMove = false;
   let focusAnimation: AnimationControl | undefined;
   let targetViewBox: ViewBoxRect | null = null;
+  let wheelRaf: number | undefined;
+  let wheelLastTime = 0;
   let inertiaRaf: number | undefined;
 
   const isZoomed = $derived(viewBox.width < DEFAULT_MAP_VIEWBOX.width - 1);
@@ -85,10 +83,54 @@ export function createMapViewport() {
     focusAnimation?.stop();
     focusAnimation = undefined;
     targetViewBox = null;
+    if (wheelRaf !== undefined) {
+      cancelAnimationFrame(wheelRaf);
+      wheelRaf = undefined;
+    }
     if (inertiaRaf !== undefined) {
       cancelAnimationFrame(inertiaRaf);
       inertiaRaf = undefined;
     }
+  }
+
+  function startWheelSmoothing() {
+    if (wheelRaf !== undefined) return;
+    wheelLastTime = performance.now();
+
+    function step(now: number) {
+      const target = targetViewBox;
+      if (!target) {
+        wheelRaf = undefined;
+        return;
+      }
+      const dt = Math.min(Math.max(now - wheelLastTime, 1), 64);
+      wheelLastTime = now;
+      const alpha = 1 - Math.exp(-dt * 0.018);
+
+      const next: ViewBoxRect = {
+        x: viewBox.x + (target.x - viewBox.x) * alpha,
+        y: viewBox.y + (target.y - viewBox.y) * alpha,
+        width: viewBox.width + (target.width - viewBox.width) * alpha,
+        height: viewBox.height + (target.height - viewBox.height) * alpha,
+      };
+
+      const done =
+        Math.abs(target.width - next.width) < 0.25 &&
+        Math.abs(target.x - next.x) < 0.25 &&
+        Math.abs(target.y - next.y) < 0.25;
+
+      if (done) {
+        viewBox = target;
+        targetViewBox = null;
+        wheelRaf = undefined;
+        return;
+      }
+
+      viewBox = next;
+      wheelRaf = requestAnimationFrame(step);
+    }
+
+    wheelRaf = requestAnimationFrame(step);
   }
 
   function updateViewBox(updater: ViewBoxRect | ((prev: ViewBoxRect) => ViewBoxRect)) {
@@ -155,13 +197,37 @@ export function createMapViewport() {
   function attachWheelAndTouch(svg: SVGSVGElement): () => void {
     function handleWheel(event: WheelEvent) {
       event.preventDefault();
-      const base = targetViewBox ?? viewBox;
+      if (focusAnimation) {
+        focusAnimation.stop();
+        focusAnimation = undefined;
+      }
+      if (inertiaRaf !== undefined) {
+        cancelAnimationFrame(inertiaRaf);
+        inertiaRaf = undefined;
+      }
+
       const normalizedDelta =
         event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
-      const factor = Math.min(Math.max(Math.exp(-normalizedDelta * 0.0022), 0.65), 1.55);
-      const focal = clientToSvgPoint(svg, event.clientX, event.clientY, base);
+      const factor = Math.min(Math.max(Math.exp(-normalizedDelta * 0.002), 0.72), 1.4);
+
+      const pending = targetViewBox;
+      const reversing =
+        pending !== null &&
+        ((factor < 1 && pending.width < viewBox.width) || (factor > 1 && pending.width > viewBox.width));
+      const base = reversing || !pending ? viewBox : pending;
+
+      const focal = clientToViewBoxPoint(svg, event.clientX, event.clientY, base);
       if (!focal) return;
-      glideTo(computeZoomViewBox(base, factor, focal), 0.18);
+
+      const nextTarget = computeZoomViewBox(base, factor, focal);
+      if (prefersReducedMotion()) {
+        stopMotion();
+        viewBox = nextTarget;
+        return;
+      }
+
+      targetViewBox = nextTarget;
+      startWheelSmoothing();
     }
 
     function preventTouchScroll(event: TouchEvent) {
