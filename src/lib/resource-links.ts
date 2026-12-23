@@ -1,10 +1,15 @@
 import type { Domain } from '#lib/geary-resources';
-import type { CampusBuilding } from '#lib/map-types';
 
 export interface MapDestination {
   building: string;
   location?: string;
 }
+
+export type MapLinkBuilding = {
+  id: string;
+  interactive?: boolean;
+  locations: readonly { id: string }[];
+};
 
 export interface ResourceAction {
   href: string;
@@ -26,7 +31,7 @@ export function findDirectoryRecord<T extends { id: string }>(records: readonly 
   return id ? records.find((record) => record.id === id) : undefined;
 }
 
-export function resolveMapHref(buildings: readonly CampusBuilding[], target: MapDestination): string | undefined {
+export function resolveMapHref(buildings: readonly MapLinkBuilding[], target: MapDestination): string | undefined {
   const building = buildings.find((item) => item.id === target.building && item.interactive !== false);
   if (!building || (target.location && !building.locations.some((item) => item.id === target.location))) return;
   const query = new URLSearchParams({ building: target.building });

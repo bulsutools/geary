@@ -1,10 +1,9 @@
-import type { CampusBuilding } from '#lib/map-types';
-import { resolveMapHref } from '#lib/resource-links';
+import { resolveMapHref, type MapLinkBuilding } from '#lib/resource-links';
 
 export type DocumentLocationPart = { text: string; href?: string };
 export type DocumentOfficeOption = { id: string; name: string; campus: string; mapHref?: string };
 
-export function savedOfficeMapHref(buildings: readonly CampusBuilding[], href?: string) {
+export function savedOfficeMapHref(buildings: readonly MapLinkBuilding[], href?: string) {
   if (!href) return;
   try {
     const url = new URL(href, 'https://geary.bulsu.tools');
