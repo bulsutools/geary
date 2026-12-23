@@ -110,7 +110,7 @@ Directories owns all structured collections. The typed data modules live under `
 
 `directory_entities` registers stable identities for structured records and editorial guides. Database triggers create and remove identities with their typed source rows. `directory_relationships` constrains endpoints with foreign keys, prevents duplicate edges, and limits single-valued office location, document issuer, and containment relationships. Existing legacy relationship rows remain available for migration reconciliation. Building containment derives from the typed parent foreign keys.
 
-The architecture audit and current rollout status are recorded in `DIRECTORY_ARCHITECTURE_AUDIT.md` and `DIRECTORY_IMPLEMENTATION_PROGRESS.md`. Student Guides remains an editorial domain. Specialized interfaces keep their current public URLs.
+Student Guides remains an editorial domain. Specialized interfaces keep their current public URLs.
 
 ## 4. Component architecture and responsibilities
 

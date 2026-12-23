@@ -8,8 +8,8 @@ on:
       - "ROADMAP.md"
       - "AGENTS.md"
       - "ENGINEERING.md"
-      - "ENGINEERING_AUDIT.md"
       - "ENGINEERING_REMEDIATION.md"
+      - "ENGINEERING_REAUDIT.md"
   push:
     branches:
       - main
@@ -19,8 +19,8 @@ on:
       - "ROADMAP.md"
       - "AGENTS.md"
       - "ENGINEERING.md"
-      - "ENGINEERING_AUDIT.md"
       - "ENGINEERING_REMEDIATION.md"
+      - "ENGINEERING_REAUDIT.md"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
