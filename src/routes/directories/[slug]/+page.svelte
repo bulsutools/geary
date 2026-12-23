@@ -6,7 +6,7 @@
   import DirectoryHeader from '#lib/components/directories/DirectoryHeader.svelte';
   import DirectorySources from '#lib/components/directories/DirectorySources.svelte';
   import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
-  import { cellText, toDirectoryRow, type DirectoryColumn, type DirectoryRow } from '#lib/directory-columns';
+  import { cellText, toDirectoryRow, type DirectoryColumn, type DirectoryRow } from '#lib/directory-row';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { tick } from 'svelte';

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { DOCUMENT_CATEGORIES } from '#lib/document-schema';
+import { DOCUMENT_CATEGORIES } from '#lib/document-categories';
 import { requestOrigin } from '#lib/seo-runtime';
 import { logServerError } from '#lib/server/log';
 import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';

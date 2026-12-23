@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { cellText, type DirectoryColumn, type DirectoryCell } from '#lib/directory-columns';
+  import { cellText, type DirectoryColumn, type DirectoryCell } from '#lib/directory-row';
   import type { DirectoryLink } from '#lib/directory-schema';
   let { column, value = $bindable() }: { column: DirectoryColumn; value?: DirectoryCell } = $props();
   const links = $derived(Array.isArray(value) ? value : []);

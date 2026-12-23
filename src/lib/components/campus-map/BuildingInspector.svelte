@@ -7,7 +7,7 @@
   import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
   import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
-  import { animate } from 'motion';
+  import { animateValue, type AnimationControl } from '#lib/animate';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import type { CampusBuilding } from '#lib/map-types';
@@ -66,7 +66,7 @@
   let isDesktop = $state(false);
   let sheetSnap = $state<SheetSnap>('collapsed');
   let dragHeightPx = $state<number | null>(null);
-  let sheetAnimation: ReturnType<typeof animate> | undefined;
+  let sheetAnimation: AnimationControl | undefined;
   let reducedMotion = $state(true);
   $effect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -233,8 +233,8 @@
     sheetDrag = null;
     if (dragHeightPx !== null && !reducedMotion) {
       const target = getSnapHeightPx(sheetSnap, getContainerHeight());
-      sheetAnimation = animate(dragHeightPx, target, {
-        type: 'spring', duration: 0.3, bounce: 0,
+      sheetAnimation = animateValue(dragHeightPx, target, {
+        duration: 0.3,
         onUpdate: (height) => { dragHeightPx = height; },
         onComplete: () => { dragHeightPx = null; },
       });

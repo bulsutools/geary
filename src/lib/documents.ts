@@ -2,8 +2,8 @@ import {
   DOCUMENT_CATEGORIES,
   type DocumentCategoryMeta,
   type DocumentCategorySlug,
-  type DocumentFrontmatter,
-} from './document-schema';
+} from './document-categories';
+import type { DocumentFrontmatter } from './document-schema';
 
 export interface CompiledDocumentFaq {
   question: string;

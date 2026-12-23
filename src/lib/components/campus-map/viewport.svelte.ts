@@ -7,9 +7,8 @@ import {
   type ViewBoxRect,
 } from '#lib/map-search';
 import type { CampusBuilding } from '#lib/map-types';
-import { animate } from 'motion';
+import { animateValue, type AnimationControl } from '#lib/animate';
 
-const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 const INERTIA_FRICTION = 0.92; // per 16ms frame
 const INERTIA_MIN_SPEED = 0.03; // px/ms
 
@@ -76,7 +75,7 @@ export function createMapViewport() {
   const activePointers = new Map<number, { x: number; y: number }>();
   let gesture: GestureState | null = null;
   let didGestureMove = false;
-  let focusAnimation: ReturnType<typeof animate> | undefined;
+  let focusAnimation: AnimationControl | undefined;
   let targetViewBox: ViewBoxRect | null = null;
   let inertiaRaf: number | undefined;
 
@@ -106,9 +105,8 @@ export function createMapViewport() {
       return;
     }
     const start = { ...viewBox };
-    focusAnimation = animate(0, 1, {
+    focusAnimation = animateValue(0, 1, {
       duration,
-      ease: GLIDE_EASE,
       onUpdate: (progress) => {
         viewBox = {
           x: start.x + (target.x - start.x) * progress,
