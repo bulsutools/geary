@@ -1,4 +1,4 @@
-import { eq, inArray, or } from 'drizzle-orm';
+import { eq, inArray, like, or } from 'drizzle-orm';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import { calendarEvents, directoryRecords, directoryRelationships } from '#lib/server/db/schema';
 import {
@@ -200,6 +200,84 @@ export async function loadPublicRelationshipsForEntity(
 ): Promise<ResourceAction[]> {
   const map = await loadPublicRelationshipsForEntities([entityId], env, existingDb);
   return map[entityId] ?? [];
+}
+
+/**
+ * Load public relationships where either endpoint starts with `prefix` (e.g. `'event:'`, `'location:'`).
+ * Avoids scanning the entire 900+ row directory_entities catalog on /calendar and /map.
+ */
+export async function loadPublicRelationshipsByPrefix(
+  prefix: string,
+  env?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<Record<string, ResourceAction[]>> {
+  const db = existingDb ?? (await getDb(env));
+  const pattern = `${prefix}%`;
+  const edges = await db
+    .select({
+      kind: directoryRelationships.kind,
+      sourceId: directoryRelationships.sourceId,
+      targetId: directoryRelationships.targetId,
+    })
+    .from(directoryRelationships)
+    .where(or(like(directoryRelationships.sourceId, pattern), like(directoryRelationships.targetId, pattern)));
+
+  const issuedByOfficeEdges =
+    prefix === 'location:'
+      ? await db
+          .select({
+            kind: directoryRelationships.kind,
+            sourceId: directoryRelationships.sourceId,
+            targetId: directoryRelationships.targetId,
+          })
+          .from(directoryRelationships)
+          .where(eq(directoryRelationships.kind, 'issued-by'))
+      : [];
+
+  const allEdges = [...edges, ...issuedByOfficeEdges];
+  if (allEdges.length === 0) return {};
+
+  const entityIds = new Set<string>();
+  const officeLocationEdges =
+    issuedByOfficeEdges.length > 0
+      ? await db
+          .select({ sourceId: directoryRelationships.sourceId, targetId: directoryRelationships.targetId })
+          .from(directoryRelationships)
+          .where(eq(directoryRelationships.kind, 'located-at'))
+      : [];
+
+  for (const edge of allEdges) {
+    if (edge.kind === 'contained-in') continue;
+    entityIds.add(edge.sourceId);
+    entityIds.add(edge.targetId);
+  }
+  for (const loc of officeLocationEdges) {
+    entityIds.add(loc.sourceId);
+    entityIds.add(loc.targetId);
+  }
+
+  const entities = await loadDirectoryEntitiesByIds(Array.from(entityIds), env, db);
+  const eventIds = entities.filter((e) => e.kind === 'event').map((e) => e.record_id);
+  const eventRows =
+    eventIds.length > 0
+      ? await db
+          .select({ id: calendarEvents.id, month: calendarEvents.month })
+          .from(calendarEvents)
+          .where(inArray(calendarEvents.id, eventIds))
+      : [];
+  const months = new Map(eventRows.map((event) => [event.id, event.month]));
+
+  const fullMap = buildRelationshipMap(
+    allEdges,
+    entities,
+    months,
+    officeLocationEdges.length > 0 ? officeLocationEdges : undefined,
+  );
+  const scoped: Record<string, ResourceAction[]> = {};
+  for (const [key, actions] of Object.entries(fullMap)) {
+    if (key.startsWith(prefix)) scoped[key] = actions;
+  }
+  return scoped;
 }
 
 export type LocationOfficeContact = {

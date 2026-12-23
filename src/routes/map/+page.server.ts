@@ -1,4 +1,4 @@
-import { publicDirectoryRelationships } from '#lib/server/directories/public-relations';
+import { loadPublicRelationshipsByPrefix } from '#lib/server/directories/public-relations';
 import type { PageServerLoad } from './$types';
 import { getDb } from '#lib/server/db';
 import { logServerError } from '#lib/server/log';
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ platform, url }) => {
       logServerError(err, { scope: 'map.load.offices', route: url.pathname });
       return { offices: [], buildings: [] };
     }),
-    publicDirectoryRelationships(platform?.env, db).catch((err) => {
+    loadPublicRelationshipsByPrefix('location:', platform?.env, db).catch((err) => {
       logServerError(err, { scope: 'map.load.relationships', route: url.pathname });
       return {};
     }),
