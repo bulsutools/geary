@@ -9,7 +9,7 @@ process.env.GITHUB_CLIENT_SECRET ??= 'pw-test-client-secret';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
-  workers: 1,
+  workers: process.env.CI ? 2 : 1,
   retries: 0,
   reporter: 'list',
   use: {
