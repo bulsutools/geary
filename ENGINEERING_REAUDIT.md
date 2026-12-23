@@ -1,7 +1,7 @@
 # Geary Engineering Re-Audit Report
 
 - **Re-audit date:** `2026-12-24T00:08+08:00`
-- **Baseline audit:** [ENGINEERING_AUDIT.md](ENGINEERING_AUDIT.md) (revision `bc19c73`)
+- **Baseline audit:** revision `bc19c73` (available in git history as `ENGINEERING_AUDIT.md`)
 - **Remediation register:** [ENGINEERING_REMEDIATION.md](ENGINEERING_REMEDIATION.md)
 - **Standard:** [ENGINEERING.md](ENGINEERING.md)
 

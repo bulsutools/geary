@@ -1,6 +1,6 @@
 # Geary Engineering Remediation Register
 
-Tracks incremental remediation of the 13 findings established in [ENGINEERING_AUDIT.md](ENGINEERING_AUDIT.md) (baseline revision `bc19c73`). `ENGINEERING_AUDIT.md` is preserved unchanged as the historical assessment.
+Tracks incremental remediation of the 13 findings established in the baseline engineering audit (revision `bc19c73`, available in git history as `ENGINEERING_AUDIT.md`).
 
 ## Remediation Register
 

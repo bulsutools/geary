@@ -31,4 +31,4 @@ Verification before committing:
 
 ## Canonical structured information
 
-Directories owns structured information collections. Campus Map, Documents, and Academic Calendar present the same typed records. Reuse the directory data layer and shared writes. Keep Student Guides editorial and resolve their references through canonical record IDs. Never store a second authoritative copy for a presentation. See `docs/DIRECTORY_ARCHITECTURE_AUDIT.md` and `docs/DIRECTORY_IMPLEMENTATION_PROGRESS.md` for the migration design and phase gates.
+Directories owns structured information collections. Campus Map, Documents, and Academic Calendar present the same typed records. Reuse the directory data layer and shared writes. Keep Student Guides editorial and resolve their references through canonical record IDs. Never store a second authoritative copy for a presentation.
