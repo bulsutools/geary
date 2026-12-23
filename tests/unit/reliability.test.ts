@@ -21,7 +21,13 @@ describe('Reliability & availability guardrails', () => {
     expect(res.status).toBe(503);
     expect(res.headers.get('retry-after')).toBe('30');
     expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(await res.json()).toEqual({ error: 'Service unavailable' });
+    expect(await res.json()).toEqual({
+      type: 'about:blank',
+      title: 'Service Unavailable',
+      status: 503,
+      detail: 'Service unavailable',
+      error: 'Service unavailable',
+    });
   });
 
   test('cache headers expose explicit CDN-Cache-Control', () => {

@@ -1,0 +1,53 @@
+name: Post-Deploy Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Deployed site base URL to smoke-check'
+        required: true
+        default: 'https://geary.bulsu.tools'
+
+permissions: {}
+
+jobs:
+  smoke:
+    name: Smoke check core public routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check core public routes with bounded retries
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          routes=(
+            "/"
+            "/guides"
+            "/documents"
+            "/directories"
+            "/map"
+            "/calendar"
+            "/sitemap.xml"
+            "/api/v1/calendar"
+            "/api/v1/map"
+          )
+          for route in "${routes[@]}"; do
+            url="${BASE_URL%/}${route}"
+            ok=0
+            for attempt in 1 2 3; do
+              status=$(curl -sS -o /tmp/smoke_body -w "%{http_code}" --max-time 10 -L "$url" || echo "000")
+              size=$(wc -c < /tmp/smoke_body || echo "0")
+              if [ "$status" = "200" ] && [ "$size" -gt 100 ]; then
+                echo "OK   $status ($size bytes) $url"
+                ok=1
+                break
+              fi
+              echo "WARN attempt $attempt: HTTP $status ($size bytes) $url"
+              sleep 3
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "FAIL $url did not return HTTP 200 with non-empty body"
+              exit 1
+            fi
+          done

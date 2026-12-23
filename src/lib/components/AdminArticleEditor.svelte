@@ -6,7 +6,6 @@
   import { getArticleFreshness, normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
   import { getContext, type Snippet } from 'svelte';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
-  import MilkdownEditor from '#lib/components/MilkdownEditor.svelte';
 
   interface SourceEntry {
     label: string;
@@ -292,9 +291,15 @@
 
   <input type="hidden" name="body" value={body} />
 
-  <MilkdownEditor resources={cardResources} ownerId={initial?.slug} value={initial?.body ?? ''}
-    onReady={(markdown) => { body = markdown; initialEditorBody = markdown; }}
-    onChange={(next) => { body = next; }} />
+  {#await import('#lib/components/MilkdownEditor.svelte')}
+    <div class="min-h-[320px] rounded-xl border border-border-subtle bg-surface-card p-4 text-sm text-ink-secondary">
+      Loading editor…
+    </div>
+  {:then { default: MilkdownEditor }}
+    <MilkdownEditor resources={cardResources} ownerId={initial?.slug} value={initial?.body ?? ''}
+      onReady={(markdown) => { body = markdown; initialEditorBody = markdown; }}
+      onChange={(next) => { body = next; }} />
+  {/await}
 </form>
 
 {#snippet sectionDialog(section: EditorSection, icon: string, content: Snippet)}

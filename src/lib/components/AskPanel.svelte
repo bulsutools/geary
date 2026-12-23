@@ -1,6 +1,5 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { animate } from 'motion';
   import { Popover } from 'bits-ui';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -51,8 +50,14 @@
   function animateEntry(node: HTMLElement, kind: 'message' | 'sources' = 'message') {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const distance = kind === 'message' ? 5 : 3;
-    const controls = animate(node, { opacity: [0, 1], y: [distance, 0] }, { duration: 0.2, ease: 'easeOut' });
-    return () => controls.stop();
+    const animation = node.animate(
+      [
+        { opacity: 0, transform: `translateY(${distance}px)` },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+    return () => animation.cancel();
   }
 
   const busy = $derived(phase === 'loading' || phase === 'asking');
@@ -65,7 +70,10 @@
   async function openWidget() {
     const gear = launcherEl?.querySelector('svg');
     if (gear && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      animate(gear, { rotate: [0, 45, 0] }, { duration: 0.45, ease: 'easeInOut' });
+      gear.animate(
+        [{ transform: 'rotate(0deg)' }, { transform: 'rotate(45deg)' }, { transform: 'rotate(0deg)' }],
+        { duration: 450, easing: 'ease-in-out' },
+      );
     }
     open = true;
     hasUnread = false;

@@ -5,28 +5,39 @@ import { directoryEntities } from '#lib/server/db/schema';
 export const canonicalEntityCatalog = sql`
 select e.*,
 case e.kind
- when 'building' then (select name from map_buildings where id=e.record_id)
- when 'location' then (select name from map_locations where id=e.record_id)
- when 'college' then (select name from map_colleges where id=e.record_id)
- when 'park' then (select name from map_parks where id=cast(e.record_id as integer))
- when 'gate' then (select name from map_gates where id=cast(e.record_id as integer))
- when 'walkway' then (select campus || ' walkway #' || (sort_order+1) from map_paths where id=e.record_id)
- when 'document' then (select name from documents where slug=e.record_id)
- when 'event' then (select title from calendar_events where id=e.record_id)
- when 'guide' then (select title from articles where slug=e.record_id)
- when 'record' then coalesce((select json_extract(data_json,'$.name') from directory_records where id=e.record_id),
-  (select title from directory_collections where 'collection:' || slug=e.record_id))
+ when 'building' then b.name
+ when 'location' then ml.name
+ when 'college' then mc.name
+ when 'park' then mp.name
+ when 'gate' then mg.name
+ when 'walkway' then case when mpa.id is not null then mpa.campus || ' walkway #' || (mpa.sort_order+1) end
+ when 'document' then d.name
+ when 'event' then ce.title
+ when 'guide' then a.title
+ when 'record' then coalesce(json_extract(dr.data_json,'$.name'), dc.title)
 end name,
 case
- when e.kind='event' then (select lifecycle='active' from calendar_events where id=e.record_id)
+ when e.kind='event' then case when ce.id is not null then ce.lifecycle='active' end
  when e.kind='guide' then not exists(select 1 from documents where legacy_article_slug=e.record_id)
   and not exists(select 1 from directory_collections where legacy_article_slug=e.record_id)
- when e.kind='record' then coalesce((select coalesce(json_extract(data_json,'$.status'),'active')!='inactive' from directory_records where id=e.record_id),1)
- when e.kind='building' then (select interactive from map_buildings where id=e.record_id)
- when e.kind='location' then (select b.interactive from map_locations l join map_buildings b on b.id=l.building_id where l.id=e.record_id)
+ when e.kind='record' then coalesce(case when dr.id is not null then coalesce(json_extract(dr.data_json,'$.status'),'active')!='inactive' end, 1)
+ when e.kind='building' then b.interactive
+ when e.kind='location' then mlb.interactive
  else 1
 end available
 from directory_entities e
+left join map_buildings b on e.kind='building' and b.id=e.record_id
+left join map_locations ml on e.kind='location' and ml.id=e.record_id
+left join map_buildings mlb on e.kind='location' and mlb.id=ml.building_id
+left join map_colleges mc on e.kind='college' and mc.id=e.record_id
+left join map_parks mp on e.kind='park' and mp.id=cast(e.record_id as integer)
+left join map_gates mg on e.kind='gate' and mg.id=cast(e.record_id as integer)
+left join map_paths mpa on e.kind='walkway' and mpa.id=e.record_id
+left join documents d on e.kind='document' and d.slug=e.record_id
+left join calendar_events ce on e.kind='event' and ce.id=e.record_id
+left join articles a on e.kind='guide' and a.slug=e.record_id
+left join directory_records dr on e.kind='record' and dr.id=e.record_id
+left join directory_collections dc on e.kind='record' and ('collection:' || dc.slug)=e.record_id
 `;
 
 export type CanonicalEntitySummary = {
