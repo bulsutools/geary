@@ -6,11 +6,15 @@ import {
   type CalendarCategory,
   type CalendarEvent,
 } from '#lib/calendar-types';
-import { getDb, type DbEnv } from '#lib/server/db';
+import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import { calendarEvents, calendarMeta } from '#lib/server/db/schema';
 
-export async function loadCalendarDataset(runtimeEnv?: DbEnv, includeInactive = false): Promise<CalendarApiResponse> {
-  const db = await getDb(runtimeEnv);
+export async function loadCalendarDataset(
+  runtimeEnv?: DbEnv,
+  includeInactive = false,
+  existingDb?: GearyDb,
+): Promise<CalendarApiResponse> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
 
   const [metaRow] = await db.select().from(calendarMeta).limit(1);
   const eventRows = await db

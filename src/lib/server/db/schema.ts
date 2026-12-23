@@ -22,7 +22,9 @@ export const calendarEvents = sqliteTable('calendar_events', {
     .notNull()
     .default(false),
   sortOrder: integer('sort_order').notNull(),
-});
+}, (table) => [
+  index('calendar_events_lifecycle').on(table.lifecycle),
+]);
 
 export const mapConfig = sqliteTable('map_config', {
   id: text('id').primaryKey(),
@@ -82,7 +84,9 @@ export const mapColleges = sqliteTable('map_colleges', {
   name: text('name').notNull(),
   keywordsJson: text('keywords_json').notNull(),
   sortOrder: integer('sort_order').notNull(),
-});
+}, (table) => [
+  index('map_colleges_building_id').on(table.buildingId),
+]);
 
 export const mapLocations = sqliteTable('map_locations', {
   id: text('id').primaryKey(),
@@ -99,7 +103,9 @@ export const mapLocations = sqliteTable('map_locations', {
   emailsJson: text('emails_json').notNull().default('[]'),
   linksJson: text('links_json').notNull().default('[]'),
   sortOrder: integer('sort_order').notNull(),
-});
+}, (table) => [
+  index('map_locations_building_id').on(table.buildingId),
+]);
 
 export const articles = sqliteTable('articles', {
   slug: text('slug').primaryKey(),
@@ -116,7 +122,9 @@ export const articles = sqliteTable('articles', {
   html: text('html').notNull(),
   headingsJson: text('headings_json').notNull(),
   preview: text('preview').notNull(),
-});
+}, (table) => [
+  index('articles_category').on(table.category),
+]);
 
 export const documents = sqliteTable('documents', {
   slug: text('slug').primaryKey(),
@@ -136,7 +144,9 @@ export const documents = sqliteTable('documents', {
   updatedDate: text('updated_date').notNull(),
   verifiedBy: text('verified_by'),
   legacyArticleSlug: text('legacy_article_slug'),
-});
+}, (table) => [
+  index('documents_legacy_article_slug').on(table.legacyArticleSlug),
+]);
 
 export const directoryCollections = sqliteTable('directory_collections', {
   recordType: text('record_type').notNull().default('record'),
@@ -151,7 +161,9 @@ export const directoryCollections = sqliteTable('directory_collections', {
   updatedDate: text('updated_date').notNull(),
   verifiedBy: text('verified_by'),
   sourcesJson: text('sources_json').notNull(),
-});
+}, (table) => [
+  index('directory_collections_legacy_article_slug').on(table.legacyArticleSlug),
+]);
 
 export const directoryRecords = sqliteTable('directory_records', {
   id: text('id').primaryKey(),
@@ -161,7 +173,9 @@ export const directoryRecords = sqliteTable('directory_records', {
   sortOrder: integer('sort_order').notNull(),
   dataJson: text('data_json').notNull(),
   updatedAt: text('updated_at').notNull(),
-});
+}, (table) => [
+  index('directory_records_directory_slug').on(table.directorySlug),
+]);
 
 export const categorySettings = sqliteTable('category_settings', {
   slug: text('slug').primaryKey(),

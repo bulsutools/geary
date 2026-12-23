@@ -7,15 +7,30 @@ import { getDocumentCategoryMeta } from '#lib/documents';
 import { getArticleFreshness } from '#lib/freshness';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
+import { getDb } from '#lib/server/db';
+import { logServerError } from '#lib/server/log';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { loadDocumentOffices } from '#lib/server/document-offices';
 import { savedOfficeMapHref } from '#lib/document-map-links';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const [doc, { offices, buildings }] = await Promise.all([
-    loadDocumentBySlugFromDb(params.slug, platform?.env),
-    loadDocumentOffices(platform?.env),
-  ]);
+  let loaded: {
+    doc: Awaited<ReturnType<typeof loadDocumentBySlugFromDb>>;
+    offices: Awaited<ReturnType<typeof loadDocumentOffices>>['offices'];
+    buildings: Awaited<ReturnType<typeof loadDocumentOffices>>['buildings'];
+  };
+  try {
+    const db = await getDb(platform?.env);
+    const [doc, { offices, buildings }] = await Promise.all([
+      loadDocumentBySlugFromDb(params.slug, platform?.env, db),
+      loadDocumentOffices(platform?.env, db),
+    ]);
+    loaded = { doc, offices, buildings };
+  } catch (err) {
+    logServerError(err, { scope: 'documents.detail.load', route: url.pathname });
+    error(503, 'This document is temporarily unavailable. Please try again shortly.');
+  }
+  const { doc, offices, buildings } = loaded;
   if (!doc) {
     error(404, 'Document not found');
   }
