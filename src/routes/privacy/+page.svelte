@@ -79,9 +79,23 @@
       Authorized maintainers and editors use separate dashboard accounts storing only account identifiers needed for authentication, role-based access control, and audit logs of content changes (<code>admin_users</code>, <code>editor_users</code>, <code>editor_invites</code>, and <code>admin_audit_logs</code>). Dashboard sessions use a signed, <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie that expires after 7 days (marked <code>Secure</code> over HTTPS).
     </p>
 
-    <h2>6. Your Privacy Rights</h2>
+    <h2>6. Data Retention &amp; Your Privacy Rights</h2>
     <p>
-      Under the Philippine Data Privacy Act of 2012 (RA 10173), if you have voluntarily submitted personal information through Geary (such as your name or email in a contribution, or an editor account), you may request access to, correction of, or deletion of that information. You may also lodge a complaint with the National Privacy Commission (NPC) if you believe your data privacy rights have been violated. Maintainers review deletion requests manually until an automated retention schedule is established.
+      Geary retains personal information only for the period needed for its operational purpose under the following retention schedule:
+    </p>
+    <ul>
+      <li><strong>Resolved contributions:</strong> 90 days</li>
+      <li><strong>Administrative audit logs:</strong> 12 months</li>
+      <li><strong>Expired editor invitations:</strong> 30 days after expiration</li>
+      <li><strong>Former editor account information:</strong> 30 days after closure, subject to justified exceptions</li>
+      <li><strong>Active administrator and editor accounts:</strong> duration of authorization</li>
+      <li><strong>Rate-limiting IP information:</strong> until the applicable rate-limiting window expires</li>
+      <li><strong>Ask Geary prompts:</strong> no application-side retention by default</li>
+      <li><strong>Observability logs:</strong> shortest practical provider-supported period</li>
+      <li><strong>Backups:</strong> applicable recovery retention period</li>
+    </ul>
+    <p>
+      Under the Philippine Data Privacy Act of 2012 (RA 10173), if you have voluntarily submitted personal information through Geary (such as your name or email in a contribution, or an editor account), you may request access to, correction of, or deletion of that information. You may also lodge a complaint with the National Privacy Commission (NPC) if you believe your data privacy rights have been violated. Contact the Geary privacy contact at <a href="mailto:geary.contact@gmail.com">geary.contact@gmail.com</a>.
     </p>
 
     <h2>7. External Links</h2>
