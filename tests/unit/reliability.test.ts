@@ -4,6 +4,7 @@ import { LONG_CACHE_HEADERS, CACHE_HEADERS } from '#lib/server/cache';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import {
+  loadPublicRelationshipsByPrefix,
   loadPublicRelationshipsForEntities,
   publicDirectoryRelationships,
 } from '#lib/server/directories/public-relations';
@@ -106,6 +107,21 @@ describe('Reliability & availability guardrails', () => {
     const scoped = await loadPublicRelationshipsForEntities(sampleKeys, undefined, db);
     for (const key of sampleKeys) {
       expect(scoped[key]).toEqual(full[key]);
+    }
+  });
+
+  test('prefix relationship lookup matches full relationship map for event: and location:', async () => {
+    const db = await getDb();
+    const full = await publicDirectoryRelationships(undefined, db);
+    for (const prefix of ['event:', 'location:']) {
+      const prefixed = await loadPublicRelationshipsByPrefix(prefix, undefined, db);
+      const expectedKeys = Object.keys(full).filter((k) => k.startsWith(prefix)).sort();
+      expect(Object.keys(prefixed).sort()).toEqual(expectedKeys);
+      for (const key of expectedKeys) {
+        const sortByHref = (items: typeof prefixed[string]) =>
+          [...(items ?? [])].sort((a, b) => a.href.localeCompare(b.href));
+        expect(sortByHref(prefixed[key])).toEqual(sortByHref(full[key]));
+      }
     }
   });
 });

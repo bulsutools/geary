@@ -29,6 +29,12 @@ import {
   upsertMapPark,
   type AdminRuntimeEnv,
 } from '../src/lib/server/repositories/admin';
+import { eq } from 'drizzle-orm';
+import { directoryColumnsSchema } from '../src/lib/directory-columns';
+import { invalidatePublicCaches } from '../src/lib/server/cache-purge';
+import { getDb } from '../src/lib/server/db';
+import { adminAuditLogs, directoryCollections, directoryRecords } from '../src/lib/server/db/schema';
+import { loadDirectoryBySlugFromDb } from '../src/lib/server/repositories/directories';
 import { loadAllArticles, loadArticleBySlug } from '../src/lib/server/repositories/articles';
 import { loadCalendarDataset } from '../src/lib/server/repositories/calendar';
 import { loadBuildingById, loadMapDataset } from '../src/lib/server/repositories/map';
@@ -367,6 +373,68 @@ export const ADMIN_TOOL_DEFINITIONS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'get_directory',
+    description: 'Get a directory collection by slug including columns and records.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slug: { type: 'string' },
+      },
+      required: ['slug'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'update_directory_columns',
+    description: 'Replace the column definitions of a directory collection with Zod validation, audit logging, and cache invalidation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slug: { type: 'string' },
+        columns: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              key: { type: 'string' },
+              label: { type: 'string' },
+              type: { type: 'string', enum: ['name', 'text', 'category-college', 'links', 'checkbox'] },
+              filter: { type: 'boolean' },
+            },
+            required: ['key', 'label', 'type'],
+          },
+        },
+        updatedDate: { type: 'string', description: 'YYYY-MM-DD (defaults to today UTC).' },
+      },
+      required: ['slug', 'columns'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'bulk_update_directory_record_values',
+    description: 'Merge custom column values onto records in a directory collection inside a transaction, with audit logging and cache invalidation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slug: { type: 'string' },
+        updates: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              recordId: { type: 'string' },
+              values: { type: 'object' },
+            },
+            required: ['recordId', 'values'],
+          },
+        },
+        updatedDate: { type: 'string', description: 'YYYY-MM-DD (defaults to today UTC).' },
+      },
+      required: ['slug', 'updates'],
+      additionalProperties: false,
+    },
+  },
 ] as const;
 
 const KNOWN_TOOLS = new Set<string>(ADMIN_TOOL_DEFINITIONS.map((t) => t.name));
@@ -591,6 +659,121 @@ async function callAdminTool(
           env,
         );
         return toolResult({ updated: true });
+      }
+
+      case 'get_directory': {
+        if (typeof args.slug !== 'string' || !args.slug.trim()) {
+          return toolError('"slug" must be a non-empty string.');
+        }
+        const dir = await loadDirectoryBySlugFromDb(args.slug.trim(), env);
+        if (!dir) return toolError(`Directory "${args.slug}" not found.`);
+        return toolResult({
+          slug: dir.slug,
+          title: dir.title,
+          description: dir.description,
+          updatedDate: dir.updatedDate.toISOString().slice(0, 10),
+          columns: dir.columns,
+          recordCount: dir.records.length,
+          records: dir.records,
+        });
+      }
+
+      case 'update_directory_columns': {
+        if (typeof args.slug !== 'string' || !args.slug.trim()) {
+          return toolError('"slug" must be a non-empty string.');
+        }
+        const slug = args.slug.trim();
+        const columns = directoryColumnsSchema.parse(args.columns);
+        const updatedDate =
+          typeof args.updatedDate === 'string' && args.updatedDate.trim()
+            ? args.updatedDate.trim()
+            : new Date().toISOString().slice(0, 10);
+        const db = await getDb(env);
+        const [existing] = await db
+          .select({ slug: directoryCollections.slug })
+          .from(directoryCollections)
+          .where(eq(directoryCollections.slug, slug))
+          .limit(1);
+        if (!existing) return toolError(`Directory "${slug}" not found.`);
+
+        await db
+          .update(directoryCollections)
+          .set({ columnsJson: JSON.stringify(columns), updatedDate })
+          .where(eq(directoryCollections.slug, slug));
+        await db.insert(adminAuditLogs).values({
+          actorLogin: actor,
+          action: 'update',
+          entityType: 'directory_collection',
+          entityId: slug,
+          summary: `Updated columns (${columns.map((c) => c.label).join(', ')})`,
+          createdAt: new Date().toISOString(),
+        });
+        await invalidatePublicCaches(env, { urls: ['/directories', `/directories/${slug}`] });
+        return toolResult({ updated: true, slug, columns, updatedDate });
+      }
+
+      case 'bulk_update_directory_record_values': {
+        if (typeof args.slug !== 'string' || !args.slug.trim()) {
+          return toolError('"slug" must be a non-empty string.');
+        }
+        if (!Array.isArray(args.updates) || args.updates.length === 0) {
+          return toolError('"updates" must be a non-empty array.');
+        }
+        const slug = args.slug.trim();
+        const updatedDate =
+          typeof args.updatedDate === 'string' && args.updatedDate.trim()
+            ? args.updatedDate.trim()
+            : new Date().toISOString().slice(0, 10);
+        const now = new Date().toISOString();
+        const db = await getDb(env);
+        const existingRows = await db
+          .select({ id: directoryRecords.id, dataJson: directoryRecords.dataJson })
+          .from(directoryRecords)
+          .where(eq(directoryRecords.directorySlug, slug));
+        const byId = new Map<string, { id: string; data: Record<string, unknown> }>();
+        for (const row of existingRows) {
+          const data = JSON.parse(row.dataJson) as Record<string, unknown>;
+          byId.set(row.id, { id: row.id, data });
+          if (typeof data.id === 'string') byId.set(data.id, { id: row.id, data });
+        }
+
+        let updatedCount = 0;
+        await db.transaction(async (tx) => {
+          for (const rawUpdate of args.updates as Array<{ recordId?: unknown; values?: unknown }>) {
+            const recordId = typeof rawUpdate.recordId === 'string' ? rawUpdate.recordId : '';
+            const values =
+              rawUpdate.values && typeof rawUpdate.values === 'object' && !Array.isArray(rawUpdate.values)
+                ? (rawUpdate.values as Record<string, unknown>)
+                : null;
+            if (!recordId || !values) continue;
+            const target = byId.get(recordId);
+            if (!target) continue;
+            const prevValues =
+              target.data.values && typeof target.data.values === 'object' && !Array.isArray(target.data.values)
+                ? (target.data.values as Record<string, unknown>)
+                : {};
+            const nextData = { ...target.data, values: { ...prevValues, ...values } };
+            await tx
+              .update(directoryRecords)
+              .set({ dataJson: JSON.stringify(nextData), updatedAt: now })
+              .where(eq(directoryRecords.id, target.id));
+            updatedCount++;
+          }
+          await tx
+            .update(directoryCollections)
+            .set({ updatedDate })
+            .where(eq(directoryCollections.slug, slug));
+          await tx.insert(adminAuditLogs).values({
+            actorLogin: actor,
+            action: 'update',
+            entityType: 'directory_record',
+            entityId: slug,
+            summary: `Bulk updated values on ${updatedCount} records`,
+            createdAt: now,
+          });
+        });
+        await invalidatePublicCaches(env, { urls: ['/directories', `/directories/${slug}`] });
+        return toolResult({ updated: true, slug, updatedCount, updatedDate });
       }
 
       default:
