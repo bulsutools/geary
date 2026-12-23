@@ -30,7 +30,7 @@
     </h1>
 
     <p class="mt-4 text-xs font-medium text-ink-secondary">
-      Last updated: December 17, 2026
+      Last updated: December 24, 2026
     </p>
   </div>
 
@@ -71,17 +71,25 @@
       Your browser connects to Umami to load its script and send analytics. Umami processes IP addresses to derive approximate location and generate an anonymous session identifier, but does not store IP addresses as fields in standard analytics records. Umami or its infrastructure providers may retain IP addresses in operational or security logs. See <a href="https://umami.is/privacy">Umami's Privacy Policy</a> and <a href="https://docs.umami.is/docs/metric-definitions">metric definitions</a> for more information.
     </p>
 
-    <h2>5. Hosting &amp; Standard Server Logs</h2>
+    <h2>5. Hosting, Logs &amp; Authorized Team Accounts</h2>
     <p>
-      Like any website on the internet, the hosting provider serving Geary’s pages may automatically record standard HTTP request logs (such as IP address, browser user-agent, requested path, and timestamp) to maintain uptime, prevent abuse, and serve pages securely. Geary does not use these logs to identify individual students.
+      Like any website on the internet, the hosting provider serving Geary’s pages may automatically record standard HTTP request logs (such as IP address, browser user-agent, requested path, and timestamp) to maintain uptime, prevent abuse, and serve pages securely. Geary enables query-string redaction in its Cloudflare Workers observability configuration so search parameters are excluded from Worker logs, and uses transient in-memory IP tracking only for burst rate limiting.
+    </p>
+    <p>
+      Authorized maintainers and editors use separate dashboard accounts storing only account identifiers needed for authentication, role-based access control, and audit logs of content changes (<code>admin_users</code>, <code>editor_users</code>, <code>editor_invites</code>, and <code>admin_audit_logs</code>). Dashboard sessions use a signed, <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie that expires after 7 days (marked <code>Secure</code> over HTTPS).
     </p>
 
-    <h2>6. External Links</h2>
+    <h2>6. Your Privacy Rights</h2>
+    <p>
+      Under the Philippine Data Privacy Act of 2012 (RA 10173), if you have voluntarily submitted personal information through Geary (such as your name or email in a contribution, or an editor account), you may request access to, correction of, or deletion of that information. You may also lodge a complaint with the National Privacy Commission (NPC) if you believe your data privacy rights have been violated. Maintainers review deletion requests manually until an automated retention schedule is established.
+    </p>
+
+    <h2>7. External Links</h2>
     <p>
       Student guides frequently reference or link to official BulSU portals, university and student council Facebook pages, Google Forms, and external resources. Once you leave Geary, those third-party platforms operate under their own privacy practices and terms.
     </p>
 
-    <h2>7. Updates to This Policy</h2>
+    <h2>8. Updates to This Policy</h2>
     <p>
       We will update this Privacy Policy when Geary's data practices change.
     </p>

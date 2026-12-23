@@ -9,12 +9,13 @@ import {
 } from '#lib/server/db/schema';
 import { listAdminOverviewActivity } from '#lib/server/repositories/admin';
 import { listUnresolvedLegacyRelationships } from '#lib/server/directories/relationships';
+import { logServerError } from '#lib/server/log';
 
 async function available<T>(read: Promise<T>, module: string): Promise<T | null> {
   try {
     return await read;
-  } catch {
-    console.error(`Could not load Overview ${module}.`);
+  } catch (err) {
+    logServerError(err, { scope: 'admin-overview', detail: { module } });
     return null;
   }
 }

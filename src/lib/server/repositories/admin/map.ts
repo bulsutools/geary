@@ -1,0 +1,484 @@
+import { asc, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { LOCATION_CATEGORY_LABELS, type LocationCategory } from '#lib/map-types';
+import { invalidatePublicCaches } from '#lib/server/cache-purge';
+import { getDb } from '#lib/server/db';
+import {
+  mapBuildings,
+  mapColleges,
+  mapConfig,
+  mapGates,
+  mapLocations,
+  mapParks,
+  mapPaths,
+} from '#lib/server/db/schema';
+import { recordAudit, slugPattern, type AdminRuntimeEnv } from './shared';
+
+const svgPathSchema = z
+  .string()
+  .trim()
+  .min(1, 'SVG path is required')
+  .regex(/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/, 'SVG path contains unsupported characters.');
+
+
+const buildingCreateSchema = z.object({
+  id: z.string().trim().regex(slugPattern, 'Building ID must use lowercase letters, numbers, and hyphens.'),
+  name: z.string().trim().min(1),
+  shortLabel: z.string().trim().min(1),
+  interactive: z.boolean(),
+  floors: z.number().int().nullable(),
+  summary: z.string().trim().min(1),
+  svgPath: svgPathSchema,
+  centerX: z.number().finite(),
+  centerY: z.number().finite(),
+});
+
+
+export async function createMapBuilding(
+  input: z.input<typeof buildingCreateSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const data = buildingCreateSchema.parse(input);
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapBuildings).where(eq(mapBuildings.id, data.id)).limit(1);
+  if (existing) throw new Error(`Building "${data.id}" already exists.`);
+
+  const [maxRow] = await db
+    .select({ maxSort: sql<number>`coalesce(max(${mapBuildings.sortOrder}), -1)` })
+    .from(mapBuildings);
+  const sortOrder = (maxRow?.maxSort ?? -1) + 1;
+
+  await db.insert(mapBuildings).values({
+    id: data.id,
+    name: data.name,
+    shortLabel: data.shortLabel,
+    interactive: data.interactive,
+    floors: data.floors,
+    svgPath: data.svgPath,
+    centerX: data.centerX,
+    centerY: data.centerY,
+    summary: data.summary,
+    sortOrder,
+  });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'create',
+    entityType: 'map_building',
+    entityId: data.id,
+    summary: `Created building "${data.name}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+const buildingUpdateSchema = z.object({
+  id: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  shortLabel: z.string().trim().min(1),
+  interactive: z.boolean(),
+  floors: z.number().int().nullable(),
+  summary: z.string().trim().min(1),
+  svgPath: svgPathSchema.optional(),
+  centerX: z.number().finite().optional(),
+  centerY: z.number().finite().optional(),
+});
+
+export async function updateMapBuilding(
+  input: z.input<typeof buildingUpdateSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  await updateMapBuildings([input], actorLogin, runtimeEnv);
+}
+
+export async function updateMapBuildings(
+  inputs: z.input<typeof buildingUpdateSchema>[],
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  if (!inputs.length) return;
+  const buildings = z.array(buildingUpdateSchema).parse(inputs);
+  const db = await getDb(runtimeEnv);
+  await db.transaction(async (tx) => {
+    for (const { id, ...data } of buildings) {
+      const updated = await tx.update(mapBuildings).set(data)
+        .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
+      if (!updated.length) throw new Error('Building not found.');
+      await recordAudit(tx, {
+        actorLogin, action: 'update', entityType: 'map_building', entityId: id,
+        summary: `Updated building "${data.name}"`,
+      });
+    }
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+export async function deleteMapBuilding(
+  id: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapBuildings).where(eq(mapBuildings.id, id)).limit(1);
+  if (!existing) throw new Error('Building not found.');
+
+  await db.delete(mapBuildings).where(eq(mapBuildings.id, id));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'map_building',
+    entityId: id,
+    summary: `Deleted building "${existing.name}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+const mapCollegeSchema = z.object({
+  buildingId: z.string().trim().min(1),
+  collegeId: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  keywords: z.array(z.string().trim().min(1)).default([]),
+});
+
+export async function upsertMapCollege(
+  input: z.input<typeof mapCollegeSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const data = mapCollegeSchema.parse(input);
+  const compositeId = `${data.buildingId}::${data.collegeId}`;
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapColleges).where(eq(mapColleges.id, compositeId)).limit(1);
+
+  let sortOrder = existing?.sortOrder;
+  if (sortOrder === undefined) {
+    const [maxRow] = await db
+      .select({ maxSort: sql<number>`coalesce(max(${mapColleges.sortOrder}), -1)` })
+      .from(mapColleges)
+      .where(eq(mapColleges.buildingId, data.buildingId));
+    sortOrder = (maxRow?.maxSort ?? -1) + 1;
+  }
+
+  const row = {
+    id: compositeId,
+    buildingId: data.buildingId,
+    name: data.name,
+    keywordsJson: JSON.stringify(data.keywords),
+    sortOrder,
+  };
+
+  await db.insert(mapColleges).values(row).onConflictDoUpdate({ target: mapColleges.id, set: row });
+  await recordAudit(db, {
+    actorLogin,
+    action: existing ? 'update' : 'create',
+    entityType: 'map_college',
+    entityId: compositeId,
+    summary: `${existing ? 'Updated' : 'Added'} college "${data.name}" in ${data.buildingId}`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+export async function deleteMapCollege(
+  buildingId: string,
+  collegeId: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const compositeId = `${buildingId}::${collegeId}`;
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapColleges).where(eq(mapColleges.id, compositeId)).limit(1);
+  if (!existing) throw new Error('College not found.');
+
+  await db.delete(mapColleges).where(eq(mapColleges.id, compositeId));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'map_college',
+    entityId: compositeId,
+    summary: `Deleted college "${existing.name}" from ${buildingId}`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+const mapParkSchema = z.object({
+  id: z.number().int().positive().optional(),
+  name: z.string().trim().min(1),
+  svgPath: svgPathSchema,
+  centerX: z.number().finite(),
+  centerY: z.number().finite(),
+});
+
+export async function upsertMapPark(
+  input: z.input<typeof mapParkSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<number> {
+  const data = mapParkSchema.parse(input);
+  const db = await getDb(runtimeEnv);
+
+  if (data.id) {
+    const [existing] = await db.select().from(mapParks).where(eq(mapParks.id, data.id)).limit(1);
+    if (!existing) throw new Error('Park not found.');
+    await db
+      .update(mapParks)
+      .set({
+        name: data.name,
+        svgPath: data.svgPath,
+        centerX: data.centerX,
+        centerY: data.centerY,
+      })
+      .where(eq(mapParks.id, data.id));
+    await recordAudit(db, {
+      actorLogin,
+      action: 'update',
+      entityType: 'map_park',
+      entityId: String(data.id),
+      summary: `Updated park "${data.name}"`,
+    });
+    await invalidatePublicCaches(runtimeEnv);
+    return data.id;
+  }
+
+  const [maxRow] = await db
+    .select({ maxSort: sql<number>`coalesce(max(${mapParks.sortOrder}), -1)` })
+    .from(mapParks);
+  const sortOrder = (maxRow?.maxSort ?? -1) + 1;
+  const [inserted] = await db
+    .insert(mapParks)
+    .values({
+      name: data.name,
+      svgPath: data.svgPath,
+      centerX: data.centerX,
+      centerY: data.centerY,
+      sortOrder,
+    })
+    .returning({ id: mapParks.id });
+
+  const newId = inserted?.id ?? 0;
+  await recordAudit(db, {
+    actorLogin,
+    action: 'create',
+    entityType: 'map_park',
+    entityId: String(newId),
+    summary: `Created park "${data.name}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+  return newId;
+}
+
+export async function deleteMapPark(id: number, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapParks).where(eq(mapParks.id, id)).limit(1);
+  if (!existing) throw new Error('Park not found.');
+  await db.delete(mapParks).where(eq(mapParks.id, id));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'map_park',
+    entityId: String(id),
+    summary: `Deleted park "${existing.name}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+const mapGateSchema = z.object({
+  id: z.number().int().positive().optional(),
+  kind: z.enum(['gate', 'building-entrance']).optional(),
+  name: z.string().trim().min(1),
+  x: z.number().finite(),
+  y: z.number().finite(),
+});
+
+export async function upsertMapGate(
+  input: z.input<typeof mapGateSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+): Promise<number> {
+  const data = mapGateSchema.parse(input);
+  const db = await getDb(runtimeEnv);
+
+  if (data.id) {
+    const [existing] = await db.select().from(mapGates).where(eq(mapGates.id, data.id)).limit(1);
+    if (!existing) throw new Error('Gate not found.');
+    await db
+      .update(mapGates)
+      .set({ name: data.name, x: data.x, y: data.y, ...(data.kind ? { kind: data.kind } : {}) })
+      .where(eq(mapGates.id, data.id));
+    await recordAudit(db, {
+      actorLogin,
+      action: 'update',
+      entityType: 'map_gate',
+      entityId: String(data.id),
+      summary: `Updated ${((data.kind ?? existing.kind) === 'building-entrance') ? 'building entrance' : 'gate'} "${data.name}"`,
+    });
+    await invalidatePublicCaches(runtimeEnv);
+    return data.id;
+  }
+
+  const [maxRow] = await db
+    .select({ maxSort: sql<number>`coalesce(max(${mapGates.sortOrder}), -1)` })
+    .from(mapGates);
+  const sortOrder = (maxRow?.maxSort ?? -1) + 1;
+  const [inserted] = await db
+    .insert(mapGates)
+    .values({ name: data.name, x: data.x, y: data.y, kind: data.kind ?? 'gate', sortOrder })
+    .returning({ id: mapGates.id });
+
+  const newId = inserted?.id ?? 0;
+  await recordAudit(db, {
+    actorLogin,
+    action: 'create',
+    entityType: 'map_gate',
+    entityId: String(newId),
+    summary: `Created ${data.kind === 'building-entrance' ? 'building entrance' : 'gate'} "${data.name}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+  return newId;
+}
+
+export async function deleteMapGate(id: number, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapGates).where(eq(mapGates.id, id)).limit(1);
+  if (!existing) throw new Error('Gate not found.');
+  await db.delete(mapGates).where(eq(mapGates.id, id));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'map_gate',
+    entityId: String(id),
+    summary: `Deleted ${existing.kind === 'building-entrance' ? 'building entrance' : 'gate'} "${existing.name}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+const mapPathsSchema = z.object({
+  paths: z.array(svgPathSchema),
+  campus2Paths: z.array(svgPathSchema).optional(),
+});
+
+export async function updateMapConfigPaths(
+  input: z.input<typeof mapPathsSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const data = mapPathsSchema.parse(input);
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapConfig).where(eq(mapConfig.id, 'default')).limit(1);
+  if (!existing) throw new Error('Map configuration not found.');
+
+  await db.transaction(async (tx) => {
+    for (const [campus, paths] of [['main', data.paths], ['campus2', data.campus2Paths]] as const) {
+      if (!paths) continue;
+      const previous = await tx.select().from(mapPaths).where(eq(mapPaths.campus, campus)).orderBy(asc(mapPaths.sortOrder));
+      const remaining = new Map(previous.map((path) => [path.id, path]));
+      // Reserve unchanged paths before assigning IDs to edited paths.
+      const ids = paths.map((path) => {
+        const match = [...remaining.values()].find((item) => item.svgPath === path);
+        if (match) remaining.delete(match.id);
+        return match?.id;
+      });
+      for (let index = 0; index < paths.length; index++) {
+        const unchangedId = ids[index];
+        const previousAtIndex = previous[index];
+        const reused = previousAtIndex && remaining.has(previousAtIndex.id) ? previousAtIndex : [...remaining.values()][0];
+        const id = unchangedId ?? reused?.id ?? crypto.randomUUID();
+        if (!unchangedId) remaining.delete(id);
+        await tx.insert(mapPaths).values({ id, campus, svgPath: paths[index]!, sortOrder: index })
+          .onConflictDoUpdate({ target: mapPaths.id, set: { svgPath: paths[index]!, sortOrder: index } });
+      }
+      for (const id of remaining.keys()) await tx.delete(mapPaths).where(eq(mapPaths.id, id));
+    }
+  });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'map_config',
+    entityId: 'default',
+    summary: `Updated campus walkway paths (${data.paths.length} paths)`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+const mapLocationSchema = z.object({
+  buildingId: z.string().trim().min(1),
+  locationId: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  floor: z.string().trim().optional(),
+  category: z.string().refine((v): v is LocationCategory => v in LOCATION_CATEGORY_LABELS, 'Invalid category'),
+  keywords: z.array(z.string().trim().min(1)).default([]),
+  notes: z.string().trim().optional(),
+  articleSlug: z.string().trim().optional(),
+});
+
+export async function upsertMapLocation(
+  input: z.input<typeof mapLocationSchema>,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const data = mapLocationSchema.parse(input);
+  const compositeId = `${data.buildingId}::${data.locationId}`;
+  const db = await getDb(runtimeEnv);
+
+  const [existing] = await db
+    .select()
+    .from(mapLocations)
+    .where(eq(mapLocations.id, compositeId))
+    .limit(1);
+
+  let sortOrder = existing?.sortOrder;
+  if (sortOrder === undefined) {
+    const [maxRow] = await db
+      .select({ maxSort: sql<number>`coalesce(max(${mapLocations.sortOrder}), -1)` })
+      .from(mapLocations)
+      .where(eq(mapLocations.buildingId, data.buildingId));
+    sortOrder = (maxRow?.maxSort ?? -1) + 1;
+  }
+
+  const row = {
+    id: compositeId,
+    buildingId: data.buildingId,
+    name: data.name,
+    floor: data.floor || null,
+    category: data.category,
+    keywordsJson: JSON.stringify(data.keywords),
+    notes: data.notes || null,
+    articleSlug: data.articleSlug ?? existing?.articleSlug ?? null,
+    sortOrder,
+  };
+
+  await db.insert(mapLocations).values(row).onConflictDoUpdate({ target: mapLocations.id, set: row });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: existing ? 'update' : 'create',
+    entityType: 'map_location',
+    entityId: compositeId,
+    summary: `${existing ? 'Updated' : 'Added'} location "${data.name}" in ${data.buildingId}`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
+export async function deleteMapLocation(
+  buildingId: string,
+  locationId: string,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const compositeId = `${buildingId}::${locationId}`;
+  const db = await getDb(runtimeEnv);
+  const [existing] = await db.select().from(mapLocations).where(eq(mapLocations.id, compositeId)).limit(1);
+  if (!existing) throw new Error('Location not found.');
+
+  await db.delete(mapLocations).where(eq(mapLocations.id, compositeId));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'delete',
+    entityType: 'map_location',
+    entityId: compositeId,
+    summary: `Deleted location "${existing.name}" from ${buildingId}`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+

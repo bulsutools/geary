@@ -11,6 +11,25 @@ export interface DbEnv {
 
 const cachedDbs = new Map<string, GearyDb>();
 
+export const REMOTE_DB_TIMEOUT_MS = 5000;
+
+/**
+ * Wrap fetch with an explicit timeout while preserving caller-provided abort signals.
+ * Never retries requests automatically so mutations and transactions remain safe.
+ */
+export function createTimeoutFetch(
+  timeoutMs = REMOTE_DB_TIMEOUT_MS,
+  baseFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> = fetch,
+): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
+  return (input, init) => {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+    return baseFetch(input, { ...init, signal });
+  };
+}
+
+const timeoutFetch = createTimeoutFetch();
+
 async function createLibsqlClient(url: string, authToken?: string): Promise<Client> {
   if (url.startsWith('file:') || url === ':memory:') {
     const pkg = '@libsql/client';
@@ -23,6 +42,7 @@ async function createLibsqlClient(url: string, authToken?: string): Promise<Clie
   return createWebClient({
     url,
     authToken: authToken || undefined,
+    fetch: timeoutFetch,
   });
 }
 

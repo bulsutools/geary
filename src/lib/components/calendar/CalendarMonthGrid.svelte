@@ -185,7 +185,7 @@
               aria-label={'View details for ' + segment.event.title + ' · ' + CALENDAR_CATEGORY_MAP[segment.event.category].label}
               onclick={interactive ? (e) => onEvent(segment.event, segment.anchorDate, e.currentTarget) : undefined}
               data-calendar-event={interactive ? segment.event.id : undefined}
-              class={'cal-cat-' + segment.event.category + ' cal-badge pointer-events-auto mx-px my-px min-w-0 cursor-pointer truncate rounded-sm px-1 text-left text-[10px] font-medium leading-none md:text-xs focus-visible:outline-2 focus-visible:outline-brand-crimson'}>
+              class={'cal-cat-' + segment.event.category + ' cal-badge pointer-events-auto mx-px my-0 min-h-6 min-w-0 cursor-pointer truncate rounded-sm px-1 text-left text-[10px] font-medium leading-none md:text-xs focus-visible:outline-2 focus-visible:outline-brand-crimson'}>
               {segment.event.title}
             </button>
           {/each}

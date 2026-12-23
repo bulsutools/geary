@@ -9,6 +9,7 @@ import { DEFAULT_CHAT_MODEL, extractAiText, resolveAiBinding } from '#lib/server
 import { retrieveHybridSources } from '#lib/server/ask/retriever';
 import { routeAskQuery, type AskIntent, type ChatTurn } from '#lib/server/ask/router';
 import { checkRateLimit, resolveClientIp } from '#lib/server/rate-limit';
+import { logServerError } from '#lib/server/log';
 
 const MAX_QUERY_LENGTH = 500;
 const MAX_SOURCES = 8;
@@ -223,7 +224,7 @@ export const POST: RequestHandler = async ({ request, platform, getClientAddress
             controller.enqueue(encoder.encode(formatSseEvent('done', { answer })));
           }
         } catch (err) {
-          console.error('[api/ask] Workers AI stream error:', err);
+          logServerError(err, { scope: 'api.ask.stream', route: '/api/ask' });
           controller.enqueue(
             encoder.encode(formatSseEvent('error', { error: 'Answer service unavailable' })),
           );
@@ -252,7 +253,7 @@ export const POST: RequestHandler = async ({ request, platform, getClientAddress
     const answer = extractAiText(result).trim() || ASK_NOT_COVERED_SENTINEL;
     return jsonResponse({ answer, sources, intent, mode, standaloneQuery });
   } catch (err) {
-    console.error('[api/ask] Workers AI error:', err);
+    logServerError(err, { scope: 'api.ask', route: '/api/ask' });
     return jsonResponse({ error: 'Answer service unavailable' }, 502);
   }
 };

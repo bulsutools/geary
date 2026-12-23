@@ -6,6 +6,12 @@ const CORS_HEADERS = {
   'access-control-allow-headers': 'content-type',
 } as const;
 
+const PROBLEM_TITLES: Record<400 | 404 | 503, string> = {
+  400: 'Bad Request',
+  404: 'Not Found',
+  503: 'Service Unavailable',
+};
+
 export function apiJson(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -18,8 +24,19 @@ export function apiJson(body: unknown, status = 200, extraHeaders?: Record<strin
   });
 }
 
+/** Return RFC 9457-aligned problem details while keeping the legacy `error` field for compatibility. */
 export function apiError(error: string, status: 400 | 404 | 503): Response {
-  return apiJson({ error }, status, status === 503 ? { 'retry-after': '30' } : undefined);
+  return apiJson(
+    {
+      type: `about:blank`,
+      title: PROBLEM_TITLES[status],
+      status,
+      detail: error,
+      error,
+    },
+    status,
+    status === 503 ? { 'retry-after': '30' } : undefined,
+  );
 }
 
 export function apiOptions(): Response {

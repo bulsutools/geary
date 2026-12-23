@@ -17,5 +17,20 @@
   ],
   "vars": {
     "PUBLIC_SITE_URL": "https://geary.bulsu.tools"
+  },
+  "observability": {
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false
+    },
+    "issues": {
+      "enabled": true
+    }
   }
 }
