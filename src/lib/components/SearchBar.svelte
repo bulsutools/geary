@@ -48,7 +48,7 @@
   const { variant = 'hero', enableGlobalShortcut = false }: Props = $props();
 
   const HERO_PLACEHOLDERS = [
-    'Search guides, documents, directories, events, locations...',
+    'Search Geary...',
     'Request TOR, Good Moral, or COG',
     'Find a building, office, or room',
     'When are midterms or holidays?',

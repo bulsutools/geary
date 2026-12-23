@@ -315,8 +315,13 @@
             <p class="mt-0.5 text-xs text-ink-secondary">
               {locationCount} {locationCount === 1 ? 'location' : 'locations'}
             </p>
-            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <a href={'/directories/campus-map-directory?record=' + encodeURIComponent(selectedBuilding.id)} class="text-xs font-semibold text-brand-crimson hover:underline">View directory entry</a>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2">
+              <a
+                href={'/directories/campus-map-directory?record=' + encodeURIComponent(selectedBuilding.id)}
+                class="inline-flex items-center rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+              >
+                View directory entry
+              </a>
               {#if page.data.adminUser}
                 <a href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)} class="text-xs font-semibold text-brand-crimson hover:underline">Edit Building</a>
               {/if}
@@ -464,8 +469,13 @@
 {#if details}
   <EntryDetailsDialog bind:open={detailsOpen} title={details.title} description={details.description} origin="map" returnFocus={detailsTrigger}>
     {#if details.directoryRecordId}
-      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <a class="text-sm font-semibold text-brand-crimson hover:underline" href={'/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}>View directory entry</a>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <a
+          class="inline-flex items-center rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          href={'/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}
+        >
+          View directory entry
+        </a>
         {#if page.data.adminUser}
           <a class="text-sm font-semibold text-brand-crimson hover:underline" href={'/admin/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}>Edit Location</a>
         {/if}

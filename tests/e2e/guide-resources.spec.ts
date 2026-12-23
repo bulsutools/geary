@@ -117,7 +117,8 @@ test('document offices are selected from the directory and link to matching map 
   await linkedEntry.getByRole('button', { name: /Office of the University Registrar/ }).click();
   const office = page.getByRole('dialog', { name: 'Office of the University Registrar' });
   await expect(office).toBeVisible();
-  await expect(office.getByRole('link', { name: /Transcript of Records/ })).toHaveAttribute('href', '/documents/transcript-of-records');
+  await expect(office.getByRole('button', { name: 'Suggest an edit', exact: true })).toBeVisible();
+  await expect(office.getByRole('link', { name: /Transcript of Records/ })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/directories/student-organizations?record=univedcom');

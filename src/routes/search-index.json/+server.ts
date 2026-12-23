@@ -142,7 +142,7 @@ export const GET: RequestHandler = async ({ platform, url }) => {
             typeLabel: 'Directory',
             title: rec.name,
             preview: [rec.category, rec.details].filter(Boolean).join(' · ') || dir.title,
-            href: `/directories/${dir.slug}?q=${encodeURIComponent(rec.name)}`,
+            href: `/directories/${dir.slug}?record=${encodeURIComponent(rec.id)}`,
             categoryLabel: dir.title,
             headings: [...(rec.category ? [rec.category] : []), ...rec.aliases],
           }))
@@ -158,7 +158,7 @@ export const GET: RequestHandler = async ({ platform, url }) => {
                 : rec.college
                   ? `${rec.college.abbr} · ${rec.college.name}`
                   : 'Student organization',
-            href: `/directories/${dir.slug}?q=${encodeURIComponent(rec.acronym || rec.name)}`,
+            href: `/directories/${dir.slug}?record=${encodeURIComponent(rec.id)}`,
             categoryLabel: dir.title,
             headings: [
               ...(rec.acronym ? [rec.acronym] : []),
@@ -174,7 +174,7 @@ export const GET: RequestHandler = async ({ platform, url }) => {
               typeLabel: 'Directory',
               title: rec.name,
               preview: `${rec.campus}${rec.college ? ` · ${rec.college.abbr}` : ''} · ${rec.examType === 'board' ? 'Board' : 'Non-Board'} (${rec.minGwa})`,
-              href: `/directories/${dir.slug}?q=${encodeURIComponent(rec.name)}`,
+              href: `/directories/${dir.slug}?record=${encodeURIComponent(rec.id)}`,
               categoryLabel: dir.title,
               headings: [
                 rec.campus,
@@ -188,7 +188,7 @@ export const GET: RequestHandler = async ({ platform, url }) => {
               typeLabel: 'Directory',
               title: `${rec.name} (${rec.campus})`,
               preview: `${rec.location}${rec.phone ? ` · ${rec.phone}` : ''}`,
-              href: `/directories/${dir.slug}?q=${encodeURIComponent(rec.name)}`,
+              href: `/directories/${dir.slug}?record=${encodeURIComponent(rec.id)}`,
               categoryLabel: dir.title,
               headings: [
                 rec.campus,

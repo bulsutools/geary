@@ -3,6 +3,14 @@ import type { CampusLocation } from './map-types';
 
 export type SearchResultKind = 'article' | 'document' | 'directory' | 'event' | 'location';
 
+const SEARCH_KIND_PRIORITY: Record<SearchResultKind, number> = {
+  document: 0,
+  article: 1,
+  event: 2,
+  location: 3,
+  directory: 4,
+};
+
 export interface SearchIndexItem {
   slug: string;
   title: string;
@@ -29,6 +37,7 @@ interface SearchableEntry {
   categoryLabel: string;
   headings: string[];
   typeLabel?: string;
+  kind?: SearchResultKind;
 }
 
 /**
@@ -118,6 +127,16 @@ export function filterAndRankSearchItems<T extends SearchableEntry>(
     .sort((a, b) => {
       if (b.score !== a.score) {
         return b.score - a.score;
+      }
+      if (a.item.kind && b.item.kind && a.item.kind !== b.item.kind) {
+        return SEARCH_KIND_PRIORITY[a.item.kind] - SEARCH_KIND_PRIORITY[b.item.kind];
+      }
+      if (a.item.kind === 'directory' && b.item.kind === 'directory') {
+        const aIsCollection = a.item.categoryLabel === 'Directory' ? 0 : 1;
+        const bIsCollection = b.item.categoryLabel === 'Directory' ? 0 : 1;
+        if (aIsCollection !== bIsCollection) {
+          return aIsCollection - bIsCollection;
+        }
       }
       return a.item.title.localeCompare(b.item.title);
     })

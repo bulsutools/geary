@@ -9,6 +9,12 @@ import {
 import type { CampusBuilding } from '#lib/map-types';
 import { animate } from 'motion';
 
+const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
+const INERTIA_FRICTION = 0.92; // per 16ms frame
+const INERTIA_MIN_SPEED = 0.03; // px/ms
+
+type PanSample = { x: number; y: number; t: number };
+
 type GestureState =
   | {
       mode: 'pan';
@@ -17,6 +23,7 @@ type GestureState =
       startX: number;
       startY: number;
       startViewBox: ViewBoxRect;
+      samples: PanSample[];
     }
   | {
       mode: 'pinch';
@@ -26,6 +33,13 @@ type GestureState =
       startP2: { x: number; y: number };
       startViewBox: ViewBoxRect;
     };
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 function clientToSvgPoint(
   svg: SVGSVGElement,
@@ -63,23 +77,93 @@ export function createMapViewport() {
   let gesture: GestureState | null = null;
   let didGestureMove = false;
   let focusAnimation: ReturnType<typeof animate> | undefined;
+  let targetViewBox: ViewBoxRect | null = null;
+  let inertiaRaf: number | undefined;
 
   const isZoomed = $derived(viewBox.width < DEFAULT_MAP_VIEWBOX.width - 1);
 
-  function updateViewBox(updater: ViewBoxRect | ((prev: ViewBoxRect) => ViewBoxRect)) {
+  function stopMotion() {
     focusAnimation?.stop();
     focusAnimation = undefined;
+    targetViewBox = null;
+    if (inertiaRaf !== undefined) {
+      cancelAnimationFrame(inertiaRaf);
+      inertiaRaf = undefined;
+    }
+  }
+
+  function updateViewBox(updater: ViewBoxRect | ((prev: ViewBoxRect) => ViewBoxRect)) {
+    stopMotion();
     viewBox = typeof updater === 'function' ? updater(viewBox) : updater;
+  }
+
+  function glideTo(target: ViewBoxRect, duration: number) {
+    stopMotion();
+    targetViewBox = target;
+    if (prefersReducedMotion()) {
+      viewBox = target;
+      targetViewBox = null;
+      return;
+    }
+    const start = { ...viewBox };
+    focusAnimation = animate(0, 1, {
+      duration,
+      ease: GLIDE_EASE,
+      onUpdate: (progress) => {
+        viewBox = {
+          x: start.x + (target.x - start.x) * progress,
+          y: start.y + (target.y - start.y) * progress,
+          width: start.width + (target.width - start.width) * progress,
+          height: start.height + (target.height - start.height) * progress,
+        };
+      },
+      onComplete: () => {
+        targetViewBox = null;
+        focusAnimation = undefined;
+      },
+    });
+  }
+
+  function startInertia(vx: number, vy: number, rect: DOMRect) {
+    if (prefersReducedMotion()) return;
+    if (Math.hypot(vx, vy) < INERTIA_MIN_SPEED) return;
+
+    let currentVx = vx;
+    let currentVy = vy;
+    let lastTime = performance.now();
+
+    function step(now: number) {
+      const dt = Math.min(Math.max(now - lastTime, 1), 64);
+      lastTime = now;
+      const dxPx = currentVx * dt;
+      const dyPx = currentVy * dt;
+
+      viewBox = computePanViewBox(viewBox, dxPx, dyPx, rect);
+
+      const decay = Math.pow(INERTIA_FRICTION, dt / 16);
+      currentVx *= decay;
+      currentVy *= decay;
+
+      if (Math.hypot(currentVx, currentVy) < INERTIA_MIN_SPEED) {
+        inertiaRaf = undefined;
+        return;
+      }
+      inertiaRaf = requestAnimationFrame(step);
+    }
+
+    inertiaRaf = requestAnimationFrame(step);
   }
 
   function attachWheelAndTouch(svg: SVGSVGElement): () => void {
     function handleWheel(event: WheelEvent) {
       event.preventDefault();
-      const factor = event.deltaY < 0 ? 1.2 : 1 / 1.2;
-      updateViewBox((prev) => {
-        const focal = clientToSvgPoint(svg, event.clientX, event.clientY, prev);
-        return focal ? computeZoomViewBox(prev, factor, focal) : prev;
-      });
+      const base = targetViewBox ?? viewBox;
+      const normalizedDelta =
+        event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
+      const factor = Math.min(Math.max(Math.exp(-normalizedDelta * 0.0022), 0.65), 1.55);
+      const focal = clientToSvgPoint(svg, event.clientX, event.clientY, base);
+      if (!focal) return;
+      glideTo(computeZoomViewBox(base, factor, focal), 0.18);
     }
 
     function preventTouchScroll(event: TouchEvent) {
@@ -90,6 +174,7 @@ export function createMapViewport() {
     svg.addEventListener('touchmove', preventTouchScroll, { passive: false });
 
     return () => {
+      stopMotion();
       svg.removeEventListener('wheel', handleWheel);
       svg.removeEventListener('touchmove', preventTouchScroll);
     };
@@ -97,7 +182,9 @@ export function createMapViewport() {
 
   function handlePointerDown(event: PointerEvent) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    stopMotion();
 
+    const now = performance.now();
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
     if (activePointers.size === 1) {
@@ -109,6 +196,7 @@ export function createMapViewport() {
         startX: event.clientX,
         startY: event.clientY,
         startViewBox: viewBox,
+        samples: [{ x: event.clientX, y: event.clientY, t: now }],
       };
       return;
     }
@@ -134,6 +222,7 @@ export function createMapViewport() {
     const svg = svgEl;
     if (!svg || !activePointers.has(event.pointerId)) return;
 
+    const now = performance.now();
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
     if (!gesture) return;
@@ -175,11 +264,18 @@ export function createMapViewport() {
       }
     }
 
+    gesture.samples.push({ x: event.clientX, y: event.clientY, t: now });
+    const cutoff = now - 100;
+    while (gesture.samples.length > 2 && gesture.samples[0]!.t < cutoff) {
+      gesture.samples.shift();
+    }
+
     updateViewBox(computePanViewBox(gesture.startViewBox, dxPx, dyPx, rect));
   }
 
   function handlePointerEnd(event: PointerEvent) {
     const svg = svgEl;
+    const finishedGesture = gesture;
     activePointers.delete(event.pointerId);
 
     if (svg) {
@@ -225,6 +321,7 @@ export function createMapViewport() {
           startX: remaining[1].x,
           startY: remaining[1].y,
           startViewBox: viewBox,
+          samples: [{ x: remaining[1].x, y: remaining[1].y, t: performance.now() }],
         };
       }
       return;
@@ -232,6 +329,26 @@ export function createMapViewport() {
 
     gesture = null;
     isDragging = false;
+
+    if (
+      svg &&
+      finishedGesture?.mode === 'pan' &&
+      finishedGesture.moved &&
+      finishedGesture.samples.length >= 2
+    ) {
+      const first = finishedGesture.samples[0]!;
+      const last = finishedGesture.samples[finishedGesture.samples.length - 1]!;
+      const dt = last.t - first.t;
+      if (dt > 0 && performance.now() - last.t < 80) {
+        const vx = (last.x - first.x) / dt;
+        const vy = (last.y - first.y) / dt;
+        const rect = svg.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          startInertia(vx, vy, rect);
+        }
+      }
+    }
+
     queueMicrotask(() => {
       didGestureMove = false;
     });
@@ -250,15 +367,15 @@ export function createMapViewport() {
   }
 
   function zoomIn() {
-    updateViewBox((prev) => computeZoomViewBox(prev, 1.35));
+    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1.35), 0.28);
   }
 
   function zoomOut() {
-    updateViewBox((prev) => computeZoomViewBox(prev, 1 / 1.35));
+    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1 / 1.35), 0.28);
   }
 
   function resetView() {
-    updateViewBox(DEFAULT_MAP_VIEWBOX);
+    glideTo(DEFAULT_MAP_VIEWBOX, 0.45);
   }
 
   function focusBuilding(building: Pick<CampusBuilding, 'center'>) {
@@ -267,24 +384,7 @@ export function createMapViewport() {
       ? { offsetXRatio: 0.14, offsetYRatio: 0 }
       : { offsetXRatio: 0, offsetYRatio: -0.16 };
     const target = focusBuildingViewBox(building, 480, offset);
-    focusAnimation?.stop();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      viewBox = target;
-      return;
-    }
-    const start = { ...viewBox };
-    focusAnimation = animate(0, 1, {
-      duration: 0.3,
-      ease: 'easeOut',
-      onUpdate: (progress) => {
-        viewBox = {
-          x: start.x + (target.x - start.x) * progress,
-          y: start.y + (target.y - start.y) * progress,
-          width: start.width + (target.width - start.width) * progress,
-          height: start.height + (target.height - start.height) * progress,
-        };
-      },
-    });
+    glideTo(target, 0.55);
   }
 
   return {

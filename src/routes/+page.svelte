@@ -4,7 +4,7 @@
   import AmbientQuestionBubbles from '#lib/components/AmbientQuestionBubbles.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import { buildWebsiteJsonLd } from '#lib/seo';
-  import { BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
+  import { AMBIENT_BUBBLES_ENABLED, BOOTH_DIRECTORY_ENABLED } from '#lib/event-config';
 
   const { data }: PageProps = $props();
 
@@ -24,7 +24,9 @@
 />
 
 <section class="relative z-20 grid flex-1 grid-cols-1 grid-rows-[minmax(3.5rem,1fr)_auto_minmax(3rem,1fr)] bg-canvas-paper md:flex md:items-center md:py-8">
-  <AmbientQuestionBubbles />
+  {#if AMBIENT_BUBBLES_ENABLED}
+    <AmbientQuestionBubbles />
+  {/if}
 
   <div class="relative z-10 col-start-1 row-start-2 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
     <div class="mx-auto max-w-2xl text-center">
