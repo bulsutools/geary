@@ -12,7 +12,10 @@ import { loadDocumentOffices } from '#lib/server/document-offices';
 import { savedOfficeMapHref } from '#lib/document-map-links';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const doc = await loadDocumentBySlugFromDb(params.slug, platform?.env);
+  const [doc, { offices, buildings }] = await Promise.all([
+    loadDocumentBySlugFromDb(params.slug, platform?.env),
+    loadDocumentOffices(platform?.env),
+  ]);
   if (!doc) {
     error(404, 'Document not found');
   }
@@ -21,7 +24,6 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   const documentUrl = new URL(`/documents/${doc.slug}`, baseOrigin).href;
   const categoryMeta = getDocumentCategoryMeta(doc.category);
   const updatedDate = new Date(doc.updatedDate);
-  const { offices, buildings } = await loadDocumentOffices(platform?.env);
   function locationParts(text: string, officeId?: string, legacyHref?: string) {
     const office = offices.find(({ id }) => id === officeId);
     const href = office?.mapHref ?? savedOfficeMapHref(buildings, legacyHref);
