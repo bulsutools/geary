@@ -53,7 +53,7 @@
         aria-label={`Share this ${kind}`}
         class="flex flex-wrap items-center gap-0.5 text-ink-secondary opacity-80 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100"
       >
-        {#if editTarget}
+        {#if onSuggest && editTarget}
           <a href={editTarget.href} class="inline-flex h-7 items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson">
             <PencilIcon /> {editTarget.label}
           </a>

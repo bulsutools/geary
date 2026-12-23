@@ -189,7 +189,7 @@
         <MetadataChips {freshness} {verifiedBy} {formattedDate} class="w-full sm:w-auto" />
       </div>
 
-      <ShareControls {title} {articleUrl} kind="student guide" onSuggest={suggestEdit} />
+      <ShareControls {title} {articleUrl} kind="student guide" />
     </div>
 
     {#if freshness?.status === 'stale'}

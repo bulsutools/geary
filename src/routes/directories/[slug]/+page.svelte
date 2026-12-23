@@ -1,5 +1,4 @@
 <script lang="ts">
-  import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
   import ContributionDialog from '#lib/components/ContributionDialog.svelte';
   import ContributionPrompt from '#lib/components/ContributionPrompt.svelte';
@@ -77,11 +76,7 @@
 {#snippet cell(column: DirectoryColumn, row: DirectoryRow)}
   {@const value = row.values[column.key]}
   {#if column.type === 'name'}
-    {#if dir.showEntryDetails}
-      <button type="button" class="text-left font-semibold hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson" onclick={(event) => openDetails(row, event)}>{row.name}</button>
-    {:else}
-      <span class="font-semibold">{row.name}</span>
-    {/if}
+    <button type="button" class="text-left font-semibold hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson" onclick={(event) => openDetails(row, event)}>{row.name}</button>
     {#if row.subtitle}<span class="block text-xs text-ink-secondary">{row.subtitle}</span>{/if}
   {:else if Array.isArray(value)}
     <DirectoryLinkIcons links={dir.slug === 'campus-map-directory' ? value.filter((l) => !l.url.startsWith('/map')) : value} />
@@ -136,7 +131,10 @@
         {/if}
       {/each}
     </div>
-    <div bind:this={directoryEntries}>
+    <div bind:this={directoryEntries} class="space-y-2">
+      <p class="text-xs text-ink-secondary" aria-live="polite">
+        Showing {visible.length} of {rows.length}
+      </p>
       {#if visible.length}
         <div class="hidden overflow-x-auto rounded-xl border border-border-subtle bg-surface-card md:block">
           <table class="w-full text-left text-sm">
@@ -188,7 +186,38 @@
   <EntryDetailsDialog bind:open={detailsOpen} title={details.name} description={details.subtitle || dir.title} origin="directory" returnFocus={detailsTrigger}>
     <dl class="mt-3 space-y-3 text-sm">
       {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'campus-map-directory' && type === 'links')) as column (column.key)}
-        <div><dt class="font-semibold">{column.label}</dt><dd>{@render cell(column, details)}</dd></div>
+        <div>
+          <dt class="font-semibold">{column.label}</dt>
+          <dd>
+            {#if column.key === 'details' && cellText(details.values[column.key]).includes(' · ')}
+              {@const parts = cellText(details.values[column.key]).split(' · ').map((p) => p.trim()).filter(Boolean)}
+              <ul class="mt-1 space-y-1.5">
+                {#each parts as part, idx (`${idx}-${part}`)}
+                  <li class="flex items-start gap-2">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary">
+                      {#if dir.slug === 'campus-map-directory' && idx === 0}
+                        <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4" />
+                      {:else if dir.slug === 'academic-calendar-ay-2026-2027' && idx === 0}
+                        <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
+                      {:else if /\b(floor|flr|level|storey|ground|basement|\d+(st|nd|rd|th))\b/i.test(part)}
+                        <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+                      {:else if part.includes('@')}
+                        <rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      {:else if /\d{3,}/.test(part) && /^[+(\d\s\-.)]+$/.test(part)}
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                      {:else}
+                        <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+                      {/if}
+                    </svg>
+                    <span class="min-w-0 break-words">{part}</span>
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              {@render cell(column, details)}
+            {/if}
+          </dd>
+        </div>
       {/each}
     </dl>
     {@const contacts = data.officeContacts[dir.recordIdentities?.[details.id] ?? 'record:' + dir.slug + ':' + details.id] ?? []}
@@ -238,6 +267,5 @@
         contributionOpen = true;
       }}>Suggest an edit</button>
     </div>
-    <DirectoryRelatedRecords actions={data.relationships[dir.recordIdentities?.[details.id] ?? 'record:' + dir.slug + ':' + details.id]} />
   </EntryDetailsDialog>
 {/if}

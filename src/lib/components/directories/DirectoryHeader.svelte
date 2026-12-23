@@ -41,7 +41,7 @@
     </p>
     <MetadataChips {freshness} {verifiedBy} {formattedDate} />
     </div>
-    <ShareControls title={title} articleUrl={pageUrl} {onSuggest} kind="directory" />
+    <ShareControls title={title} articleUrl={pageUrl} kind="directory" />
   </div>
 
   {#if freshness?.status === 'stale'}
