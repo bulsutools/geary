@@ -16,6 +16,12 @@ export interface ParsedArticle extends ArticleLike {
   data: ArticleFrontmatter;
   freshnessMode?: FreshnessMode;
   verifiedBy?: string;
+  lastVerifiedAt?: string | null;
+  reviewIntervalDays?: number | null;
+  volatility?: string | null;
+  verificationSource?: string | null;
+  verificationStatus?: string | null;
+  validUntil?: string | null;
   categoryDefaultFreshnessMode?: FreshnessMode;
   html: string;
   headings: MarkdownHeading[];

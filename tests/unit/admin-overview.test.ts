@@ -2,14 +2,19 @@ import { expect, test } from 'bun:test';
 import { overviewDate, summarizeFreshness, upcomingOverviewEvents } from '../../src/lib/admin-overview';
 import type { CalendarEvent } from '../../src/lib/calendar-types';
 
-test('overview freshness honors category defaults and excludes undated records', () => {
+test('overview freshness scores verified records and excludes unverified and static ones', () => {
   const summary = summarizeFreshness([
-    { updatedDate: '2026-12-22', category: 'campus' },
-    { updatedDate: '2026-08-01', category: 'campus', categoryDefaultFreshnessMode: 'time-sensitive' },
-    { updatedDate: '2026-04-01', category: 'campus', body: 'Fee: ₱50' },
-    { updatedDate: '', category: 'campus' },
+    { lastVerifiedAt: '2026-12-22T00:00:00.000Z', volatility: 'low' },
+    { lastVerifiedAt: '2026-10-01T00:00:00.000Z', volatility: 'moderate' },
+    { lastVerifiedAt: '2026-01-01T00:00:00.000Z', volatility: 'high' },
+    { volatility: 'low' },
+    { lastVerifiedAt: '2026-12-22T00:00:00.000Z', volatility: 'static' },
   ], new Date('2026-12-22T00:00:00Z'));
-  expect(summary).toMatchObject({ eligible: 3, current: 1, aging: 1, stale: 1 });
+  expect(summary.eligible).toBe(3);
+  expect(summary.unverified).toBe(1);
+  expect(summary.fresh).toBe(1);
+  expect(summary.upcoming).toBe(1);
+  expect(summary.reviewRequired).toBe(1);
 });
 
 test('overview uses Philippine dates and previews the nearest dated active events', () => {

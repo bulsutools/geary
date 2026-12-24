@@ -159,22 +159,9 @@ export async function verifyDirectoryToday(
     throw new Error(`Directory "${slug}" not found`);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  await db
-    .update(directoryCollections)
-    .set({ updatedDate: today })
-    .where(eq(directoryCollections.slug, slug));
-
-  await recordAudit(db, {
-    actorLogin,
-    action: 'update',
-    entityType: 'directory_collection',
-    entityId: slug,
-    summary: `Confirmed directory "${rows[0].title}" (${slug}) updated (${today})`,
-  });
-
-  await invalidatePublicCaches(runtimeEnv);
-  return today;
+  const { verifyResource } = await import('./verification');
+  const verifiedAt = await verifyResource('directory', slug, actorLogin, runtimeEnv, { verifiedBy: rows[0].verifiedBy });
+  return verifiedAt.slice(0, 10);
 }
 
 /** Translate the editable table into the existing record envelope used by other consumers. */

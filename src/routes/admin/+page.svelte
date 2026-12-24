@@ -19,30 +19,16 @@
   const pendingCount = $derived(pending.reduce((sum, item) => sum + item.count, 0));
   const oldestPending = $derived(pending.flatMap((item) => item.oldest ? [item.oldest] : []).sort()[0]);
   const attention = $derived([
-    ...(data.health ?? []).filter((row) => row.stale > 0).map((row) => ({
-      label: row.label + ' needing an update', count: row.stale, href: row.href + '?freshness=stale',
-    })),
+    ...(data.health?.overdue ? [{ label: 'Resources with overdue reviews', count: data.health.overdue, href: '/admin/health?status=overdue' }] : []),
+    ...(data.health?.critical ? [{ label: 'Critically stale resources', count: data.health.critical, href: '/admin/health?status=critical' }] : []),
+    ...(data.health?.flagged ? [{ label: 'Flagged resources awaiting investigation', count: data.health.flagged, href: '/admin/health?status=flagged' }] : []),
+    ...(data.health?.outdated ? [{ label: 'Confirmed outdated resources', count: data.health.outdated, href: '/admin/health?status=outdated' }] : []),
+    ...(data.health?.expired ? [{ label: 'Expired resources', count: data.health.expired, href: '/admin/health?status=expired' }] : []),
     ...(data.integrations?.unresolved ? [{
       label: 'Unresolved legacy relationships', count: data.integrations.unresolved,
       href: '/admin/directories#unresolved-relationships',
     }] : []),
   ]);
-  const coverage = $derived(data.health?.reduce((totals, row) => ({
-    current: totals.current + row.current,
-    aging: totals.aging + row.aging,
-    stale: totals.stale + row.stale,
-    eligible: totals.eligible + row.eligible,
-    scoreSum: totals.scoreSum + row.scoreSum,
-    documented: totals.documented + row.documented,
-    verified: totals.verified + row.verified,
-    total: totals.total + row.total,
-  }), { current: 0, aging: 0, stale: 0, eligible: 0, scoreSum: 0, documented: 0, verified: 0, total: 0 }));
-
-  const freshnessStates = [
-    { key: 'current', label: 'Current', color: 'bg-emerald-700 [.dark_&]:bg-emerald-400' },
-    { key: 'aging', label: 'Check soon', color: 'bg-brand-gold' },
-    { key: 'stale', label: 'Needs update', color: 'bg-brand-crimson' },
-  ] as const;
   const createActions = [
     { label: 'Student guide', href: '/admin/articles/new' },
     { label: 'Document', href: '/admin/documents/new' },
@@ -123,49 +109,32 @@
         {/if}
       </OverviewPanel>
 
-      <OverviewPanel title="Information health" description="Freshness covers guides, documents and directory collections with a valid update date.">
-        {#if data.health && coverage}
+      <OverviewPanel title="Resource Health" description="Average freshness includes verified resources with a time-based review interval. Static and unverified resources are counted separately. Scores show review urgency, not accuracy.">
+        {#if data.health}
           <div class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <strong class="font-heading text-2xl font-bold text-ink-primary">{coverage.eligible ? Math.round(coverage.scoreSum / coverage.eligible) + '%' : '—'}</strong>
+            <strong class="font-heading text-2xl font-bold text-ink-primary">{data.health.average == null ? '—' : Math.round(data.health.average)}</strong>
             <span class="text-sm text-ink-secondary">
-              {coverage.eligible ? `Average freshness across ${number.format(coverage.eligible)} records` : 'No eligible records'}
+              {data.health.scored ? `Average freshness across ${number.format(data.health.scored)} verified records` : 'No scored records yet'}
             </span>
           </div>
-          {#if coverage.eligible}
-            <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-secondary" aria-label="Freshness totals">
-              {#each freshnessStates as status (status.key)}
-                <li class="inline-flex items-center gap-1.5"><span class={'size-2 rounded-full ' + status.color} aria-hidden="true"></span>{status.label} <strong class="text-ink-primary">{coverage[status.key]}</strong></li>
-              {/each}
-            </ul>
-          {/if}
+          <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-secondary" aria-label="Freshness totals">
+            <li>Approaching review <strong class="text-ink-primary">{data.health.approaching}</strong></li>
+            <li>Overdue <strong class="text-ink-primary">{data.health.overdue}</strong></li>
+            <li>Critical <strong class="text-ink-primary">{data.health.critical}</strong></li>
+            <li>Unverified <strong class="text-ink-primary">{data.health.unverified}</strong></li>
+            <li>Flagged <strong class="text-ink-primary">{data.health.flagged}</strong></li>
+          </ul>
           <ul class="divide-y divide-border-subtle border-y border-border-subtle">
-            {#each data.health as item (item.key)}
-              <li class="py-3">
-                <div class="flex items-center justify-between gap-3 text-sm">
-                  <a href={item.href} class={recordLink}>{item.label}</a>
-                  <span class="text-xs text-ink-secondary">{item.eligible ? Math.round(item.scoreSum / item.eligible) + '% average' : 'No eligible records'}</span>
-                </div>
-                {#if item.eligible}
-                  <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-subtle" aria-hidden="true">
-                    {#each freshnessStates as status (status.key)}
-                      <span class={status.color} style:width={item[status.key] / item.eligible * 100 + '%'}></span>
-                    {/each}
-                  </div>
-                  <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-secondary">
-                    {#each freshnessStates as status (status.key)}
-                      <a class="rounded-sm py-1 hover:text-brand-crimson hover:underline" href={item.href + '?freshness=' + status.key}>{item[status.key]} {status.label.toLowerCase()}</a>
-                    {/each}
-                  </div>
-                {/if}
+            {#each data.health.byType as item (item.type)}
+              <li class="flex items-center justify-between gap-3 py-3 text-sm">
+                <a href={'/admin/health?type=' + item.type} class={recordLink}>{item.label}</a>
+                <span class="text-xs text-ink-secondary">{item.average == null ? 'No scored records' : Math.round(item.average) + ' average'} · {item.overdue} overdue</span>
               </li>
             {/each}
           </ul>
-          <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-secondary">
-            <span><strong class="text-ink-primary">{coverage.documented} of {coverage.total}</strong> with documented sources</span>
-            <span><strong class="text-ink-primary">{coverage.verified} of {coverage.total}</strong> with recorded verification</span>
-          </div>
+          <p class="mt-3 text-sm"><a href="/admin/health" class={recordLink}>Open the maintenance queue</a></p>
         {:else}
-          <p class="text-sm text-ink-secondary">Information health is unavailable.</p>
+          <p class="text-sm text-ink-secondary">Resource health is unavailable.</p>
         {/if}
       </OverviewPanel>
 
@@ -233,10 +202,6 @@
             <div class="flex justify-between gap-3">
               <dt>{#if data.integrations.unresolved}<a class="text-brand-crimson hover:underline" href="/admin/directories#unresolved-relationships">Unresolved legacy relationships</a>{:else}Unresolved legacy relationships{/if}</dt>
               <dd class="font-semibold text-ink-primary">{number.format(data.integrations.unresolved)}</dd>
-            </div>
-            <div class="flex justify-between gap-3">
-              <dt><a class="text-brand-crimson hover:underline" href="/admin/references">Reference index</a></dt>
-              <dd class="font-semibold text-ink-primary">Monitor</dd>
             </div>
           </dl>
         {:else}

@@ -10,6 +10,8 @@
   import type { ResourceAction } from '#lib/resource-links';
   import type { LocationOfficeContact } from '#lib/server/directories/public-relations';
   import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
+  import VerificationChip from '#lib/components/VerificationChip.svelte';
+  import { publicChipForRecord } from '#lib/public-reliability';
   import { animateValue, type AnimationControl } from '#lib/animate';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -60,7 +62,7 @@
   }: Props = $props();
 
   let detailsOpen = $state(false);
-  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
+  let details = $state<{ title: string; description: string; notes?: string; lastVerifiedAt?: string | null; verifiedBy?: string | null; verificationStatus?: string | null; validUntil?: string | null; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
   let contributionOpen = $state(false);
   let contributionContext = $state<{ slug: string; title: string; entityId: string }>();
@@ -470,6 +472,10 @@
                     title: loc.name,
                     description: [building.name, getLocationType(loc), floorLabel].filter(Boolean).join(' · '),
                     notes: loc.notes,
+                    lastVerifiedAt: loc.lastVerifiedAt,
+                    verifiedBy: loc.verifiedBy,
+                    verificationStatus: loc.verificationStatus,
+                    validUntil: loc.validUntil,
                     links: [...contactLinks(loc.phone, loc.emails), ...mapLocationLinks(loc.links)],
                     buildingId: building.id,
                     locationId: loc.id,
@@ -503,7 +509,6 @@
             No listed locations for this building yet.
           </p>
         {/if}
-        <DirectoryRelatedRecords actions={relationships['building:' + selectedBuilding.id]} />
       </div>
     {/if}
   </div>
@@ -512,7 +517,8 @@
 {#if details}
   {@const activeDetails = details}
   {@const contacts = officeContacts['location:' + activeDetails.directoryRecordId] ?? []}
-  {@const issuedDocuments = activeDetails.documents ?? []}
+  {@const registrarModal = activeDetails.buildingId === 'flores-hall' && activeDetails.locationId === 'registrar'}
+  {@const issuedDocuments = registrarModal ? [] : (activeDetails.documents ?? [])}
   {@const issuedHrefs = new Set(issuedDocuments.map((document) => '/documents/' + encodeURIComponent(document.slug)))}
   {@const locationRelated = (relationships['location:' + activeDetails.directoryRecordId] ?? []).filter((action) => !issuedHrefs.has(action.href))}
   <EntryDetailsDialog bind:open={detailsOpen} title={activeDetails.title} description={activeDetails.description} origin="map" returnFocus={detailsTrigger}>
@@ -542,6 +548,10 @@
       </section>
     {/if}
     {#if activeDetails.notes}<p class="mt-3 text-sm text-ink-secondary">{activeDetails.notes}</p>{/if}
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      {#if activeDetails.lastVerifiedAt}<p class="text-xs text-ink-secondary">Last verified {activeDetails.lastVerifiedAt.slice(0, 10)}</p>{/if}
+      <VerificationChip chip={publicChipForRecord(activeDetails)} />
+    </div>
     {#if contacts.length > 0}
       <section class="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm" aria-label="Contact">
         <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-secondary">Contact</h3>
@@ -558,7 +568,7 @@
         {/each}
       </section>
     {/if}
-    <DirectoryRelatedRecords actions={locationRelated} />
+    <DirectoryRelatedRecords actions={locationRelated} variant="map" />
     {#if issuedDocuments.length}
       <section class="mt-4 space-y-2" aria-label="Documents issued here">
         <h3 class="text-sm font-semibold">Documents issued here</h3>

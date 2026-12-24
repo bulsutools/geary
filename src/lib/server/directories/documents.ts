@@ -59,6 +59,14 @@ function hydrateDocument(row: typeof documents.$inferSelect, compileMarkdown = t
     ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
     ...(row.legacyArticleSlug ? { legacyArticleSlug: row.legacyArticleSlug } : {}),
   };
+  Object.assign(doc, {
+    lastVerifiedAt: row.lastVerifiedAt,
+    reviewIntervalDays: row.reviewIntervalDays,
+    volatility: row.volatility,
+    verificationSource: row.verificationSource,
+    verificationStatus: row.verificationStatus,
+    validUntil: row.validUntil,
+  });
   return compileMarkdown ? compileDocumentRecord(doc) : doc;
 }
 

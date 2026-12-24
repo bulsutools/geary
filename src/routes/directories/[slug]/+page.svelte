@@ -106,8 +106,9 @@
       description={dir.description}
       formattedDate={data.formattedDate}
       pageUrl={data.directoryUrl}
-      freshness={data.freshness}
-      verifiedBy={dir.verifiedBy}
+      lastVerifiedAt={data.reliability.lastVerifiedAt}
+      chip={data.reliability.chip}
+      verifiedBy={data.reliability.verifiedBy ?? undefined}
     />
 
     {#if data.notesHtml}
@@ -244,7 +245,7 @@
         </div>
       {/each}
     </dl>
-    <DirectoryRelatedRecords actions={data.relationships['record:' + dir.slug + ':' + details.id]} />
+    <DirectoryRelatedRecords actions={data.relationships['record:' + dir.slug + ':' + details.id]} variant="directory" />
     <div class="mt-4 flex flex-wrap gap-2">
       <button type="button" class="rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold" onclick={() => {
         contributionRecord = details;

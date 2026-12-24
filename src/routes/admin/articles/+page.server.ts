@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { buildDynamicCategories } from '../../../data/categories';
-import { getArticleFreshness } from '#lib/freshness';
+import { defaultVolatilityForGuide } from '#lib/freshness';
+import { adminFreshnessFromRecord } from '#lib/admin-freshness';
 import { deleteArticle, updateArticleCategory } from '#lib/server/repositories/admin';
 import { loadAllArticles, loadCategoryFreshnessDefaults } from '#lib/server/repositories/articles';
 
@@ -27,13 +28,12 @@ export const load: PageServerLoad = async ({ platform }) => {
       title: a.data.title,
       category: a.data.category,
       updatedDate: a.data.updatedDate.toISOString().slice(0, 10),
-      freshness: getArticleFreshness({
-        updatedDate: a.data.updatedDate,
-        category: a.data.category,
-        body: a.body,
+      freshness: adminFreshnessFromRecord(a, defaultVolatilityForGuide({
         freshnessMode: a.freshnessMode,
+        category: a.data.category,
         categoryDefaultFreshnessMode: a.categoryDefaultFreshnessMode,
-      }),
+        body: a.body,
+      })),
     })),
   };
 };

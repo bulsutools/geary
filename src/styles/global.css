@@ -36,6 +36,9 @@
   --color-brand-gold-wash: #FEF9E7;
   --color-brand-gold-ink: #785300;
 
+  --color-status-verified: #1E4620;
+  --color-status-verified-wash: #E6F4EA;
+
   --color-ink-primary: #181C20;
   --color-ink-secondary: #495057;
   --color-ink-muted: #636C74;
@@ -66,6 +69,9 @@
   --color-brand-gold: #E5B32E;
   --color-brand-gold-wash: #292112;
   --color-brand-gold-ink: #F2C94C;
+
+  --color-status-verified: #9EE2B3;
+  --color-status-verified-wash: #14261C;
 
   --color-ink-primary: #F1F3F5;
   --color-ink-secondary: #B0B8C1;
@@ -546,5 +552,18 @@
 }
 @keyframes geary-disclosure-close {
   from { height: var(--bits-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+.geary-accordion { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .geary-accordion[data-state="open"] { animation: geary-accordion-open 180ms ease-out; }
+  .geary-accordion[data-state="closed"] { animation: geary-accordion-close 150ms ease-in; }
+}
+@keyframes geary-accordion-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--bits-accordion-content-height); opacity: 1; }
+}
+@keyframes geary-accordion-close {
+  from { height: var(--bits-accordion-content-height); opacity: 1; }
   to { height: 0; opacity: 0; }
 }

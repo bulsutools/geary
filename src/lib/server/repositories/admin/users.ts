@@ -371,7 +371,7 @@ export async function resolveArticleVerification(
   runtimeEnv?: AdminRuntimeEnv,
 ): Promise<string | null | undefined> {
   if (action === 'unchanged') return undefined;
-  if (action === 'remove') return null;
+  if (action === 'remove' || action === 'clear') return null;
   if (action !== 'verify') throw new Error('Invalid verification action.');
   const name = await getArticleVerifierName(actor, runtimeEnv);
   if (!name) throw new Error('Add your name in Account settings before verifying an article.');

@@ -288,10 +288,10 @@ Supporting principles—DRY (eliminate duplicated *knowledge*, not coincidental 
 #### 19. Data Governance
 - **Objective:** Treat accuracy, freshness, provenance, and handover readiness as engineering properties.
 - **Standards:**
-  - **MUST** distinguish `updatedDate` (content modified) from verification status (`verifiedBy` / freshness mode).
+  - **MUST** distinguish `updatedDate` (content modified) from verification (`lastVerifiedAt`, `verifiedBy`, and review interval).
   - **MUST** attach verifiable official sources (`sources`) and provenance to authoritative records where available.
   - **MUST** preserve referential integrity for cross-feature relationships and avoid orphaned or broken links.
-  - **SHOULD** define resource-specific freshness/verification intervals and surface stale, unverified, or broken records inside the admin dashboard.
+  - **SHOULD** define resource-specific freshness/verification intervals and surface overdue, unverified, flagged, or confirmed unreliable records inside the admin dashboard.
   - **MUST** maintain clear lifecycle states (active vs. inactive/archived) and safe deletion rules.
   - **MUST** minimize personal data collection (only voluntary contact fields in contribution forms; no student accounts for public browsing).
   - **SHOULD** maintain periodic database backups, tested restore procedures, and exportability for institutional handover.

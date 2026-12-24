@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { parseFreshnessFilter } from '#lib/freshness';
+  import { FRESHNESS_FILTER_OPTIONS, freshnessSortValue, matchesFreshnessFilter } from '#lib/admin-freshness';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
   import RowActions from '#lib/components/admin/RowActions.svelte';
@@ -31,7 +32,7 @@
     const q = query.trim().toLowerCase();
     const list = data.documents.filter((doc) => {
       if (categoryFilter !== 'all' && doc.category !== categoryFilter) return false;
-      if (freshnessFilter !== 'all' && doc.freshness.status !== freshnessFilter) return false;
+      if (!matchesFreshnessFilter(doc.freshness, freshnessFilter)) return false;
       if (!q) return true;
       return (
         doc.name.toLowerCase().includes(q) ||
@@ -43,7 +44,7 @@
       return [...list].sort((a, b) => b.updatedDate.localeCompare(a.updatedDate));
     }
     if (sortBy === 'freshness-asc') {
-      return [...list].sort((a, b) => a.freshness.score - b.freshness.score);
+      return [...list].sort((a, b) => freshnessSortValue(a.freshness) - freshnessSortValue(b.freshness));
     }
     return [...list].sort((a, b) => a.name.localeCompare(b.name));
   });
@@ -66,10 +67,9 @@
         {/each}
       </select>
       <select bind:value={freshnessFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
-        <option value="all">All freshness</option>
-        <option value="current">Current</option>
-        <option value="aging">Aging</option>
-        <option value="stale">Stale</option>
+        {#each FRESHNESS_FILTER_OPTIONS as option (option.value)}
+          <option value={option.value}>{option.label}</option>
+        {/each}
       </select>
       <select bind:value={sortBy} onchange={firstPage} aria-label="Sort documents" class={control}>
         <option value="name">Sort: Name (A–Z)</option>

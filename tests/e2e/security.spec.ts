@@ -128,12 +128,10 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(page.getByRole('heading', { name: 'Requires attention' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Freshness totals' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Information inventory' })).toBeVisible();
-    for (const route of ['articles', 'documents', 'directories']) {
-      const link = page.locator(`a[href="/admin/${route}?freshness=stale"]`).last();
-      await link.click();
-      await expect(page.getByRole('combobox', { name: 'Filter by freshness' })).toHaveValue('stale');
-      await page.goto('/admin', { waitUntil: 'networkidle' });
-    }
+    await page.getByRole('link', { name: 'Open the maintenance queue' }).click();
+    await expect(page).toHaveURL(/\/admin\/health/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Resource Health' })).toBeVisible();
+    await page.goto('/admin', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Create', exact: true }).press('Enter');
     await page.getByRole('menuitem', { name: 'Document', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/documents\/new$/);
@@ -444,7 +442,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await expect(preview).toBeVisible();
       const verifierText = await preview.innerText();
       await toggle.check();
-      await expect(review.getByRole('button', { name: 'Confirm updated' })).toBeDisabled();
+      await expect(review.getByRole('button', { name: 'Verify without editing' })).toBeDisabled();
       await review.getByRole('combobox', { name: 'Article Type' }).selectOption('evergreen');
       await review.getByRole('button', { name: 'Done' }).click();
       await page.getByRole('button', { name: 'Save changes' }).click();
@@ -458,7 +456,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await reviewButton.click();
       await expect(review.getByRole('combobox', { name: 'Article Type' })).toHaveValue('evergreen');
       const confirmed = page.waitForResponse((response) => response.url().endsWith('?/verify') && response.request().method() === 'POST');
-      await review.getByRole('button', { name: 'Confirm updated' }).click();
+      await review.getByRole('button', { name: 'Verify without editing' }).click();
       expect((await confirmed).ok()).toBeTruthy();
       await expect(review).toBeHidden();
       await reviewButton.click();
@@ -479,6 +477,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
   }) => {
     const protectedGetPaths = [
       '/admin',
+      '/admin/health',
       '/admin/articles',
       '/admin/articles/new',
       '/admin/calendar',
@@ -504,6 +503,10 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       {
         path: '/admin/users?/save',
         form: { githubLogin: 'attacker', role: 'admin' },
+      },
+      {
+        path: '/admin/health?/verify',
+        form: { resourceType: 'guide', resourceId: 'blocked' },
       },
     ];
 

@@ -1,5 +1,6 @@
 import { and, eq, like, or, sql } from 'drizzle-orm';
 import { collectHrefsFromJson, collectInternalHrefs } from '#lib/acre-detect';
+import { collectDocumentReferenceHrefs } from '#lib/document-reference-hrefs';
 import { contextualTarget } from '#lib/resource-links';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import {
@@ -171,14 +172,16 @@ async function loadSourceHrefs(db: WriteDb, entityId: string, catalog?: AcreCata
     const document = catalog?.documents.get(entity.recordId) ?? (await db.select().from(documents).where(eq(documents.slug, entity.recordId)).limit(1))[0];
     if (!document) return;
     const parse = (raw: string | null) => { try { return raw ? JSON.parse(raw) : null; } catch { return raw; } };
-    add(collectHrefsFromJson({
-      resources: parse(document.resourcesJson),
+    add(collectDocumentReferenceHrefs({
+      summary: parse(document.summaryJson),
+      requirements: parse(document.requirementsJson),
       steps: parse(document.stepsJson),
-      faqs: parse(document.faqsJson),
-      notices: parse(document.noticesJson),
+      resources: parse(document.resourcesJson),
       issuingOffice: parse(document.issuingOfficeJson),
+      notices: parse(document.noticesJson),
+      faqs: parse(document.faqsJson),
       sources: parse(document.sourcesJson),
-      additionalNotes: document.additionalNotesMarkdown,
+      additionalNotesMarkdown: document.additionalNotesMarkdown,
     }));
     return [...hrefs];
   }

@@ -66,6 +66,10 @@ test('the relationship manager is gone and guide resource search loads on demand
   await signIn(page, baseURL!);
   expect((await page.request.get('/admin/integrations')).status()).toBe(404);
   expect((await page.request.get('/admin/integrations/impact?domain=guide&id=fixture')).status()).toBe(404);
+  expect((await page.request.get('/admin/references')).status()).toBe(404);
+  await page.goto('/admin');
+  await expect(page.getByRole('navigation', { name: 'Admin navigation', exact: true }).getByRole('link', { name: 'References' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Reference index' })).toHaveCount(0);
 
   const searches: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/admin/guide-resources?')) searches.push(request.url()); });
@@ -173,7 +177,7 @@ test('directory columns and entry values can be edited and rendered with icon li
   const directoryDetails = page.getByRole('region', { name: 'Directory details' });
   await expect(directoryDetails.getByRole('group', { name: 'Display' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Sources' }).getByRole('textbox', { name: 'Source name' })).toHaveValue('Fixture');
-  await expect(page.getByRole('region', { name: 'Review' }).getByRole('button', { name: 'Confirm updated today' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Review', exact: true }).getByRole('button', { name: 'Verify without editing' })).toBeVisible();
   await directoryDetails.getByRole('textbox', { name: 'Directory notes (optional)' }).fill('A settings draft');
   await page.getByRole('tab', { name: 'Columns' }).click();
   const columnsBounds = (await page.locator('form[action="?/saveColumns"]').boundingBox())!;
