@@ -1553,7 +1553,12 @@
                   <button type="submit" disabled={locationSaving} class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{locationSaving ? 'Saving…' : 'Save location'}</button>
                 </div>
               </form>
-              {#if locId}<DirectoryRelationships entityId={'location:' + building.id + '::' + locId} />{/if}
+              {#if locId}
+                <p class="mt-3 text-sm text-ink-secondary">
+                  <a class="font-medium text-brand-crimson hover:underline" href={'/admin/review/map_location/' + encodeURIComponent(building.id + '::' + locId)}>Manage verification</a>
+                </p>
+                <DirectoryRelationships entityId={'location:' + building.id + '::' + locId} />
+              {/if}
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

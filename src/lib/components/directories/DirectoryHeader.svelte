@@ -2,7 +2,7 @@
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
   import MetadataChips from '#lib/components/MetadataChips.svelte';
   import ShareControls from '#lib/components/ShareControls.svelte';
-  import type { ArticleFreshness } from '#lib/freshness';
+  import type { PublicVerificationChip } from '#lib/freshness';
 
   interface Props {
     title: string;
@@ -10,11 +10,12 @@
     formattedDate: string;
     pageUrl: string;
     onSuggest?: (event: MouseEvent) => void;
-    freshness?: ArticleFreshness;
+    lastVerifiedAt?: string | null;
+    chip: PublicVerificationChip;
     verifiedBy?: string;
   }
 
-  const { title, description, formattedDate, freshness, verifiedBy, pageUrl, onSuggest }: Props = $props();
+  const { title, description, formattedDate, lastVerifiedAt = null, chip, verifiedBy, pageUrl, onSuggest }: Props = $props();
 </script>
 
 <header class="border-b border-border-subtle pb-6">
@@ -39,15 +40,8 @@
     <p class="text-xs font-medium text-ink-secondary">
       Last Updated: {formattedDate}
     </p>
-    <MetadataChips {freshness} {verifiedBy} {formattedDate} />
+    <MetadataChips {lastVerifiedAt} {verifiedBy} {chip} {formattedDate} />
     </div>
     <ShareControls title={title} articleUrl={pageUrl} kind="directory" />
   </div>
-
-  {#if freshness?.status === 'stale'}
-    <p role="note" class="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-ink-primary">
-      Last updated {formattedDate}. Individual entries or official links may have changed—confirm with the source below or
-      <a href="/contribute" class="font-medium text-brand-crimson hover:underline">suggest an update</a>.
-    </p>
-  {/if}
 </header>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte';
   import { enhance, type SubmitFunction } from '$app/forms';
+  import { page } from '$app/state';
   import { AlertDialog, Dialog } from 'bits-ui';
   import AcademicCalendar from './AcademicCalendar.svelte';
   import DirectoryRelationships from './DirectoryRelationships.svelte';
@@ -18,7 +19,11 @@
 
   const registerHeader = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
   onMount(() => {
-    if (sharedHeader) return registerHeader(headerStatus);
+    const eventId = page.url.searchParams.get('event');
+    const event = eventId ? data.events.find((item) => item.id === eventId) : undefined;
+    if (event) openEventEditor(event, '');
+    if (!sharedHeader) return;
+    return registerHeader(headerStatus);
   });
 
   const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -251,6 +256,10 @@
         </div>
       </form>
       {#if selectedEvent}
+        <p class="mt-4 text-sm text-ink-secondary">
+          Last verified {selectedEvent.lastVerifiedAt?.slice(0, 10) ?? 'not recorded'}.
+          <a class="font-medium text-brand-crimson hover:underline" href={'/admin/review/calendar_event/' + encodeURIComponent(selectedEvent.id)}>Manage verification</a>
+        </p>
         <div class="mt-4">
           {#key selectedEvent.id}
             <DirectoryRelationships entityId={'event:' + selectedEvent.id} />

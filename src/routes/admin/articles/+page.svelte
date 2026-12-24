@@ -10,6 +10,7 @@
   import { Dialog, Popover } from 'bits-ui';
   import { CATEGORY_ICON_PATHS, CATEGORY_ICONS, type CategoryIcon } from '../../../data/categories';
   import { parseFreshnessFilter } from '#lib/freshness';
+  import { FRESHNESS_FILTER_OPTIONS, freshnessSortValue, matchesFreshnessFilter } from '#lib/admin-freshness';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
@@ -46,7 +47,7 @@
     const q = query.trim().toLowerCase();
     const list = data.articles.filter((a) => {
       if (categoryFilter !== 'all' && a.category !== categoryFilter) return false;
-      if (statusFilter !== 'all' && a.freshness.status !== statusFilter) return false;
+      if (!matchesFreshnessFilter(a.freshness, statusFilter)) return false;
       if (!q) return true;
       return (
         a.title.toLowerCase().includes(q) ||
@@ -58,7 +59,7 @@
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => {
       if (sortBy === 'freshness') {
-        return (a.freshness.score - b.freshness.score) * dir || a.title.localeCompare(b.title);
+        return (freshnessSortValue(a.freshness) - freshnessSortValue(b.freshness)) * dir || a.title.localeCompare(b.title);
       }
       if (sortBy === 'updated') {
         return a.updatedDate.localeCompare(b.updatedDate) * dir || a.title.localeCompare(b.title);
@@ -90,10 +91,9 @@
         {/each}
       </select>
       <select bind:value={statusFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
-        <option value="all">All freshness</option>
-        <option value="current">Current (50–100%)</option>
-        <option value="aging">Aging (1–49%)</option>
-        <option value="stale">Stale (0%)</option>
+        {#each FRESHNESS_FILTER_OPTIONS as option (option.value)}
+          <option value={option.value}>{option.label}</option>
+        {/each}
       </select>
       <select bind:value={sortBy} onchange={firstPage} aria-label="Sort articles by" class={control}>
         <option value="title">Sort: Title</option>

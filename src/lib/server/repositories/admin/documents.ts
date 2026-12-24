@@ -77,19 +77,9 @@ export async function verifyDocumentToday(
     throw new Error(`Document "${slug}" not found`);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  await db.update(documents).set({ updatedDate: today }).where(eq(documents.slug, slug));
-
-  await recordAudit(db, {
-    actorLogin,
-    action: 'update',
-    entityType: 'document',
-    entityId: slug,
-    summary: `Confirmed document "${rows[0].name}" (${slug}) updated (${today})`,
-  });
-
-  await invalidatePublicCaches(runtimeEnv);
-  return today;
+  const { verifyResource } = await import('./verification');
+  const verifiedAt = await verifyResource('document', slug, actorLogin, runtimeEnv, { verifiedBy: rows[0].verifiedBy });
+  return verifiedAt.slice(0, 10);
 }
 
 export async function deleteDocument(

@@ -27,6 +27,10 @@ export async function createContribution(input: z.input<typeof contributionSchem
     sourceUrl: data.sourceUrl || null, name: data.name || null, email: data.email || null,
     status: 'new', createdAt: now, updatedAt: now,
   });
+  if (canonicalEntityId && data.type === 'correction') {
+    const { flagContributionReport } = await import('#lib/server/repositories/admin/verification');
+    await flagContributionReport(canonicalEntityId, data.message, env).catch(() => undefined);
+  }
 }
 
 export async function listContributions(env?: DbEnv) {

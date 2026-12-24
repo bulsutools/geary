@@ -4,7 +4,7 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { formatArticleDate } from '#lib/articles';
 import { getDocumentCategoryMeta } from '#lib/documents';
-import { getArticleFreshness } from '#lib/freshness';
+import { publicResourceMeta } from '#lib/public-reliability';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { getDb } from '#lib/server/db';
@@ -96,11 +96,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     related,
     categoryMeta,
     formattedDate: formatArticleDate(updatedDate),
-    freshness: getArticleFreshness({
-      updatedDate,
-      category: doc.category,
-      freshnessMode: doc.freshnessMode ?? 'time-sensitive',
-    }),
+    reliability: publicResourceMeta(doc, { type: 'document', category: doc.category, fallbackVolatility: 'high' }),
     jsonLd,
   };
 };

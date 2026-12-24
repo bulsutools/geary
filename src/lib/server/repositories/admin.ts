@@ -6,3 +6,4 @@ export * from './admin/map';
 export * from './admin/users';
 export * from './admin/documents';
 export * from './admin/directories';
+export * from './admin/verification';

@@ -3,7 +3,7 @@
   import { enhance } from '$app/forms';
   import { beforeNavigate, goto } from '$app/navigation';
   import { Dialog } from 'bits-ui';
-  import { getArticleFreshness, normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
+  import { normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
   import { getContext, type Snippet } from 'svelte';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
 
@@ -160,15 +160,6 @@
 
   const initialSerializedSources = $derived(normalizeSources(initialSourcesList));
   const serializedSources = $derived(normalizeSources(sources));
-
-  const liveFreshness = $derived(
-    getArticleFreshness({
-      updatedDate: initial?.updatedDate ?? new Date().toISOString().slice(0, 10),
-      category,
-      body,
-      freshnessMode,
-    }),
-  );
 
   const isDirty = $derived(
     title !== (initial?.title ?? '') ||
@@ -498,32 +489,17 @@
 
 {#snippet editFreshness()}
   <div class="space-y-3">
-    <h3 class="text-sm font-semibold">Freshness</h3>
-    <div class="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs">
-      <span class="font-medium text-ink-secondary">Status</span>
-      {#if liveFreshness.status === 'current'}
-        <span class="inline-flex rounded bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-          {liveFreshness.score}%
-        </span>
-      {:else if liveFreshness.status === 'aging'}
-        <span class="inline-flex rounded bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-          {liveFreshness.score}%
-        </span>
-      {:else}
-        <span class="inline-flex rounded bg-brand-crimson-wash px-2 py-0.5 font-medium text-brand-crimson">
-          {liveFreshness.score}%
-        </span>
-      {/if}
-    </div>
+    <h3 class="text-sm font-semibold">Review interval source</h3>
+    <p class="text-xs text-ink-secondary">Editing this page does not reset verification. Use the verification panel to confirm the information is still accurate.</p>
     <label class="block text-sm">
       <span class="font-medium text-ink-primary">Article Type</span>
       <select
         bind:value={freshnessMode}
         class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary"
       >
-        <option value="auto">Auto (category &amp; claims)</option>
-        <option value="time-sensitive">Time-sensitive (90d / 180d)</option>
-        <option value="evergreen">Evergreen (180d / 365d)</option>
+        <option value="auto">Auto (category and claims)</option>
+        <option value="time-sensitive">Time-sensitive default interval</option>
+        <option value="evergreen">Lower-volatility default interval</option>
       </select>
     </label>
     {#if mode === 'edit'}
@@ -535,7 +511,7 @@
         title={isDirty ? 'Save changes before confirming the article is current' : undefined}
         class="w-full cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs font-medium text-emerald-700 hover:border-emerald-500/40 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-300"
       >
-        Confirm updated
+        Verify without editing
       </button>
     {/if}
   </div>

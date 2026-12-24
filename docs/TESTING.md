@@ -48,6 +48,14 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - Verify an authenticated account can enable or remove the public `Verified by` chip and preview it before saving.
 - Verify ordinary article edits preserve verification, the name comes from the authenticated profile (or an admin GitHub username), and editor email addresses are not used as fallback names.
 - Verify the database migration leaves existing articles unverified and verification changes are audited and invalidate public caches.
+- Verify freshness uses the last verification date and review interval, leaves unverified and static resources without a score, keeps content edits from resetting verification, and records verification history.
+- Verify public pages omit freshness scores and show notices only for confirmed reliability problems or consequential pages without a recorded verification.
+
+#### `TC-UNIT-12`: Resource freshness, verification, and maintenance queue
+- ISO 25010 characteristic: Functional Suitability (*Functional Correctness*)
+- Inputs: `tests/unit/freshness.test.ts` with fixed verification dates and a migrated SQLite database.
+- Procedure: Assert score boundaries at verification, review due, and a full overdue interval; unknown scores without verification; static exemption; custom intervals; verification without content or `updatedDate` changes; content edits that preserve verification even when a verifier name is saved again; confirmed status overrides; review flags; queue priority that ranks confirmed problems above a low freshness score; dashboard averages that exclude unverified and static records; and independent verification across separate guide records.
+- Pass criteria: Scores follow `max(0, min(100, 100 - 50 * daysSinceVerification / reviewIntervalDays))`, unverified resources stay unscored, and verification history is retained.
 
 ### 3.1 Layer 1: Typecheck, schema, and SSR build gate
 
@@ -306,7 +314,7 @@ Tests run in five stages:
 | `bun run lint` | `oxlint` | Static lint across `src`, `tests`, and `scripts` | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run check` | `svelte-check` | `TC-BLD-01` (TypeScript and Svelte diagnostics) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bunx drizzle-kit check` | `drizzle-kit` | Drizzle schema/migration snapshot consistency | CI (`.github/workflows/ci.yml`) |
-| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09`, `TC-UNIT-11`, plus `admin.test.ts`, `map-editor.test.ts`, `security.test.ts` | CI (`.github/workflows/ci.yml`) and local PR prep |
+| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09`, `TC-UNIT-11`, `TC-UNIT-12`, plus `admin.test.ts`, `map-editor.test.ts`, `security.test.ts` | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build` | `vite build` | `TC-BLD-03` (SvelteKit + `@sveltejs/adapter-vercel` SSR build) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build:cloudflare` | `vite build` | SvelteKit + `@sveltejs/adapter-cloudflare` SSR build (`DEPLOY_TARGET=cloudflare`) | CI (`.github/workflows/ci.yml`) |
 | `bun run test:e2e` | `playwright test` | `TC-BLD-03`, `TC-BLD-04`, `TC-E2E-01` to `TC-E2E-10`, `TC-A11Y-01` to `TC-A11Y-03`, `TC-SEC-01`, and `tests/e2e/security.spec.ts` | CI (`.github/workflows/ci.yml`) and local before merging UI/route/auth PRs |

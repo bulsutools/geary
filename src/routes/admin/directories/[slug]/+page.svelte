@@ -10,6 +10,7 @@
   import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
   import DirectoryCellEditor from '#lib/components/directories/DirectoryCellEditor.svelte';
   import type { PageProps } from './$types';
+  import AdminVerificationPanel from '#lib/components/admin/AdminVerificationPanel.svelte';
 
   const { data, form }: PageProps = $props();
   const dir = $derived(data.directory);
@@ -211,8 +212,7 @@
               <input name="updatedDate" type="date" bind:value={updatedDate} class={field} />
             </label>
             <div class="flex min-h-10 flex-wrap items-center gap-3">
-              <span class="rounded bg-surface-subtle px-2 py-0.5 text-xs font-semibold">{data.freshness.score}% fresh</span>
-              <button type="submit" formaction="?/verifyToday" formnovalidate class={button}>Confirm updated today</button>
+              <button type="submit" formaction="?/verifyToday" formnovalidate class={button}>Verify without editing</button>
             </div>
           </div>
           {#if data.verifierName}
@@ -330,7 +330,11 @@
   </Dialog.Portal>
 </Dialog.Root>
 
-
+{#if data.review}
+  <div class="mt-4">
+    <AdminVerificationPanel review={data.review} verifyAction="?/verifyToday" />
+  </div>
+{/if}
 
 <style>
   :global(html:has(.directory-editor)) { scrollbar-gutter: stable; }

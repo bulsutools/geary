@@ -177,7 +177,7 @@ test('directory columns and entry values can be edited and rendered with icon li
   const directoryDetails = page.getByRole('region', { name: 'Directory details' });
   await expect(directoryDetails.getByRole('group', { name: 'Display' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Sources' }).getByRole('textbox', { name: 'Source name' })).toHaveValue('Fixture');
-  await expect(page.getByRole('region', { name: 'Review' }).getByRole('button', { name: 'Confirm updated today' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Review', exact: true }).getByRole('button', { name: 'Verify without editing' })).toBeVisible();
   await directoryDetails.getByRole('textbox', { name: 'Directory notes (optional)' }).fill('A settings draft');
   await page.getByRole('tab', { name: 'Columns' }).click();
   const columnsBounds = (await page.locator('form[action="?/saveColumns"]').boundingBox())!;

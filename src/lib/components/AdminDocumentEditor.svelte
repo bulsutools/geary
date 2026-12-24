@@ -5,7 +5,6 @@
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import { DOCUMENT_CATEGORIES, type DocumentFrontmatter } from '#lib/document-schema';
   import type { DocumentOfficeOption } from '#lib/document-map-links';
-  import { getArticleFreshness } from '#lib/freshness';
 
   interface Props {
     mode: 'create' | 'edit';
@@ -52,15 +51,6 @@
   let additionalNotesMarkdown = $state(init.additionalNotesMarkdown ?? '');
 
   let verifiedToggle = $state(Boolean(init.verifiedBy));
-
-  const freshness = $derived(
-    getArticleFreshness({
-      updatedDate: new Date(updatedDate || new Date().toISOString().slice(0, 10)),
-      category: 'documents',
-      body: '',
-      freshnessMode: 'time-sensitive',
-    }),
-  );
 
   const payloadJson = $derived(
     JSON.stringify({
@@ -260,16 +250,13 @@
               class="rounded border border-border-subtle bg-surface-card px-2 py-1 text-xs text-ink-primary"
             />
           </label>
-          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {freshness.status === 'current' ? 'bg-emerald-500/15 text-emerald-700 [.dark_&]:text-emerald-300' : freshness.status === 'aging' ? 'bg-amber-500/15 text-amber-700 [.dark_&]:text-amber-300' : 'bg-brand-crimson-wash text-brand-crimson'}">
-            {freshness.score}% fresh
-          </span>
           {#if mode === 'edit'}
             <button
               type="submit"
               formaction={verifyAction}
               class="cursor-pointer rounded-md border border-brand-crimson/40 bg-brand-crimson-wash px-2.5 py-1 text-[11px] font-semibold text-brand-crimson hover:bg-brand-crimson-solid hover:text-white transition-colors"
             >
-              Confirm updated today
+              Verify without editing
             </button>
           {/if}
           {#if verifierName}

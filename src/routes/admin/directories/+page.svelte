@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { parseFreshnessFilter } from '#lib/freshness';
+  import { FRESHNESS_FILTER_OPTIONS, freshnessSortValue, matchesFreshnessFilter } from '#lib/admin-freshness';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
   import FreshnessIndicator from '#lib/components/admin/FreshnessIndicator.svelte';
@@ -18,11 +19,11 @@
   const directories = $derived.by(() => {
     const search = query.trim().toLowerCase();
     return data.directories
-      .filter((dir) => (freshnessFilter === 'all' || dir.freshness.status === freshnessFilter) &&
+      .filter((dir) => matchesFreshnessFilter(dir.freshness, freshnessFilter) &&
         [dir.title, dir.slug, dir.description].some((value) => value.toLowerCase().includes(search)))
       .sort((a, b) => {
         if (sort === 'updated') return b.updatedDate.localeCompare(a.updatedDate);
-        if (sort === 'freshness') return a.freshness.score - b.freshness.score;
+        if (sort === 'freshness') return freshnessSortValue(a.freshness) - freshnessSortValue(b.freshness);
         return a.title.localeCompare(b.title);
       });
   });
@@ -42,10 +43,9 @@
     {/snippet}
     {#snippet filters()}
       <select bind:value={freshnessFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
-        <option value="all">All freshness</option>
-        <option value="current">Current</option>
-        <option value="aging">Aging</option>
-        <option value="stale">Stale</option>
+        {#each FRESHNESS_FILTER_OPTIONS as option (option.value)}
+          <option value={option.value}>{option.label}</option>
+        {/each}
       </select>
       <select bind:value={sort} onchange={firstPage} class={control} aria-label="Sort directories">
         <option value="title">Sort: Name (A–Z)</option>

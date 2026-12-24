@@ -42,8 +42,9 @@
       categoryMeta={data.categoryMeta}
       formattedDate={data.formattedDate}
       pageUrl={data.documentUrl}
-      freshness={data.freshness}
-      verifiedBy={doc.verifiedBy}
+      lastVerifiedAt={data.reliability.lastVerifiedAt}
+      chip={data.reliability.chip}
+      verifiedBy={data.reliability.verifiedBy ?? undefined}
     />
 
     {#if doc.summary}

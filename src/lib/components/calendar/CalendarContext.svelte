@@ -6,6 +6,8 @@
   import { CALENDAR_CATEGORY_MAP, type CalendarEvent } from '#lib/calendar-types';
   import { formatCalendarDay, parseEventDateSpans } from '#lib/calendar';
   import CalendarOverlay from './CalendarOverlay.svelte';
+  import VerificationChip from '#lib/components/VerificationChip.svelte';
+  import { publicChipForRecord } from '#lib/public-reliability';
 
   let { relationships = {}, turnstileSiteKey, open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), presidentialNote, onAdd, onEdit, onDelete }: {
     relationships?: Record<string, ResourceAction[]>;
@@ -75,6 +77,10 @@
       <p class="mt-2 text-sm font-medium capitalize text-ink-secondary">{event.lifecycle}</p>
     {/if}
     {#if event.subjectToPresidentialChange}<p class="mt-3 text-sm text-ink-secondary">{presidentialNote}</p>{/if}
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      {#if event.lastVerifiedAt}<p class="text-xs text-ink-secondary">Last verified {event.lastVerifiedAt.slice(0, 10)}</p>{/if}
+      <VerificationChip chip={publicChipForRecord(event)} />
+    </div>
 
     <DirectoryRelatedRecords actions={relationships['event:' + event.id]} variant="calendar" />
     {#if onEdit || onDelete}

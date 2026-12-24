@@ -1,14 +1,15 @@
-import { count, eq, min, sql } from 'drizzle-orm';
-import { overviewDate, reviewDomains, summarizeFreshness, upcomingOverviewEvents } from '#lib/admin-overview';
+import { count, min, sql } from 'drizzle-orm';
+import { overviewDate, upcomingOverviewEvents } from '#lib/admin-overview';
 import { contributionStatuses } from '#lib/contribution-review';
 import type { CalendarEvent } from '#lib/calendar-types';
 import { getDb, type DbEnv } from '#lib/server/db';
 import {
-  articles, calendarEvents, categorySettings, contributions, documents, directoryCollections,
+  articles, calendarEvents, contributions, documents, directoryCollections,
   directoryRecords, directoryRelationships, mapLocations,
 } from '#lib/server/db/schema';
 import { listAdminOverviewActivity } from '#lib/server/repositories/admin';
 import { listUnresolvedLegacyRelationships } from '#lib/server/directories/relationships';
+import { loadResourceHealth } from '#lib/server/resource-health';
 import { logServerError } from '#lib/server/log';
 
 async function available<T>(read: Promise<T>, module: string): Promise<T | null> {
@@ -20,52 +21,17 @@ async function available<T>(read: Promise<T>, module: string): Promise<T | null>
   }
 }
 
-function hasDocumentedSource(record: { sourcesJson: string | null; source?: string | null }) {
-  if (record.source?.trim()) return true;
-  if (!record.sourcesJson) return false;
-  try {
-    const parsed: unknown = JSON.parse(record.sourcesJson);
-    return Array.isArray(parsed) && parsed.some((entry) => typeof entry?.label === 'string' && entry.label.trim());
-  } catch {
-    return false;
-  }
-}
-
 export async function loadOverviewContent(env: DbEnv | undefined, now: Date) {
   const db = await getDb(env);
-  const [guides, docs, collections] = await Promise.all([
-    db.select({
-      slug: articles.slug, title: articles.title, updatedDate: articles.updatedDate, category: articles.category,
-      body: articles.body, freshnessMode: articles.freshnessMode, source: articles.source,
-      sourcesJson: articles.sourcesJson, verifiedBy: articles.verifiedBy,
-      categoryDefaultFreshnessMode: categorySettings.defaultFreshnessMode,
-    }).from(articles).leftJoin(categorySettings, eq(articles.category, categorySettings.slug)),
-    db.select({
-      slug: documents.slug, title: documents.name, updatedDate: documents.updatedDate,
-      sourcesJson: documents.sourcesJson, verifiedBy: documents.verifiedBy,
-    }).from(documents),
-    db.select({
-      slug: directoryCollections.slug, title: directoryCollections.title, updatedDate: directoryCollections.updatedDate,
-      sourcesJson: directoryCollections.sourcesJson, verifiedBy: directoryCollections.verifiedBy,
-    }).from(directoryCollections),
+  const [guides, docs, collections, health] = await Promise.all([
+    db.select({ slug: articles.slug, title: articles.title }).from(articles),
+    db.select({ slug: documents.slug, title: documents.name }).from(documents),
+    db.select({ slug: directoryCollections.slug, title: directoryCollections.title }).from(directoryCollections),
+    loadResourceHealth(env, now),
   ]);
-  const groups = [
-    guides,
-    docs.map((row) => ({ ...row, category: 'documents', freshnessMode: 'time-sensitive' })),
-    collections.map((row) => ({ ...row, category: 'organizations', freshnessMode: 'time-sensitive' })),
-  ] as const;
 
   return {
-    health: reviewDomains.map((domain, index) => {
-      const rows = groups[index]!;
-      return {
-        ...domain,
-        total: rows.length,
-        ...summarizeFreshness(rows, now),
-        documented: rows.filter(hasDocumentedSource).length,
-        verified: rows.filter((row) => Boolean(row.verifiedBy?.trim())).length,
-      };
-    }),
+    health,
     titles: {
       article: new Map(guides.map((row) => [row.slug, row.title])),
       document: new Map(docs.map((row) => [row.slug, row.title])),
@@ -125,13 +91,26 @@ export async function loadAdminWorkspaceOverview(env: DbEnv | undefined, isAdmin
     return { id: log.id, title: title ?? log.summary, domain: domain.label, href, action: log.action, actor: log.actorLogin, date: log.createdAt };
   }) ?? null;
 
+  const health = content?.health;
   return {
     isAdmin,
     today,
-    health: content?.health ?? null,
+    health: health ? {
+      average: health.average,
+      scored: health.scored,
+      unverified: health.unverified,
+      static: health.static,
+      approaching: health.approaching,
+      overdue: health.overdue,
+      critical: health.critical,
+      outdated: health.outdated,
+      expired: health.expired,
+      flagged: health.flagged,
+      byType: health.byType,
+    } : null,
     inventory: {
-      guides: content?.health[0]?.total ?? null,
-      documents: content?.health[1]?.total ?? null,
+      guides: content ? health?.byType.find((row) => row.type === 'guide')?.total ?? null : null,
+      documents: content ? health?.byType.find((row) => row.type === 'document')?.total ?? null : null,
       directoryEntries: inventory?.directoryEntries ?? null,
       locations: inventory?.locations ?? null,
       events: eventRows?.length ?? null,

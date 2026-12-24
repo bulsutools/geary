@@ -64,6 +64,7 @@ export async function upsertArticle(
     sourcesJson: parsed.data.sources ? JSON.stringify(parsed.data.sources) : null,
     freshnessMode: normalizeFreshnessMode(input.freshnessMode),
     ...(input.verifiedBy !== undefined ? { verifiedBy: input.verifiedBy } : {}),
+    ...(input.verifiedBy === null ? { lastVerifiedAt: null, verificationStatus: 'unverified' } : {}),
     body: parsed.body,
     html: parsed.html,
     headingsJson: JSON.stringify(parsed.headings),
@@ -99,17 +100,8 @@ export async function verifyArticleToday(
   const [existing] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
   if (!existing) throw new Error('Article not found.');
 
-  const verifiedDate = new Date().toISOString();
-  await db.update(articles).set({ updatedDate: verifiedDate }).where(eq(articles.slug, slug));
-  await recordAudit(db, {
-    actorLogin,
-    action: 'update',
-    entityType: 'article',
-    entityId: slug,
-    summary: `Verified article "${existing.title}" as current`,
-  });
-  await invalidatePublicCaches(runtimeEnv);
-  return verifiedDate;
+  const { verifyResource } = await import('./verification');
+  return verifyResource('guide', slug, actorLogin, runtimeEnv, { verifiedBy: existing.verifiedBy });
 }
 
 export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {

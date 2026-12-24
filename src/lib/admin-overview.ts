@@ -1,6 +1,6 @@
 import { parseEventDateSpans } from '#lib/calendar';
 import type { CalendarEvent } from '#lib/calendar-types';
-import { getArticleFreshness } from '#lib/freshness';
+import { calculateFreshness, type FreshnessRecord, type Volatility } from '#lib/freshness';
 
 export const reviewDomains = [
   { key: 'guides', label: 'Student guides', href: '/admin/articles' },
@@ -8,22 +8,24 @@ export const reviewDomains = [
   { key: 'collections', label: 'Directory collections', href: '/admin/directories' },
 ] as const;
 
-type FreshnessInput = Parameters<typeof getArticleFreshness>[0];
-
-export function summarizeFreshness(records: readonly FreshnessInput[], now: Date) {
-  let current = 0;
-  let aging = 0;
-  let stale = 0;
+export function summarizeFreshness(records: readonly (FreshnessRecord & { fallbackVolatility?: Volatility })[], now: Date) {
+  let fresh = 0;
+  let upcoming = 0;
+  let reviewRequired = 0;
+  let unverified = 0;
+  let scored = 0;
   let scoreSum = 0;
   for (const record of records) {
-    if (!Number.isFinite(new Date(record.updatedDate).getTime())) continue;
-    const { status, score } = getArticleFreshness(record, now);
-    if (status === 'current') current++;
-    else if (status === 'aging') aging++;
-    else stale++;
-    scoreSum += score;
+    const result = calculateFreshness(record, { fallbackVolatility: record.fallbackVolatility, now });
+    if (result.classification === 'unverified') unverified++;
+    if (result.freshnessScore == null || result.staticExempt) continue;
+    scored++;
+    scoreSum += result.freshnessScore;
+    if (result.classification === 'fresh') fresh++;
+    else if (result.classification === 'upcoming') upcoming++;
+    else reviewRequired++;
   }
-  return { current, aging, stale, scoreSum, eligible: current + aging + stale };
+  return { fresh, upcoming, reviewRequired, unverified, scoreSum, eligible: scored };
 }
 
 export function overviewDate(date: Date) {

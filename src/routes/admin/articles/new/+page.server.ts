@@ -36,6 +36,7 @@ export const actions: Actions = {
     }
 
     try {
+      const verifiedBy = await resolveArticleVerification(String(form.get('verificationAction') ?? 'unchanged'), locals.adminUser!, platform?.env);
       await upsertArticle(
         {
           slug,
@@ -44,13 +45,17 @@ export const actions: Actions = {
           updatedDate: new Date().toISOString().slice(0, 10),
           sources: parseSourcesJson(String(form.get('sourcesJson') ?? '[]')),
           freshnessMode: String(form.get('freshnessMode') ?? 'auto'),
-          verifiedBy: await resolveArticleVerification(String(form.get('verificationAction') ?? 'unchanged'), locals.adminUser!, platform?.env),
+          verifiedBy,
           body: String(form.get('body') ?? ''),
           isNew: true,
         },
         locals.adminUser!.githubLogin,
         platform?.env,
       );
+      if (verifiedBy) {
+        const { verifyResource } = await import('#lib/server/repositories/admin/verification');
+        await verifyResource('guide', slug, locals.adminUser!.githubLogin, platform?.env, { verifiedBy });
+      }
     } catch (err) {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to create article' });
     }

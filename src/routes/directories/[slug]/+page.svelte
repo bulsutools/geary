@@ -106,8 +106,9 @@
       description={dir.description}
       formattedDate={data.formattedDate}
       pageUrl={data.directoryUrl}
-      freshness={data.freshness}
-      verifiedBy={dir.verifiedBy}
+      lastVerifiedAt={data.reliability.lastVerifiedAt}
+      chip={data.reliability.chip}
+      verifiedBy={data.reliability.verifiedBy ?? undefined}
     />
 
     {#if data.notesHtml}

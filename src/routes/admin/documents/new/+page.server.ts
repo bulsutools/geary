@@ -59,6 +59,10 @@ export const actions: Actions = {
       }
 
       await upsertDocument(parsed, locals.adminUser!.githubLogin, platform?.env);
+      if (verifiedBy) {
+        const { verifyResource } = await import('#lib/server/repositories/admin/verification');
+        await verifyResource('document', parsed.slug, locals.adminUser!.githubLogin, platform?.env, { verifiedBy });
+      }
       redirect(303, `/admin/documents/${parsed.slug}?saved=1`);
     } catch (err) {
       if (err && typeof err === 'object' && 'status' in err && 'location' in err) throw err;

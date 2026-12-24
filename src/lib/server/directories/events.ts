@@ -43,6 +43,12 @@ export async function loadCalendarDataset(
     title: row.title,
     category: row.category as CalendarCategory,
     ...(row.subjectToPresidentialChange ? { subjectToPresidentialChange: true } : {}),
+    ...(row.lastVerifiedAt ? { lastVerifiedAt: row.lastVerifiedAt } : {}),
+    ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
+    verificationStatus: row.verificationStatus,
+    validUntil: row.validUntil,
+    volatility: row.volatility,
+    reviewIntervalDays: row.reviewIntervalDays,
   }));
 
   return {

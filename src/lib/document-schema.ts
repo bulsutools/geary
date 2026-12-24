@@ -85,6 +85,12 @@ export const documentSchema = z.object({
   updatedDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'updatedDate must be YYYY-MM-DD'),
   freshnessMode: z.enum(['auto', 'time-sensitive', 'evergreen']).optional(),
   verifiedBy: z.string().trim().min(1).optional(),
+  lastVerifiedAt: z.string().nullable().optional(),
+  reviewIntervalDays: z.number().nullable().optional(),
+  volatility: z.string().nullable().optional(),
+  verificationSource: z.string().nullable().optional(),
+  verificationStatus: z.string().optional(),
+  validUntil: z.string().nullable().optional(),
   summary: z
     .object({
       fee: z.string().trim().min(1).optional(),
