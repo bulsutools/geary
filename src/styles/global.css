@@ -548,3 +548,16 @@
   from { height: var(--bits-collapsible-content-height); opacity: 1; }
   to { height: 0; opacity: 0; }
 }
+.geary-accordion { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .geary-accordion[data-state="open"] { animation: geary-accordion-open 180ms ease-out; }
+  .geary-accordion[data-state="closed"] { animation: geary-accordion-close 150ms ease-in; }
+}
+@keyframes geary-accordion-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--bits-accordion-content-height); opacity: 1; }
+}
+@keyframes geary-accordion-close {
+  from { height: var(--bits-accordion-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}

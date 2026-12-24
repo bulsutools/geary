@@ -76,7 +76,7 @@
     {/if}
     {#if event.subjectToPresidentialChange}<p class="mt-3 text-sm text-ink-secondary">{presidentialNote}</p>{/if}
 
-    <DirectoryRelatedRecords actions={relationships['event:' + event.id]} />
+    <DirectoryRelatedRecords actions={relationships['event:' + event.id]} variant="calendar" />
     {#if onEdit || onDelete}
       {@const selected = event}
       <div class="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">

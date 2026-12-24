@@ -503,7 +503,6 @@
             No listed locations for this building yet.
           </p>
         {/if}
-        <DirectoryRelatedRecords actions={relationships['building:' + selectedBuilding.id]} />
       </div>
     {/if}
   </div>
@@ -512,7 +511,8 @@
 {#if details}
   {@const activeDetails = details}
   {@const contacts = officeContacts['location:' + activeDetails.directoryRecordId] ?? []}
-  {@const issuedDocuments = activeDetails.documents ?? []}
+  {@const registrarModal = activeDetails.buildingId === 'flores-hall' && activeDetails.locationId === 'registrar'}
+  {@const issuedDocuments = registrarModal ? [] : (activeDetails.documents ?? [])}
   {@const issuedHrefs = new Set(issuedDocuments.map((document) => '/documents/' + encodeURIComponent(document.slug)))}
   {@const locationRelated = (relationships['location:' + activeDetails.directoryRecordId] ?? []).filter((action) => !issuedHrefs.has(action.href))}
   <EntryDetailsDialog bind:open={detailsOpen} title={activeDetails.title} description={activeDetails.description} origin="map" returnFocus={detailsTrigger}>
@@ -558,7 +558,7 @@
         {/each}
       </section>
     {/if}
-    <DirectoryRelatedRecords actions={locationRelated} />
+    <DirectoryRelatedRecords actions={locationRelated} variant="map" />
     {#if issuedDocuments.length}
       <section class="mt-4 space-y-2" aria-label="Documents issued here">
         <h3 class="text-sm font-semibold">Documents issued here</h3>

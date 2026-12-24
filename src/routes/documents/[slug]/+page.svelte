@@ -51,7 +51,9 @@
     {/if}
 
     {#if doc.requirements && doc.requirements.length > 0}
-      <DocumentRequirements documentName={doc.name} groups={doc.requirements} />
+      {#key doc.slug}
+        <DocumentRequirements documentName={doc.name} groups={doc.requirements} />
+      {/key}
     {/if}
 
     {#if doc.steps && doc.steps.length > 0}
@@ -70,10 +72,11 @@
       <DocumentFaqs faqs={doc.compiledFaqs} />
     {/if}
 
+    <DirectoryRelatedRecords actions={data.related} variant="document" />
+
     {#if doc.sources && doc.sources.length > 0}
       <DocumentSources sources={doc.sources} />
     {/if}
-    <DirectoryRelatedRecords actions={data.related} />
     <ContributionPrompt kind="document" onSuggest={suggestEdit} />
   </div>
 </div>

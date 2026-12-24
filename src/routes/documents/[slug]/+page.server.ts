@@ -12,7 +12,12 @@ import { logServerError } from '#lib/server/log';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { loadDocumentOffices } from '#lib/server/document-offices';
 import { savedOfficeMapHref } from '#lib/document-map-links';
-import { loadPublicRelationshipsForEntity } from '#lib/server/directories/public-relations';
+import { collectDocumentReferenceHrefs } from '#lib/document-reference-hrefs';
+import {
+  loadPublicActionsForHrefs,
+  loadPublicRelationshipsForEntity,
+  mergeRelatedActions,
+} from '#lib/server/directories/public-relations';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   let loaded: {
@@ -27,13 +32,24 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
       loadDocumentBySlugFromDb(params.slug, platform?.env, db),
       loadDocumentOffices(platform?.env, db),
     ]);
-    const related = doc
+    const indexed = doc
       ? await loadPublicRelationshipsForEntity('document:' + doc.slug, platform?.env, db).catch((err) => {
           logServerError(err, { scope: 'documents.detail.related', route: url.pathname });
           return [];
         })
       : [];
-    loaded = { doc, offices, buildings, related };
+    const linked = doc
+      ? await loadPublicActionsForHrefs(
+          'document:' + doc.slug,
+          collectDocumentReferenceHrefs(doc),
+          platform?.env,
+          db,
+        ).catch((err) => {
+          logServerError(err, { scope: 'documents.detail.linked', route: url.pathname });
+          return [];
+        })
+      : [];
+    loaded = { doc, offices, buildings, related: mergeRelatedActions(indexed, linked) };
   } catch (err) {
     logServerError(err, { scope: 'documents.detail.load', route: url.pathname });
     error(503, 'This document is temporarily unavailable. Please try again shortly.');

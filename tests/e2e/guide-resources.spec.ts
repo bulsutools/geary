@@ -66,6 +66,10 @@ test('the relationship manager is gone and guide resource search loads on demand
   await signIn(page, baseURL!);
   expect((await page.request.get('/admin/integrations')).status()).toBe(404);
   expect((await page.request.get('/admin/integrations/impact?domain=guide&id=fixture')).status()).toBe(404);
+  expect((await page.request.get('/admin/references')).status()).toBe(404);
+  await page.goto('/admin');
+  await expect(page.getByRole('navigation', { name: 'Admin navigation', exact: true }).getByRole('link', { name: 'References' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Reference index' })).toHaveCount(0);
 
   const searches: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/admin/guide-resources?')) searches.push(request.url()); });

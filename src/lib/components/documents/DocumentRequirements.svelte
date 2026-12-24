@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Accordion } from 'bits-ui';
   import type { DocumentRequirementGroup } from '#lib/document-schema';
   import { formatRequirementsForCopy } from '#lib/documents';
 
@@ -10,6 +11,15 @@
   const { documentName, groups }: Props = $props();
   let copied = $state(false);
   let resetTimer: number | undefined;
+
+  function defaultOpenGroups(requirementGroups: readonly DocumentRequirementGroup[]) {
+    return requirementGroups.flatMap((group, index) =>
+      group.group && (index === 0 || group.group.toLowerCase().includes('base')) ? ['requirement-' + index] : [],
+    );
+  }
+
+  let userOpenGroups = $state<string[] | null>(null);
+  const openGroups = $derived(userOpenGroups ?? defaultOpenGroups(groups));
 
   async function copyRequirements() {
     const text = formatRequirementsForCopy({ name: documentName, requirements: [...groups] });
@@ -105,29 +115,37 @@
   </div>
 
   <div class="mt-3 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-    <div class="divide-y divide-border-subtle">
+    <Accordion.Root
+      type="multiple"
+      value={openGroups}
+      onValueChange={(next) => {
+        userOpenGroups = next;
+      }}
+      class="divide-y divide-border-subtle"
+    >
       {#each groups as group, index (group.group ?? index)}
         {#if group.group}
-          <details
-            open={index === 0 || group.group.toLowerCase().includes('base')}
-            class="group py-2.5 first:pt-0 last:pb-0"
-          >
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary hover:text-ink-primary [&::-webkit-details-marker]:hidden">
-              <span>{group.group}</span>
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m5 7.5 5 5 5-5" />
-              </svg>
-            </summary>
-            <div class="pt-2 pb-1">
-              {@render requirementList(group)}
-            </div>
-          </details>
+          <Accordion.Item value={'requirement-' + index} class="group py-2.5 first:pt-0 last:pb-0">
+            <Accordion.Header level={3}>
+              <Accordion.Trigger class="flex w-full cursor-pointer items-center justify-between gap-3 py-1 text-left text-xs font-semibold uppercase tracking-wider text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                <span>{group.group}</span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0 text-ink-muted transition-transform group-data-[state=open]:rotate-180">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m5 7.5 5 5 5-5" />
+                </svg>
+              </Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Content class="geary-accordion">
+              <div class="pt-2 pb-1">
+                {@render requirementList(group)}
+              </div>
+            </Accordion.Content>
+          </Accordion.Item>
         {:else}
           <div class="py-1">
             {@render requirementList(group)}
           </div>
         {/if}
       {/each}
-    </div>
+    </Accordion.Root>
   </div>
 </section>

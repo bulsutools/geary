@@ -9,7 +9,12 @@ import { seedDatabase } from '../../scripts/seed-db';
 import { getDb } from '../../src/lib/server/db';
 import { upsertArticle, deleteArticle, upsertDocument } from '../../src/lib/server/repositories/admin';
 import { indexResource, rebuildAcreIndex, inspectAcreEntity, loadAcreMonitoring } from '../../src/lib/server/directories/acre';
-import { loadPublicRelationshipsForEntity } from '../../src/lib/server/directories/public-relations';
+import { collectDocumentReferenceHrefs } from '../../src/lib/document-reference-hrefs';
+import {
+  loadPublicActionsForHrefs,
+  loadPublicRelationshipsForEntity,
+  mergeRelatedActions,
+} from '../../src/lib/server/directories/public-relations';
 import { saveDirectoryRelationship } from '../../src/lib/server/directories/relationships';
 
 const folder = mkdtempSync(join(tmpdir(), 'geary-acre-test-'));
@@ -168,4 +173,39 @@ test('document structured fields reindex without duplicating issuer edges', asyn
   expect(inspection.outgoing.some((row) => row.targetId === 'guide:bulsu-graduation-requirements')).toBe(true);
   const issuers = inspection.outgoing.filter((row) => row.kind === 'issued-by');
   expect(issuers.length).toBeLessThanOrEqual(1);
+});
+
+test('document office directory IDs stay in Related Resources when the map href is omitted', async () => {
+  const { loadDocumentBySlugFromDb } = await import('../../src/lib/server/repositories/documents');
+  const original = await loadDocumentBySlugFromDb('transcript-of-records', env);
+  expect(original).toBeDefined();
+  const cashierHref = '/directories/satellite-campus-offices?record=main-campus-cashiers-office';
+  try {
+    await upsertDocument({
+      ...original!,
+      steps: original!.steps?.map((step) => step.office === "Cashier's Office"
+        ? { ...step, officeDirectoryRecordId: 'main-campus-cashiers-office', officeMapHref: undefined }
+        : step),
+    }, 'acre-admin', env);
+    const inspection = await inspectAcreEntity('document:transcript-of-records', env);
+    expect(inspection.outgoing.some((row) => row.targetId === 'record:satellite-campus-offices:main-campus-cashiers-office')).toBe(true);
+    const related = await loadPublicRelationshipsForEntity('document:transcript-of-records', env, db);
+    expect(related.some((item) => item.href === cashierHref)).toBe(true);
+
+    await db.run(sql`delete from directory_relationships where source_id='document:transcript-of-records' and target_id='record:satellite-campus-offices:main-campus-cashiers-office'`);
+    const saved = await loadDocumentBySlugFromDb('transcript-of-records', env);
+    const linked = await loadPublicActionsForHrefs(
+      'document:transcript-of-records',
+      collectDocumentReferenceHrefs(saved!),
+      env,
+      db,
+    );
+    const merged = mergeRelatedActions(
+      await loadPublicRelationshipsForEntity('document:transcript-of-records', env, db),
+      linked,
+    );
+    expect(merged.some((item) => item.href === cashierHref && item.label === "Cashier's Office")).toBe(true);
+  } finally {
+    await upsertDocument(original!, 'acre-admin', env);
+  }
 });

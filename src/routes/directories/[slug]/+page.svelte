@@ -244,7 +244,7 @@
         </div>
       {/each}
     </dl>
-    <DirectoryRelatedRecords actions={data.relationships['record:' + dir.slug + ':' + details.id]} />
+    <DirectoryRelatedRecords actions={data.relationships['record:' + dir.slug + ':' + details.id]} variant="directory" />
     <div class="mt-4 flex flex-wrap gap-2">
       <button type="button" class="rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold" onclick={() => {
         contributionRecord = details;

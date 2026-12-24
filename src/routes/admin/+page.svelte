@@ -234,10 +234,6 @@
               <dt>{#if data.integrations.unresolved}<a class="text-brand-crimson hover:underline" href="/admin/directories#unresolved-relationships">Unresolved legacy relationships</a>{:else}Unresolved legacy relationships{/if}</dt>
               <dd class="font-semibold text-ink-primary">{number.format(data.integrations.unresolved)}</dd>
             </div>
-            <div class="flex justify-between gap-3">
-              <dt><a class="text-brand-crimson hover:underline" href="/admin/references">Reference index</a></dt>
-              <dd class="font-semibold text-ink-primary">Monitor</dd>
-            </div>
           </dl>
         {:else}
           <p class="text-sm text-ink-secondary">Relationship counts are unavailable.</p>

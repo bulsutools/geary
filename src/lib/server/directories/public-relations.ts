@@ -7,6 +7,7 @@ import {
   type CanonicalEntitySummary,
 } from './entity-catalog';
 import type { ResourceAction } from '#lib/resource-links';
+import { resolveReferenceTarget } from './acre';
 
 function entityAction(entity: CanonicalEntitySummary, months: Map<string, string>): ResourceAction {
   switch (entity.kind) {
@@ -263,6 +264,76 @@ export async function loadPublicRelationshipsForEntity(
 ): Promise<ResourceAction[]> {
   const map = await loadPublicRelationshipsForEntities([entityId], env, existingDb);
   return map[entityId] ?? [];
+}
+
+function sortActions(actions: ResourceAction[]) {
+  actions.sort((a, b) => a.destination.localeCompare(b.destination) || a.label.localeCompare(b.label) || a.href.localeCompare(b.href));
+  return actions;
+}
+
+/** Resolve stored document hrefs to the same public destinations Related Resources uses. */
+export async function loadPublicActionsForHrefs(
+  ownerId: string,
+  hrefs: readonly string[],
+  env?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<ResourceAction[]> {
+  if (hrefs.length === 0) return [];
+  const db = existingDb ?? (await getDb(env));
+  const targetIds = new Set<string>();
+  for (const href of hrefs) {
+    const resolved = await resolveReferenceTarget(db, href);
+    if (resolved.targetId && resolved.targetId !== ownerId) targetIds.add(resolved.targetId);
+  }
+  if (targetIds.size === 0) return [];
+
+  const officeLocationEdges = await loadLocatedAtEdges(db);
+  const locationByOffice = new Map<string, string>();
+  const officesByPlace = new Map<string, string[]>();
+  for (const edge of officeLocationEdges) {
+    if (!locationByOffice.has(edge.sourceId)) locationByOffice.set(edge.sourceId, edge.targetId);
+    const offices = officesByPlace.get(edge.targetId) ?? [];
+    if (!offices.includes(edge.sourceId)) offices.push(edge.sourceId);
+    officesByPlace.set(edge.targetId, offices);
+  }
+
+  const entityIds = new Set<string>([ownerId, ...targetIds]);
+  for (const targetId of targetIds) {
+    const place = locationByOffice.get(targetId);
+    if (place) entityIds.add(place);
+    for (const officeId of officesByPlace.get(targetId) ?? []) entityIds.add(officeId);
+  }
+  const entities = await loadDirectoryEntitiesByIds(Array.from(entityIds), env, db);
+  const byId = new Map(entities.filter((entity) => entity.available).map((entity) => [entity.id, entity]));
+  if (!byId.has(ownerId)) return [];
+
+  const eventIds = entities.filter((entity) => entity.kind === 'event').map((entity) => entity.record_id);
+  const eventRows = eventIds.length > 0
+    ? await db.select({ id: calendarEvents.id, month: calendarEvents.month }).from(calendarEvents).where(inArray(calendarEvents.id, eventIds))
+    : [];
+  const months = new Map(eventRows.map((event) => [event.id, event.month]));
+
+  const actions: ResourceAction[] = [];
+  const seen = new Set<string>();
+  for (const targetId of targetIds) {
+    const offices = officesByPlace.get(targetId);
+    const officeAtPlace = offices?.length === 1 && byId.has(offices[0]!) && byId.has(targetId) ? offices[0] : undefined;
+    const shown = officeAtPlace && ownerId !== officeAtPlace && ownerId !== targetId ? officeAtPlace : targetId;
+    const target = byId.get(shown);
+    if (!target) continue;
+    const action = entityAction(target, months);
+    if (seen.has(action.href)) continue;
+    seen.add(action.href);
+    actions.push(action);
+  }
+  return sortActions(actions);
+}
+
+export function mergeRelatedActions(primary: readonly ResourceAction[], extra: readonly ResourceAction[]) {
+  const merged = new Map<string, ResourceAction>();
+  for (const action of primary) merged.set(action.href, action);
+  for (const action of extra) if (!merged.has(action.href)) merged.set(action.href, action);
+  return sortActions([...merged.values()]);
 }
 
 /**

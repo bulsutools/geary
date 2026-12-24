@@ -224,7 +224,7 @@
         {@html cardSections.rest}
       </article>
 
-      <DirectoryRelatedRecords actions={related} />
+      <DirectoryRelatedRecords actions={related} variant="guide" />
 
       {#if sources.length > 0}
         <aside
