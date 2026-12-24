@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { isRetiredStandaloneDirectorySlug } from '#lib/directory-collections';
 import { getArticleFreshness } from '#lib/freshness';
 import { listUnresolvedLegacyRelationships } from '#lib/server/directories/relationships';
 import { loadAllDirectoriesFromDb } from '#lib/server/repositories/directories';
@@ -10,7 +11,7 @@ export const load: PageServerLoad = async ({ platform }) => {
   ]);
   return {
     unresolvedLegacy,
-    directories: dirs.map((dir) => ({
+    directories: dirs.filter((dir) => !isRetiredStandaloneDirectorySlug(dir.slug)).map((dir) => ({
       slug: dir.slug,
       title: dir.title,
       description: dir.description,

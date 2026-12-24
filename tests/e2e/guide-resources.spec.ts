@@ -256,6 +256,10 @@ test('former campus map directory redirects to standalone map and map edits pers
   await expect(page.getByRole('link', { name: /Campus Map Directory/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /University Documents/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Academic Calendar (A.Y. 2026-2027)' })).toHaveCount(0);
+  await page.goto('/admin/directories');
+  await expect(page.getByRole('link', { name: /Campus Map Directory/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Academic Calendar (A.Y. 2026-2027)' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Student Organizations/ })).toBeVisible();
   await page.goto('/directories/campus-map-directory?record=flores-hall');
   await expect(page).toHaveURL(/\/map\?building=flores-hall$/);
   await page.goto('/admin/directories/campus-map-directory?record=flores-hall');

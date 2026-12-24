@@ -232,6 +232,13 @@
       "when": 1798100000000,
       "tag": "0032_rename_student_directory_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798102800000,
+      "tag": "0033_drop_standalone_directory_collections",
+      "breakpoints": true
     }
   ]
 }
