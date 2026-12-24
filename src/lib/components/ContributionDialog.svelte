@@ -5,7 +5,7 @@
 
   let { open = $bindable(false), context, siteKey, returnFocus }: {
     open?: boolean;
-    context: { type: 'guide' | 'document' | 'directory'; slug: string; title: string; entityId?: string };
+    context: { type: 'guide' | 'document' | 'directory' | 'map' | 'calendar'; slug: string; title: string; entityId?: string };
     siteKey: string;
     returnFocus?: HTMLElement;
   } = $props();

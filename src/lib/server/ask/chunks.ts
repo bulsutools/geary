@@ -404,7 +404,7 @@ export async function buildKnowledgeChunks(runtimeEnv?: DbEnv): Promise<Knowledg
         locationId: loc.id,
         name: loc.name,
         keywords: loc.keywords ?? [],
-        text: `${loc.name} is located in ${building.name}${loc.floor ? `, ${loc.floor}` : ''}. Category: ${LOCATION_CATEGORY_LABELS[loc.category]}.${loc.notes ? ` ${loc.notes}` : ''}`,
+        text: `${loc.name} is located in ${building.name}${loc.floor ? `, ${loc.floor}` : ''}. Category: ${LOCATION_CATEGORY_LABELS[loc.category]}.${loc.notes ? ` ${loc.notes}` : ''}${loc.phone ? ` Phone: ${loc.phone}.` : ''}${loc.emails?.length ? ` Email: ${loc.emails.join(', ')}.` : ''}`,
       })),
     ];
     for (const entry of entries) {

@@ -17,4 +17,4 @@
 />
 
 <h1 class="sr-only">Academic Calendar</h1>
-<AcademicCalendar meta={data.calendar.meta} events={data.calendar.events} relationships={data.relationships} />
+<AcademicCalendar meta={data.calendar.meta} events={data.calendar.events} relationships={data.relationships} turnstileSiteKey={data.turnstileSiteKey} />

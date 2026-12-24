@@ -59,7 +59,7 @@
     label="Directory collections"
     rows={directories}
     rowKey={(dir) => dir.slug}
-    columns={['Collection', 'Type', 'Records', 'Freshness', 'Updated']}
+    columns={['Collection', 'Records', 'Freshness', 'Updated']}
     empty="No directory collections yet."
     noResults={filtersActive && data.directories.length > 0}
     bind:pageIndex
@@ -69,7 +69,6 @@
         <a href={`/admin/directories/${dir.slug}`} class={recordLink}>{dir.title}</a>
         {#if dir.description}<p class="mt-0.5 max-w-prose text-xs text-ink-secondary">{dir.description}</p>{/if}
       </td>
-      <td class="whitespace-nowrap text-ink-secondary">{dir.isEssential ? 'Essential' : 'Directory'}</td>
       <td class="tabular-nums text-ink-secondary">{dir.recordCount}</td>
       <td><FreshnessIndicator freshness={dir.freshness} /></td>
       <td class="whitespace-nowrap text-ink-secondary">{dir.updatedDate}</td>

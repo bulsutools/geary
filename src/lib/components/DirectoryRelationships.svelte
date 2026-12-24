@@ -101,7 +101,7 @@
         <select name="targetId" bind:value={targetId} required class={field}>
           <option value="">Choose a record</option>
           {#each records as record (record.id)}
-            <option value={record.id}>{record.name} · {record.collection_slug ?? 'Student Guides'}</option>
+            <option value={record.id}>{record.name} · {record.collection_slug ?? (record.kind === 'guide' ? 'Student Guides' : record.kind === 'document' ? 'Documents' : record.kind === 'event' ? 'Academic Calendar' : 'Campus Map')}</option>
           {/each}
         </select>
       </label>

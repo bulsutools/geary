@@ -109,7 +109,7 @@
       <a
         href="/"
         aria-label="Geary"
-        class={isHome
+        class={isHome && !adminUser
           ? 'group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:static md:translate-x-0 md:translate-y-0 inline-flex shrink-0 items-center gap-2.5 rounded-lg py-1 md:pr-1 text-ink-primary hover:text-brand-crimson transition-colors duration-150'
           : 'group inline-flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-1 text-ink-primary hover:text-brand-crimson transition-colors duration-150'}
       >
@@ -133,7 +133,7 @@
           />
         </span>
         <span
-          class={isHome
+          class={isHome && !adminUser
             ? 'font-heading text-lg font-extrabold tracking-tight'
             : 'sr-only md:not-sr-only font-heading text-lg font-extrabold tracking-tight'}
         >

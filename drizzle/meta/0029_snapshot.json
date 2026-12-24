@@ -685,7 +685,7 @@
         },
         "directory_entity_collection_required": {
           "name": "directory_entity_collection_required",
-          "value": "(\"directory_entities\".\"kind\" in ('guide', 'document') and \"directory_entities\".\"collection_slug\" is null) or (\"directory_entities\".\"kind\" not in ('guide', 'document') and \"directory_entities\".\"collection_slug\" is not null)"
+          "value": "(\"directory_entities\".\"kind\" = 'record' and \"directory_entities\".\"collection_slug\" is not null) or (\"directory_entities\".\"kind\" != 'record' and \"directory_entities\".\"collection_slug\" is null)"
         }
       }
     },

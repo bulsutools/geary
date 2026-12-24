@@ -1,4 +1,3 @@
-import { structuredCollection } from '#lib/directory-collections';
 import type { RequestHandler } from './$types';
 import { CALENDAR_CATEGORY_MAP } from '#lib/calendar-types';
 import { getDocumentCategoryMeta } from '#lib/documents';
@@ -135,7 +134,7 @@ export const GET: RequestHandler = async ({ platform, url }) => {
       headings: ['directory', 'organizations'],
     };
     const recordItems: UnifiedSearchItem[] =
-      structuredCollection(dir.slug) ? [] : 'isCustom' in dir
+      'isCustom' in dir
         ? dir.records.map((rec) => ({
             slug: `${dir.slug}-${rec.id}`,
             kind: 'directory',

@@ -31,6 +31,10 @@ function entityAction(entity: CanonicalEntitySummary, months: Map<string, string
         destination: 'map',
       };
     }
+    case 'park':
+    case 'gate':
+    case 'walkway':
+      return { href: '/map', label: entity.name, destination: 'map' };
     default: {
       const collection = entity.collection_slug!;
       const recordId =

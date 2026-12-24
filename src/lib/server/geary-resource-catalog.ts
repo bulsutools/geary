@@ -1,4 +1,3 @@
-import { canonicalEntityCatalog } from '#lib/server/directories/entity-catalog';
 import { sql } from 'drizzle-orm';
 import type { GearyDb } from '#lib/server/db';
 import { CALENDAR_CATEGORY_MAP, type CalendarCategory } from '#lib/calendar-types';
@@ -17,15 +16,10 @@ const catalog = sql`
     a.headings_json sections
     from articles a
   union all select 'document', slug, name, '', category, '', '', '', 1, '[]' from documents
-  union all select 'directory', slug, title, '', 'Collection', '', '', '', 1, '[]' from directory_collections where slug != 'university-documents'
+  union all select 'directory', slug, title, '', 'Collection', '', '', '', 1, '[]' from directory_collections
   union all select 'directory', r.id, json_extract(r.data_json,'$.name'), c.slug, c.title,
     coalesce(json_extract(r.data_json,'$.campus'),''), '', '', 1, '[]'
     from directory_records r join directory_collections c on c.slug=r.directory_slug
-  union all select 'directory', e.collection_slug || ':' ||
-      case when e.kind in ('park','gate','walkway') then e.kind || ':' || e.record_id else e.record_id end,
-    e.name,e.collection_slug,c.title,'','','',e.available,'[]'
-    from (${canonicalEntityCatalog}) e join directory_collections c on c.slug=e.collection_slug
-    where e.kind not in ('guide','record','document')
   union all select 'map', id, name, '', case when id like 'campus2-%' then 'Campus 2 building' else 'Building' end, 'Main Campus', '', '', interactive, '[]' from map_buildings
   union all select 'map', l.id, l.name, b.id, b.name || coalesce(' · ' || l.floor,''), 'Main Campus', '', '',
     b.interactive, '[]' from map_locations l join map_buildings b on b.id=l.building_id

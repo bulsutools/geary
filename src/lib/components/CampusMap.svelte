@@ -14,14 +14,17 @@
   import { createMapViewport } from './campus-map/viewport.svelte';
 
   import type { ResourceAction } from '#lib/resource-links';
+  import type { LocationOfficeContact } from '#lib/server/directories/public-relations';
 
   interface Props {
     relationships: Record<string, ResourceAction[]>;
+    officeContacts?: Record<string, LocationOfficeContact[]>;
+    turnstileSiteKey?: string;
     map: MapApiResponse;
     locationDocuments: Record<string, { slug: string; name: string }[]>;
   }
 
-  const { map, locationDocuments, relationships }: Props = $props();
+  const { map, locationDocuments, relationships, officeContacts = {}, turnstileSiteKey = '' }: Props = $props();
 
   function formatViewBox(vb: ViewBoxRect): string {
     return `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
@@ -436,6 +439,8 @@
     <BuildingInspector
       {locationDocuments}
       {relationships}
+      {officeContacts}
+      {turnstileSiteKey}
       {attributionLinks}
       {attributionDismissed}
       onDismissAttribution={() => (attributionDismissed = true)}
