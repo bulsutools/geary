@@ -253,4 +253,11 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
     expect(getCollegeShortLabel({ id: 'cpted', name: 'College of Professional Teacher Education (CPTEd)' })).toBe('CPTEd');
     expect(pimentel?.locations.some((l) => l.id === 'cict' || l.id === 'con')).toBe(false);
   });
+
+  test('building summaries and location notes are optional and cleared in seed data', () => {
+    expect(CAMPUS_BUILDINGS.length).toBeGreaterThan(0);
+    expect(CAMPUS_BUILDINGS.every((b) => b.summary === '')).toBe(true);
+    expect(CAMPUS_BUILDINGS.flatMap((b) => b.locations).every((l) => !l.notes)).toBe(true);
+    expect(searchCampusLocations(CAMPUS_BUILDINGS, 'Pimentel').length).toBeGreaterThan(0);
+  });
 });

@@ -218,6 +218,13 @@
       "when": 1798097195917,
       "tag": "0030_clear_map_location_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1798097863294,
+      "tag": "0031_clear_map_building_summaries",
+      "breakpoints": true
     }
   ]
 }
