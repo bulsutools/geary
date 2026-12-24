@@ -12,6 +12,8 @@
   import type { CategoryMeta } from '../../data/categories';
   import type { ArticleSource } from '#lib/articles';
   import type { ArticleFreshness } from '#lib/freshness';
+  import DirectoryRelatedRecords from './DirectoryRelatedRecords.svelte';
+  import type { ResourceAction } from '#lib/resource-links';
 
   interface Props {
     title: string;
@@ -26,6 +28,7 @@
     html: string;
     inlineCards?: Record<string, GuideCardPreview>;
     sources: ArticleSource[];
+    related?: ResourceAction[];
   }
 
   const {
@@ -41,6 +44,7 @@
     html,
     inlineCards = {},
     sources,
+    related = [],
   }: Props = $props();
 
   const cardSections = $derived.by(() => {
@@ -219,6 +223,8 @@
         {/each}
         {@html cardSections.rest}
       </article>
+
+      <DirectoryRelatedRecords actions={related} />
 
       {#if sources.length > 0}
         <aside

@@ -51,39 +51,95 @@ function entityAction(entity: CanonicalEntitySummary, months: Map<string, string
   }
 }
 
+type RelationshipEdge = { kind: string; sourceId: string; targetId: string };
+type LocatedAtEdge = { sourceId: string; targetId: string };
+
+function edgeKey(edge: RelationshipEdge) {
+  return edge.kind + '\0' + edge.sourceId + '\0' + edge.targetId;
+}
+
+function mergeEdges(edges: RelationshipEdge[], extra: readonly RelationshipEdge[]) {
+  const seen = new Set(edges.map(edgeKey));
+  for (const edge of extra) {
+    const key = edgeKey(edge);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    edges.push(edge);
+  }
+}
+
+async function loadLocatedAtEdges(db: GearyDb): Promise<LocatedAtEdge[]> {
+  return db
+    .select({ sourceId: directoryRelationships.sourceId, targetId: directoryRelationships.targetId })
+    .from(directoryRelationships)
+    .where(eq(directoryRelationships.kind, 'located-at'));
+}
+
+async function loadEdgesTouching(db: GearyDb, ids: readonly string[]): Promise<RelationshipEdge[]> {
+  const edges: RelationshipEdge[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200);
+    const rows = await db
+      .select({
+        kind: directoryRelationships.kind,
+        sourceId: directoryRelationships.sourceId,
+        targetId: directoryRelationships.targetId,
+      })
+      .from(directoryRelationships)
+      .where(or(inArray(directoryRelationships.sourceId, chunk), inArray(directoryRelationships.targetId, chunk)));
+    edges.push(...rows);
+  }
+  return edges;
+}
+
+function pairedPresentationIds(ownerIds: readonly string[], locatedAt: readonly LocatedAtEdge[]) {
+  const owners = new Set(ownerIds);
+  const paired = new Set<string>();
+  for (const edge of locatedAt) {
+    if (owners.has(edge.sourceId)) paired.add(edge.targetId);
+    if (owners.has(edge.targetId)) paired.add(edge.sourceId);
+  }
+  for (const id of owners) paired.delete(id);
+  return Array.from(paired);
+}
+
 function buildRelationshipMap(
-  edges: ReadonlyArray<{ kind: string; sourceId: string; targetId: string }>,
+  edges: ReadonlyArray<RelationshipEdge>,
   entities: readonly CanonicalEntitySummary[],
   months: Map<string, string>,
-  officeLocationEdges?: ReadonlyArray<{ sourceId: string; targetId: string }>,
+  officeLocationEdges?: ReadonlyArray<LocatedAtEdge>,
 ): Record<string, ResourceAction[]> {
   const byId = new Map<string, CanonicalEntitySummary>();
   for (const entity of entities) {
     if (entity.available) byId.set(entity.id, entity);
   }
 
-  // O(1) lookup for office -> location instead of O(N^2) edges.find().
+  // O(1) lookup for office -> place instead of O(N^2) edges.find().
   const locationByOffice = new Map<string, string>();
-  if (officeLocationEdges) {
-    for (const relation of officeLocationEdges) {
-      if (!locationByOffice.has(relation.sourceId)) {
-        locationByOffice.set(relation.sourceId, relation.targetId);
-      }
+  const officesByPlace = new Map<string, string[]>();
+  const locatedAt = officeLocationEdges ?? edges.filter((relation) => relation.kind === 'located-at');
+  for (const relation of locatedAt) {
+    if (!locationByOffice.has(relation.sourceId)) {
+      locationByOffice.set(relation.sourceId, relation.targetId);
     }
-  } else {
-    for (const relation of edges) {
-      if (relation.kind !== 'located-at') continue;
-      if (!locationByOffice.has(relation.sourceId)) {
-        locationByOffice.set(relation.sourceId, relation.targetId);
-      }
-    }
+    const offices = officesByPlace.get(relation.targetId) ?? [];
+    if (!offices.includes(relation.sourceId)) offices.push(relation.sourceId);
+    officesByPlace.set(relation.targetId, offices);
+  }
+
+  function uniqueOfficeAt(placeId: string) {
+    const offices = officesByPlace.get(placeId);
+    if (offices?.length !== 1) return;
+    const officeId = offices[0]!;
+    if (!byId.has(officeId) || !byId.has(placeId)) return;
+    return officeId;
   }
 
   const result: Record<string, ResourceAction[]> = {};
   const seenByOwner = new Map<string, Set<string>>();
 
-  function add(owner: string, targetId: string) {
-    if (!byId.has(owner)) return;
+  function addResolved(owner: string, targetId: string) {
+    if (owner === targetId || !byId.has(owner)) return;
     const target = byId.get(targetId);
     if (!target) return;
     const next = entityAction(target, months);
@@ -97,6 +153,20 @@ function buildRelationshipMap(
     (result[owner] ??= []).push(next);
   }
 
+  function add(owner: string, targetId: string) {
+    const officeAtPlace = uniqueOfficeAt(targetId);
+    const placeOfOffice = locationByOffice.get(targetId);
+    const shown =
+      officeAtPlace && owner !== officeAtPlace && owner !== targetId ? officeAtPlace : targetId;
+    addResolved(owner, shown);
+    if (officeAtPlace && owner !== officeAtPlace && owner !== targetId) {
+      addResolved(officeAtPlace, owner);
+    }
+    if (placeOfOffice && byId.has(placeOfOffice) && owner !== targetId && owner !== placeOfOffice) {
+      addResolved(placeOfOffice, owner);
+    }
+  }
+
   for (const edge of edges) {
     if (edge.kind === 'contained-in') continue;
     add(edge.sourceId, edge.targetId);
@@ -105,6 +175,10 @@ function buildRelationshipMap(
       const location = locationByOffice.get(edge.targetId);
       if (location) add(location, edge.sourceId);
     }
+  }
+
+  for (const actions of Object.values(result)) {
+    actions.sort((a, b) => a.destination.localeCompare(b.destination) || a.label.localeCompare(b.label) || a.href.localeCompare(b.href));
   }
 
   return result;
@@ -142,42 +216,27 @@ export async function loadPublicRelationshipsForEntities(
   if (ownerIds.length === 0) return {};
   const db = existingDb ?? (await getDb(env));
   const uniqueOwners = Array.from(new Set(ownerIds));
-  const edges: Array<{ kind: string; sourceId: string; targetId: string }> = [];
-
-  for (let i = 0; i < uniqueOwners.length; i += 200) {
-    const chunk = uniqueOwners.slice(i, i + 200);
-    const rows = await db
-      .select({
-        kind: directoryRelationships.kind,
-        sourceId: directoryRelationships.sourceId,
-        targetId: directoryRelationships.targetId,
-      })
-      .from(directoryRelationships)
-      .where(or(inArray(directoryRelationships.sourceId, chunk), inArray(directoryRelationships.targetId, chunk)));
-    edges.push(...rows);
-  }
+  const [edges, officeLocationEdges] = await Promise.all([
+    loadEdgesTouching(db, uniqueOwners),
+    loadLocatedAtEdges(db),
+  ]);
+  const pairedIds = pairedPresentationIds(uniqueOwners, officeLocationEdges);
+  if (pairedIds.length > 0) mergeEdges(edges, await loadEdgesTouching(db, pairedIds));
 
   if (edges.length === 0) return {};
 
   const entityIds = new Set<string>(uniqueOwners);
-  const officeIds = new Set<string>();
   for (const edge of edges) {
     if (edge.kind === 'contained-in') continue;
     entityIds.add(edge.sourceId);
     entityIds.add(edge.targetId);
-    if (edge.kind === 'issued-by') officeIds.add(edge.targetId);
+  }
+  for (const edge of officeLocationEdges) {
+    entityIds.add(edge.sourceId);
+    entityIds.add(edge.targetId);
   }
 
-  const officeList = Array.from(officeIds);
-  const [entities, officeLocationEdges] = await Promise.all([
-    loadDirectoryEntitiesByIds(Array.from(entityIds), env, db),
-    officeList.length > 0
-      ? db
-          .select({ sourceId: directoryRelationships.sourceId, targetId: directoryRelationships.targetId })
-          .from(directoryRelationships)
-          .where(eq(directoryRelationships.kind, 'located-at'))
-      : Promise.resolve([]),
-  ]);
+  const entities = await loadDirectoryEntitiesByIds(Array.from(entityIds), env, db);
 
   const eventIds = entities.filter((e) => e.kind === 'event').map((e) => e.record_id);
   const eventRows =
@@ -226,8 +285,9 @@ export async function loadPublicRelationshipsByPrefix(
     .from(directoryRelationships)
     .where(or(like(directoryRelationships.sourceId, pattern), like(directoryRelationships.targetId, pattern)));
 
+  const officeLocationEdges = await loadLocatedAtEdges(db);
   const issuedByOfficeEdges =
-    prefix === 'location:'
+    prefix === 'location:' || prefix === 'building:'
       ? await db
           .select({
             kind: directoryRelationships.kind,
@@ -238,18 +298,17 @@ export async function loadPublicRelationshipsByPrefix(
           .where(eq(directoryRelationships.kind, 'issued-by'))
       : [];
 
-  const allEdges = [...edges, ...issuedByOfficeEdges];
+  const allEdges = [...edges];
+  mergeEdges(allEdges, issuedByOfficeEdges);
+  if (prefix === 'location:' || prefix === 'building:') {
+    const pairedOffices = officeLocationEdges
+      .filter((edge) => edge.targetId.startsWith(prefix))
+      .map((edge) => edge.sourceId);
+    if (pairedOffices.length > 0) mergeEdges(allEdges, await loadEdgesTouching(db, pairedOffices));
+  }
   if (allEdges.length === 0) return {};
 
   const entityIds = new Set<string>();
-  const officeLocationEdges =
-    issuedByOfficeEdges.length > 0
-      ? await db
-          .select({ sourceId: directoryRelationships.sourceId, targetId: directoryRelationships.targetId })
-          .from(directoryRelationships)
-          .where(eq(directoryRelationships.kind, 'located-at'))
-      : [];
-
   for (const edge of allEdges) {
     if (edge.kind === 'contained-in') continue;
     entityIds.add(edge.sourceId);
@@ -271,12 +330,7 @@ export async function loadPublicRelationshipsByPrefix(
       : [];
   const months = new Map(eventRows.map((event) => [event.id, event.month]));
 
-  const fullMap = buildRelationshipMap(
-    allEdges,
-    entities,
-    months,
-    officeLocationEdges.length > 0 ? officeLocationEdges : undefined,
-  );
+  const fullMap = buildRelationshipMap(allEdges, entities, months, officeLocationEdges);
   const scoped: Record<string, ResourceAction[]> = {};
   for (const [key, actions] of Object.entries(fullMap)) {
     if (key.startsWith(prefix)) scoped[key] = actions;

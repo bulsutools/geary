@@ -12,6 +12,7 @@ import { logServerError } from '#lib/server/log';
 import { loadArticleBySlug } from '#lib/server/repositories/articles';
 import { loadLegacyArticleToDocumentSlug } from '#lib/server/repositories/documents';
 import { loadLegacyArticleToDirectorySlug } from '#lib/server/repositories/directories';
+import { loadPublicRelationshipsForEntity } from '#lib/server/directories/public-relations';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   const db = await getDb(platform?.env);
@@ -68,9 +69,14 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     logServerError(err, { scope: 'guides.inlineCards', route: url.pathname });
     return {};
   });
+  const related = await loadPublicRelationshipsForEntity('guide:' + article.slug, platform?.env, db).catch((err) => {
+    logServerError(err, { scope: 'guides.related', route: url.pathname });
+    return [];
+  });
 
   return {
     inlineCards,
+    related,
     guideSlug: article.slug,
     turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     activeCategory: categoryMeta.slug,

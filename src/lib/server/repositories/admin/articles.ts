@@ -5,6 +5,7 @@ import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import { articles, categorySettings } from '#lib/server/db/schema';
 import { syncGuideReferences } from '#lib/server/directories/sync-references';
+import { clearAcreState } from '#lib/server/directories/acre';
 import { validateGuideCardResources } from '#lib/server/guide-card-resolution';
 import { compileArticle } from '#lib/server/markdown';
 import { recordAudit, slugPattern, type AdminRuntimeEnv } from './shared';
@@ -117,6 +118,7 @@ export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv
   if (!existing) throw new Error('Article not found.');
 
   await db.delete(articles).where(eq(articles.slug, slug));
+  await clearAcreState(db, 'guide:' + slug);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',

@@ -10,6 +10,7 @@
   import DocumentResources from '#lib/components/documents/DocumentResources.svelte';
   import DocumentSources from '#lib/components/documents/DocumentSources.svelte';
   import DocumentSummary from '#lib/components/documents/DocumentSummary.svelte';
+  import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
 
   let contributionOpen = $state(false);
@@ -72,6 +73,7 @@
     {#if doc.sources && doc.sources.length > 0}
       <DocumentSources sources={doc.sources} />
     {/if}
+    <DirectoryRelatedRecords actions={data.related} />
     <ContributionPrompt kind="document" onSuggest={suggestEdit} />
   </div>
 </div>

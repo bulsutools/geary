@@ -20,6 +20,7 @@ import { CATEGORY_ICONS, type CategoryIcon } from '../../../../data/categories';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import { directoryCollections, directoryRecords } from '#lib/server/db/schema';
+import { indexResource, clearAcreState } from '#lib/server/directories/acre';
 import { ensureDirectoriesSeeded } from '#lib/server/repositories/directories';
 import { recordAudit, slugPattern, type AdminRuntimeEnv } from './shared';
 
@@ -276,6 +277,7 @@ export async function upsertDirectoryRecord(
           updatedAt: now,
         },
       });
+    await indexResource(tx, 'record:' + compositeId);
   });
 
   await recordAudit(db, {
@@ -308,6 +310,7 @@ export async function deleteDirectoryRecord(
   if (deleted.length === 0) {
     throw new Error(`Record "${recordId}" not found in ${directorySlug}`);
   }
+  await clearAcreState(db, 'record:' + compositeId);
 
   let label = recordId;
   try {

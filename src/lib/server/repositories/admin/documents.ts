@@ -3,7 +3,8 @@ import { documentSchema, type DocumentFrontmatter } from '#lib/document-schema';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import { documents } from '#lib/server/db/schema';
-import { syncDocumentIssuer } from '#lib/server/directories/sync-references';
+import { syncDocumentIssuer, syncDocumentReferences } from '#lib/server/directories/sync-references';
+import { clearAcreState } from '#lib/server/directories/acre';
 import { ensureDocumentsSeeded } from '#lib/server/repositories/documents';
 import { recordAudit, slugPattern, type AdminRuntimeEnv } from './shared';
 
@@ -49,6 +50,7 @@ export async function upsertDocument(
   await db.transaction(async (tx) => {
     await tx.insert(documents).values(values).onConflictDoUpdate({ target: documents.slug, set: values });
     await syncDocumentIssuer(tx, parsed);
+    await syncDocumentReferences(tx, parsed.slug);
   });
 
   await recordAudit(db, {
@@ -105,6 +107,7 @@ export async function deleteDocument(
   if (deleted.length === 0) {
     throw new Error(`Document "${slug}" not found`);
   }
+  await clearAcreState(db, 'document:' + slug);
 
   await recordAudit(db, {
     actorLogin,

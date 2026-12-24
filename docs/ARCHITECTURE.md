@@ -110,6 +110,12 @@ Directories owns tabular reference collections stored in `directory_collections`
 
 `directory_entities` registers stable identities across all domains. Database triggers create and remove identities with their source rows. Only `record` entities belong to a `directory_collections` row (`collection_slug IS NOT NULL`); standalone domain entities (`guide`, `document`, `building`, `location`, `college`, `park`, `gate`, `walkway`, `event`) carry `collection_slug IS NULL`. `directory_relationships` constrains endpoints with foreign keys, prevents duplicate edges, and limits single-valued office location, document issuer, and containment relationships. Building containment derives from the typed parent foreign keys.
 
+### 3.7 Automatic Cross-Reference Engine (ACRE)
+
+ACRE treats `directory_relationships` as the derived reference index. On resource create, update, publish, unpublish, and delete, it extracts explicit Markdown links, HTML hrefs, guide cards, structured href fields, and directory/map URLs, then resolves them to canonical entity IDs. Detection is deterministic: no fuzzy title matching and no plain-text mentions. External links, self-references, and generated Related Resources markup are excluded.
+
+Derived `references` edges use `acre:` identifiers and are reconciled per source resource. Structured edges (`located-at`, `issued-by`, `contained-in`, `organized-by`, `requires`) and unmatched manual `references` stay until they can be reconstructed from authoritative fields. Unresolved internal hrefs and indexing failures are stored in `acre_unresolved_references` and `acre_index_state`. Public pages query incoming and structured relationships by entity ID; they do not extract references or scan the full catalog. When an office directory record and its campus-map place both represent the same office, Related Resources shows the directory record once and uses that office page as the destination. Each presentation still links to the other. Administrators inspect, reindex, and rebuild the index at `/admin/references`.
+
 Former `/directories/university-documents`, `/directories/campus-map-directory`, and `/directories/academic-calendar-ay-2026-2027` URLs (and their legacy aliases and admin equivalents) redirect permanently (301) to `/documents`, `/map`, and `/calendar`, preserving deep-linked records.
 
 ## 4. Component architecture and responsibilities
@@ -347,7 +353,7 @@ geary/
 ├── docs/                            # Authoritative ISO-aligned project specifications
 │   ├── ARCHITECTURE.md              # This Software Architecture Document
 │   ├── API.md                       # Public /api/v1/* endpoint reference
-│   ├── TESTING.md                   # ISO 25010 / 29148 Lean Verification & Testing Spec
+│   ├── TESTING.md                   # ISO 25010 / 29148 Lean Verification & Testing Spec, including ACRE (`TC-UNIT-11`)
 │   ├── DESIGN_SYSTEM.md             # ISO 25010 / WCAG 2.1 Design System Specification
 │   └── WRITING_FRAMEWORK.md         # Editorial, tone & humanizer writing standard
 ├── AGENTS.md                        # Repository agent development instructions
