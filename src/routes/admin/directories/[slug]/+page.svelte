@@ -1,6 +1,5 @@
 <script lang="ts">
   import AdminCalendarEditor from '#lib/components/AdminCalendarEditor.svelte';
-  import AdminDocumentEditor from '#lib/components/AdminDocumentEditor.svelte';
   import DirectoryRelationships from '#lib/components/DirectoryRelationships.svelte';
   import TypedDirectoryEditor from '#lib/components/TypedDirectoryEditor.svelte';
   import { enhance } from '$app/forms';
@@ -74,7 +73,7 @@
   } : {});
   const registerHeader = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
   $effect(() => {
-    if (data.typedDocument || data.typedCalendar || data.typed) return;
+    if (data.typedCalendar || data.typed) return;
     return registerHeader(directoryHeaderActions, undefined, { title: 'Edit Directory', backHref: '/admin/directories' });
   });
 </script>
@@ -86,10 +85,7 @@
   </div>
 {/snippet}
 
-{#if data.typedDocument}
-  <a href="/admin/directories/university-documents" class="mb-3 text-sm text-ink-secondary">← University Documents</a>
-  <AdminDocumentEditor mode="edit" document={data.typedDocument} offices={data.offices} verifierName={data.verifierName} saveAction={'?/save&record=' + encodeURIComponent(data.typedDocument.slug)} verifyAction={'?/verifyToday&record=' + encodeURIComponent(data.typedDocument.slug)} errorMessage={form?.error} savedMessage={form?.savedDocument ? 'Document saved.' : null} />
-{:else if data.typedCalendar}
+{#if data.typedCalendar}
   <a href="/admin/directories/academic-calendar-ay-2026-2027" class="mb-3 text-sm text-ink-secondary">← Academic Calendar (A.Y. 2026-2027)</a>
   <AdminCalendarEditor data={data.typedCalendar} {form} />
 {:else if data.typed}
@@ -168,7 +164,7 @@
           updatedDate = dir.updatedDate.toISOString().slice(0, 10);
         }
       }} class="grid w-full gap-5 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-        <input type="hidden" name="sourcesJson" value={JSON.stringify(sources.map(({ label, url }) => ({ label, ...(url?.trim() ? { url } : {}) })))} />
+        <input type="hidden" name="sourcesJson" value={JSON.stringify(sources.filter(({ label, url }) => label.trim() || url?.trim()).map(({ label, url }) => ({ label, ...(url?.trim() ? { url } : {}) })))} />
         <input type="hidden" name="verificationAction" value={verificationAction} />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -206,7 +202,7 @@
           {#each sources as source, index (index)}
             <div class="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
               <label class="grid min-w-0 gap-1 text-sm">Source name
-                <input required class={field + ' min-w-0'} bind:value={source.label} />
+                <input class={field + ' min-w-0'} bind:value={source.label} />
               </label>
               <label class="grid min-w-0 gap-1 text-sm">Source URL (optional)
                 <input type="url" class={field + ' min-w-0'} bind:value={source.url} />

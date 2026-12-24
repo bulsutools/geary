@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
       resources: [],
       notices: [],
       faqs: [],
-      sources: [{ label: '', url: '' }],
+      sources: [],
       updatedDate: new Date().toISOString().slice(0, 10),
     },
   };

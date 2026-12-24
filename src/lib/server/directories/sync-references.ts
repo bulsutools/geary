@@ -9,7 +9,10 @@ type WriteDb = Pick<GearyDb, 'select' | 'insert' | 'delete'>;
 
 export function resourceEntityId(href: string) {
   const ref = contextualTarget(href);
-  if (!ref) return;
+  return ref && entityIdFor(ref);
+}
+
+function entityIdFor(ref: NonNullable<ReturnType<typeof contextualTarget>>) {
   switch (ref.domain) {
     case 'guide': return 'guide:' + ref.id;
     case 'document': return 'document:' + ref.id;
@@ -23,8 +26,14 @@ export async function syncGuideReferences(db: WriteDb, slug: string, html: strin
   const sourceId = 'guide:' + slug;
   await db.delete(directoryRelationships).where(and(eq(directoryRelationships.sourceId, sourceId), like(directoryRelationships.id, 'guide-card:%')));
   for (const { card } of guideCardSlots(html)) {
-    let targetId = card && resourceEntityId(card.href);
     const ref = card && contextualTarget(card.href);
+    // Cards saved against the former University Documents directory point at the standalone document.
+    if (ref?.domain === 'directory' && (ref.id === 'university-documents' || ref.id.startsWith('university-documents:'))) {
+      ref.domain = 'document';
+      ref.id = ref.id.slice('university-documents:'.length) || ref.id;
+      if (ref.id === 'university-documents') continue;
+    }
+    let targetId = card && resourceEntityId(card.href) && ref ? entityIdFor(ref) : undefined;
     if (ref?.domain === 'directory' && ref.id.includes(':')) {
       const separator = ref.id.indexOf(':');
       const collection = ref.id.slice(0, separator);

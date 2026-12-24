@@ -117,7 +117,7 @@ const studentOrganizationsDirectorySchema = z.object({
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
-  sources: z.array(directorySourceSchema).min(1),
+  sources: z.array(directorySourceSchema).default([]),
   records: z.array(studentOrgRecordSchema),
 });
 
@@ -129,7 +129,7 @@ const programsDirectorySchema = z.object({
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
-  sources: z.array(directorySourceSchema).min(1),
+  sources: z.array(directorySourceSchema).default([]),
   records: z.array(programRecordSchema),
 });
 
@@ -141,7 +141,7 @@ const officesDirectorySchema = z.object({
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
-  sources: z.array(directorySourceSchema).min(1),
+  sources: z.array(directorySourceSchema).default([]),
   records: z.array(officeRecordSchema),
 });
 
@@ -154,7 +154,7 @@ const customDirectorySchema = z.object({
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
   verifiedBy: z.string().trim().min(1).optional(),
-  sources: z.array(directorySourceSchema).min(1),
+  sources: z.array(directorySourceSchema).default([]),
   records: z.array(customRecordSchema).default([]),
 });
 

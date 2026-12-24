@@ -45,7 +45,7 @@ export async function createDirectoryCollection(
   if (!title || !description) {
     throw new Error('Title and description are required.');
   }
-  const sources = z.array(directorySourceSchema).min(1).parse(input.sources);
+  const sources = z.array(directorySourceSchema).parse(input.sources);
   const icon = CATEGORY_ICONS.includes(input.icon) ? input.icon : 'document';
 
   const db = await getDb(runtimeEnv);
@@ -104,7 +104,7 @@ export async function updateDirectoryCollection(
     const title = input.title.trim();
     const description = input.description.trim();
     if (!title || !description) throw new Error('Title and description are required.');
-    const sources = z.array(directorySourceSchema).min(1).parse(input.sources);
+    const sources = z.array(directorySourceSchema).parse(input.sources);
     Object.assign(changes, {
       title,
       description,

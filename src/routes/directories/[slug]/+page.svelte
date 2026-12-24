@@ -9,6 +9,7 @@
   import { cellText, toDirectoryRow, type DirectoryColumn, type DirectoryRow } from '#lib/directory-row';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import { Select } from 'bits-ui';
   import { tick } from 'svelte';
   import type { PageProps } from './$types';
 
@@ -17,7 +18,7 @@
   const rows = $derived(dir.records.map(toDirectoryRow));
   const visibleColumns = $derived(
     dir.columns.filter(({ type }) => !(
-      (dir.slug === 'academic-calendar-ay-2026-2027' || dir.slug === 'university-documents') && type === 'links'
+      dir.slug === 'academic-calendar-ay-2026-2027' && type === 'links'
     )),
   );
   const linkedRecord = $derived(rows.find(({ id }) => id === page.url.searchParams.get('record')));
@@ -34,6 +35,11 @@
   let contributionOpen = $state(false);
   let contributionTrigger = $state<HTMLElement>();
   const control = 'max-w-full min-w-0 rounded-lg border border-border-strong bg-surface-card px-3 py-2 text-sm';
+  const trigger = control + ' flex cursor-pointer items-center justify-between gap-2 text-left text-ink-primary';
+  const item = 'flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:font-semibold';
+  const menu = 'geary-popover z-50 max-h-72 min-w-[var(--bits-select-anchor-width)] overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg';
+  // bits-ui treats '' as "no value", so the "All" option uses a sentinel.
+  const ALL = '\0all';
   function suggestEdit(event: MouseEvent) {
     contributionRecord = linkedRecord;
     contributionTrigger = event.currentTarget as HTMLElement;
@@ -71,6 +77,10 @@
     detailsTrigger = event.currentTarget as HTMLButtonElement;
     detailsOpen = true;
   }
+  function linksOf(row: DirectoryRow | undefined) {
+    return row && Array.isArray(row.values.links) ? row.values.links.filter((l) => dir.slug !== 'campus-map-directory' || !l.url.startsWith('/map')) : [];
+  }
+
 </script>
 
 {#snippet cell(column: DirectoryColumn, row: DirectoryRow)}
@@ -115,19 +125,43 @@
     {/if}
     <div class="flex flex-wrap gap-2">
       <input type="search" aria-label="Search directory" placeholder="Search entries…" class={control} bind:value={query} />
-      <select aria-label="Sort directory" class={control + ' md:hidden'} bind:value={sort}>
-        {#each dir.columns as column (column.key)}<option value={column.key}>{column.label}</option>{/each}
-      </select>
-      <button type="button" class={control + ' md:hidden'} onclick={() => (descending = !descending)}>
+      <div class="relative min-w-0 md:hidden">
+        <svg aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M6 12h12M10 18h4" /></svg>
+        <Select.Root type="single" bind:value={sort}>
+          <Select.Trigger aria-label="Sort directory by" class={trigger + ' w-full pl-9'}>
+            <span class="truncate">{dir.columns.find(({ key }) => key === sort)?.label ?? sort}</span>
+            <svg aria-hidden="true" class="size-4 shrink-0 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Content sideOffset={6} class={menu}>
+              {#each dir.columns as column (column.key)}
+                <Select.Item value={column.key} label={column.label} class={item}>{column.label}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Portal>
+        </Select.Root>
+      </div>
+      <button type="button" aria-label={`Sort order: ${descending ? 'descending' : 'ascending'}`} class={control + ' inline-flex items-center gap-2 md:hidden'} onclick={() => (descending = !descending)}>
+        <svg aria-hidden="true" class="size-4 shrink-0 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{#if descending}<path d="M12 5v14M6 13l6 6 6-6" />{:else}<path d="M12 19V5M6 11l6-6 6 6" />{/if}</svg>
         {descending ? 'Descending' : 'Ascending'}
       </button>
       {#each dir.columns.filter(({ filter, type }) => filter && type !== 'name' && type !== 'links') as column (column.key)}
         {@const options = [...new Set(rows.map((row) => sortValue(row, column.key)).filter(Boolean))].sort()}
         {#if options.length}
-          <select aria-label={column.label} class={control} value={filters[column.key] ?? ''} onchange={(e) => (filters[column.key] = e.currentTarget.value)}>
-            <option value="">All {column.label}</option>
-            {#each options as option (option)}<option value={option}>{option}</option>{/each}
-          </select>
+          <Select.Root type="single" value={filters[column.key] || ALL} onValueChange={(v) => (filters[column.key] = v === ALL ? '' : v)}>
+            <Select.Trigger aria-label={column.label} class={trigger}>
+              <span class="truncate">{filters[column.key] || `All ${column.label}`}</span>
+              <svg aria-hidden="true" class="size-4 shrink-0 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+            </Select.Trigger>
+            <Select.Portal>
+              <Select.Content sideOffset={6} class={menu}>
+                <Select.Item value={ALL} label={`All ${column.label}`} class={item}>All {column.label}</Select.Item>
+                {#each options as option (option)}
+                  <Select.Item value={option} label={option} class={item}>{option}</Select.Item>
+                {/each}
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
         {/if}
       {/each}
     </div>
@@ -185,7 +219,7 @@
 {#if details}
   <EntryDetailsDialog bind:open={detailsOpen} title={details.name} description={details.subtitle || dir.title} origin="directory" returnFocus={detailsTrigger}>
     <dl class="mt-3 space-y-3 text-sm">
-      {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'campus-map-directory' && type === 'links')) as column (column.key)}
+      {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'campus-map-directory' && type === 'links' && !linksOf(details).length)) as column (column.key)}
         <div>
           <dt class="font-semibold">{column.label}</dt>
           <dd>
@@ -250,13 +284,6 @@
         {#if calendarLink}
           <a href={calendarLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
             View on Academic Calendar
-          </a>
-        {/if}
-      {:else if dir.slug === 'university-documents'}
-        {@const docLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/documents')) : undefined}
-        {#if docLink}
-          <a href={docLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
-            View document
           </a>
         {/if}
       {/if}

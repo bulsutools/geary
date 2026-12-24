@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
   import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
+  import PencilIcon from '#lib/components/PencilIcon.svelte';
   import type { DirectoryLink } from '#lib/directory-schema';
   import { mapLocationLinks } from '#lib/map-location-links';
   import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
@@ -318,12 +319,19 @@
             <div class="mt-1.5 flex flex-wrap items-center gap-2">
               <a
                 href={'/directories/campus-map-directory?record=' + encodeURIComponent(selectedBuilding.id)}
-                class="inline-flex items-center rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
               >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
                 View directory entry
               </a>
               {#if page.data.adminUser}
-                <a href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)} class="text-xs font-semibold text-brand-crimson hover:underline">Edit Building</a>
+                <a
+                  href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)}
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                >
+                  <PencilIcon />
+                  Edit Building
+                </a>
               {/if}
             </div>
           </div>
@@ -449,7 +457,18 @@
                 >
                   <span>
                     <span class="block text-sm font-semibold text-ink-primary">{loc.name}</span>
-                    <span class="mt-0.5 block text-xs font-medium text-ink-secondary">{getLocationType(loc)}{floorLabel ? ` · ${floorLabel}` : ''}</span>
+                    <span class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-ink-secondary">
+                      <span class="inline-flex items-center gap-1">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>
+                        {getLocationType(loc)}
+                      </span>
+                      {#if floorLabel}
+                        <span class="inline-flex items-center gap-1">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18" /><path d="m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18" /></svg>
+                          {floorLabel}
+                        </span>
+                      {/if}
+                    </span>
                   </span>
                   <span aria-hidden="true" class="text-ink-secondary">›</span>
                 </button>
@@ -471,13 +490,20 @@
     {#if details.directoryRecordId}
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <a
-          class="inline-flex items-center rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
           href={'/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}
         >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
           View directory entry
         </a>
         {#if page.data.adminUser}
-          <a class="text-sm font-semibold text-brand-crimson hover:underline" href={'/admin/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}>Edit Location</a>
+          <a
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+            href={'/admin/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}
+          >
+            <PencilIcon />
+            Edit Location
+          </a>
         {/if}
       </div>
     {/if}

@@ -1,3 +1,4 @@
+import { universityDocumentsRedirect } from '#lib/directory-collections';
 import { renamedDirectorySlug } from '#lib/directory-collections';
 import {
   loadLocationOfficeContacts,
@@ -15,10 +16,16 @@ import { requestOrigin } from '#lib/seo-runtime';
 import { getDb } from '#lib/server/db';
 import { logServerError } from '#lib/server/log';
 import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories';
+import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   const renamed = renamedDirectorySlug(params.slug);
   if (renamed) redirect(301, `/directories/${renamed}${url.search}`);
+  if (params.slug === 'university-documents') {
+    const record = url.searchParams.get('record');
+    const document = record ? await loadDocumentBySlugFromDb(record, platform?.env) : undefined;
+    redirect(301, universityDocumentsRedirect(document?.slug, false));
+  }
   if (params.slug === 'bulsu-offices') {
     redirect(301, `/directories/satellite-campus-offices${url.search}`);
   }

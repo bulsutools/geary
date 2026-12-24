@@ -17,7 +17,7 @@
   const allRows = $derived(directory.records.map(toDirectoryRow));
   const visibleColumns = $derived(
     directory.columns.filter(({ type }) => !(
-      (directory.slug === 'academic-calendar-ay-2026-2027' || directory.slug === 'university-documents') && type === 'links'
+      directory.slug === 'academic-calendar-ay-2026-2027' && type === 'links'
     )),
   );
 
