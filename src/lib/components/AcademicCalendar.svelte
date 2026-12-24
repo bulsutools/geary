@@ -17,14 +17,10 @@
   import CalendarSearch from './calendar/CalendarSearch.svelte';
 
   import type { ResourceAction } from '#lib/resource-links';
-  import type { PublicVerificationChip } from '#lib/freshness';
-  import VerificationChip from '#lib/components/VerificationChip.svelte';
-
-  const { events, meta, relationships = {}, turnstileSiteKey, reliabilityChip = null, onAdd, onEdit, onDelete, headerAction }: {
+  const { events, meta, relationships = {}, turnstileSiteKey, onAdd, onEdit, onDelete, headerAction }: {
     events: readonly CalendarEvent[];
     relationships?: Record<string, ResourceAction[]>;
     turnstileSiteKey?: string;
-    reliabilityChip?: PublicVerificationChip | null;
     meta: typeof ACADEMIC_CALENDAR_META;
     onAdd?: (date: string, trigger?: HTMLElement) => void;
     onEdit?: (event: CalendarEvent, trigger?: HTMLElement) => void;
@@ -187,11 +183,6 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && searchOpen && !contextOpen && !filtersOpen) closeSearch(); }} />
 
 <div class="flex h-full min-h-0 flex-col">
-  {#if reliabilityChip}
-    <div class="shrink-0 border-b border-border-subtle px-3 py-2">
-      <VerificationChip chip={reliabilityChip} />
-    </div>
-  {/if}
 <section bind:this={workspace} data-calendar-workspace-ready={Boolean(workspace)} aria-label="BulSU Academic Calendar events" class="flex min-h-0 flex-1">
     <aside id="calendar-sidebar" aria-label="Calendar sidebar" class="hidden w-64 shrink-0 flex-col border-r border-border-subtle md:flex">
       <div class="min-h-0 space-y-4 overflow-y-auto p-3">

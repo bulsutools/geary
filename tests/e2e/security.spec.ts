@@ -448,7 +448,8 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
       await page.goto(`/guides/${slug}`);
-      await expect(page.getByText(verifierText, { exact: true })).toBeVisible();
+      await expect(page.getByText(/^Last verified \d{4}-\d{2}-\d{2}$/)).toBeVisible();
+      await expect(page.getByText(verifierText, { exact: true })).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Editor test source' })).toHaveAttribute('href', 'https://example.com/source');
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/admin/articles/${slug}`);
@@ -465,6 +466,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
       await page.goto(`/guides/${slug}`);
+      await expect(page.getByText(/^Last verified \d{4}-\d{2}-\d{2}$/)).toHaveCount(0);
       await expect(page.getByText(verifierText, { exact: true })).toHaveCount(0);
     } finally {
       await request.post('/admin/articles?/delete', { headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` }, form: { slug } });

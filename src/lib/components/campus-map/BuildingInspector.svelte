@@ -10,8 +10,6 @@
   import type { ResourceAction } from '#lib/resource-links';
   import type { LocationOfficeContact } from '#lib/server/directories/public-relations';
   import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
-  import VerificationChip from '#lib/components/VerificationChip.svelte';
-  import { publicChipForRecord } from '#lib/public-reliability';
   import { animateValue, type AnimationControl } from '#lib/animate';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -548,10 +546,7 @@
       </section>
     {/if}
     {#if activeDetails.notes}<p class="mt-3 text-sm text-ink-secondary">{activeDetails.notes}</p>{/if}
-    <div class="mt-2 flex flex-wrap items-center gap-2">
-      {#if activeDetails.lastVerifiedAt}<p class="text-xs text-ink-secondary">Last verified {activeDetails.lastVerifiedAt.slice(0, 10)}</p>{/if}
-      <VerificationChip chip={publicChipForRecord(activeDetails)} />
-    </div>
+    {#if activeDetails.lastVerifiedAt}<p class="mt-2 text-xs text-ink-secondary">Last verified {activeDetails.lastVerifiedAt.slice(0, 10)}</p>{/if}
     {#if contacts.length > 0}
       <section class="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm" aria-label="Contact">
         <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-secondary">Contact</h3>

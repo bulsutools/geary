@@ -192,7 +192,7 @@
         <p class="text-xs font-medium text-ink-secondary">
           Last Updated: {formattedDate}
         </p>
-        <MetadataChips {lastVerifiedAt} {verifiedBy} {chip} {formattedDate} class="w-full sm:w-auto" />
+        <MetadataChips {lastVerifiedAt} {verifiedBy} {formattedDate} class="w-full sm:w-auto" />
       </div>
 
       <ShareControls {title} {articleUrl} kind="student guide" />
