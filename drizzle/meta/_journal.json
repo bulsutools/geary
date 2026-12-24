@@ -211,6 +211,13 @@
       "when": 1798092870432,
       "tag": "0029_standalone_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798097195917,
+      "tag": "0030_clear_map_location_notes",
+      "breakpoints": true
     }
   ]
 }

@@ -1383,7 +1383,6 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "name": "Cnet Centronet",
         "floor": "Near Natividad",
         "category": "student-services",
-        "notes": "Printing Services",
         "keywords": [
           "Cnet",
           "Centronet",
@@ -1398,7 +1397,6 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "name": "Office Depot",
         "floor": "Near Natividad",
         "category": "student-services",
-        "notes": "Printing Services",
         "keywords": [
           "Office Depot",
           "Printing",
@@ -2067,7 +2065,6 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "tindahan-ni-ka-ekek",
         "name": "Tindahan ni Ka Ekek",
         "category": "food",
-        "notes": "Sari-sari Store",
         "keywords": [
           "Tindahan ni Ka Ekek",
           "Ka Ekek",
@@ -2083,7 +2080,6 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "campus-chicken",
         "name": "Campus Chicken",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": [
           "Campus Chicken",
           "Chicken",
@@ -2097,119 +2093,102 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
         "id": "merienda-place",
         "name": "Merienda Place",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Merienda Place", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "prinzjer-variety-store",
         "name": "Prinzjer Variety Store",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Prinzjer Variety Store", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "goto-my-love",
         "name": "Goto My Love",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Goto My Love", "Goto", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "bench-warmer-cafe",
         "name": "Bench Warmer Cafe",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Bench Warmer Cafe", "Cafe", "CON Canteen", "Food Stall", "Food", "Drinks"]
       },
       {
         "id": "mother-and-son-food-hub",
         "name": "Mother & Son Food Hub",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Mother & Son Food Hub", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "hwai-ting-k-mart",
         "name": "Hwai Ting K-Mart",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Hwai Ting K-Mart", "K-Mart", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "dongs-sizzling-sizzler-food-house",
         "name": "Dong's Sizzling Sizzler Food House",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Dong's Sizzling Sizzler Food House", "Sizzler", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "jerelles",
         "name": "Jerelle's",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Jerelle's", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "wells-sulog",
         "name": "Wells Sulog",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Wells Sulog", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "corita-food-hub",
         "name": "Corita Food Hub",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Corita Food Hub", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "kuya-rollys-bj-buko-juice-stall",
         "name": "Kuya Rolly's BJ Buko Juice Stall",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Kuya Rolly's BJ Buko Juice Stall", "Buko Juice", "CON Canteen", "Food Stall", "Food", "Drinks"]
       },
       {
         "id": "end-diner",
         "name": "E.N.D. Diner",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["E.N.D. Diner", "Diner", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "wok-n-run",
         "name": "Wok-N-Run",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Wok-N-Run", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "mommy-ali-snack-kiosk",
         "name": "Mommy Ali Snack Kiosk",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Mommy Ali Snack Kiosk", "CON Canteen", "Food Stall", "Food", "Snacks"]
       },
       {
         "id": "nengs-food-stall",
         "name": "Neng's Food Stall",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Neng's Food Stall", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "sonny-and-mila-cuisine",
         "name": "Sonny & Mila Cuisine",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Sonny & Mila Cuisine", "CON Canteen", "Food Stall", "Food", "Meals"]
       },
       {
         "id": "senor-caroluna-lutong-bahay",
         "name": "Señor Caroluna Lutong Bahay",
         "category": "food",
-        "notes": "Food Stall",
         "keywords": ["Señor Caroluna Lutong Bahay", "Lutong Bahay", "CON Canteen", "Food Stall", "Food", "Meals"]
       }
     ]
