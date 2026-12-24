@@ -40,7 +40,7 @@
     <p class="text-xs font-medium text-ink-secondary">
       Last Updated: {formattedDate}
     </p>
-    <MetadataChips {lastVerifiedAt} {verifiedBy} {chip} {formattedDate} />
+    <MetadataChips {lastVerifiedAt} {verifiedBy} {formattedDate} />
     </div>
     <ShareControls title={title} articleUrl={pageUrl} kind="directory" />
   </div>
