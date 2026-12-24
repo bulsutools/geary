@@ -158,6 +158,8 @@ export function createMapViewport() {
         };
       },
       onComplete: () => {
+        // Snap exactly: start + (target - start) * 1 can leave float noise (e.g. -119.99999999999999).
+        viewBox = target;
         targetViewBox = null;
         focusAnimation = undefined;
       },
