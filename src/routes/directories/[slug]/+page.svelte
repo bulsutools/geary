@@ -6,6 +6,7 @@
   import DirectoryHeader from '#lib/components/directories/DirectoryHeader.svelte';
   import DirectorySources from '#lib/components/directories/DirectorySources.svelte';
   import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
+  import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import { cellText, toDirectoryRow, type DirectoryColumn, type DirectoryRow } from '#lib/directory-row';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
@@ -243,6 +244,7 @@
         </div>
       {/each}
     </dl>
+    <DirectoryRelatedRecords actions={data.relationships['record:' + dir.slug + ':' + details.id]} />
     <div class="mt-4 flex flex-wrap gap-2">
       <button type="button" class="rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold" onclick={() => {
         contributionRecord = details;

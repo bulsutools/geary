@@ -303,8 +303,30 @@ export const directoryRelationships = sqliteTable('directory_relationships', {
   uniqueIndex('directory_relationship_single').on(table.kind, table.sourceId)
     .where(sql`${table.kind} in ('located-at', 'issued-by', 'contained-in')`),
   index('directory_relationship_target').on(table.targetId),
+  index('directory_relationship_source').on(table.sourceId),
   check('directory_relationship_distinct', sql`${table.sourceId} != ${table.targetId}`),
   check('directory_relationship_kind', sql`${table.kind} in ('located-at','issued-by','contained-in','organized-by','requires','references')`),
+]);
+
+// Derived ACRE monitoring tables. Relationships themselves stay in directory_relationships.
+export const acreUnresolvedReferences = sqliteTable('acre_unresolved_references', {
+  id: text('id').primaryKey(),
+  sourceId: text('source_id').notNull(),
+  href: text('href').notNull(),
+  reason: text('reason').notNull(),
+  indexedAt: text('indexed_at').notNull(),
+}, (table) => [
+  uniqueIndex('acre_unresolved_unique').on(table.sourceId, table.href),
+  index('acre_unresolved_source').on(table.sourceId),
+]);
+
+export const acreIndexState = sqliteTable('acre_index_state', {
+  entityId: text('entity_id').primaryKey(),
+  status: text('status').notNull(),
+  error: text('error'),
+  indexedAt: text('indexed_at').notNull(),
+}, (table) => [
+  check('acre_index_status', sql`${table.status} in ('ok','failed')`),
 ]);
 
 export const seedState = sqliteTable('cross_feature_state', {

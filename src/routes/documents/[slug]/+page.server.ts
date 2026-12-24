@@ -12,12 +12,14 @@ import { logServerError } from '#lib/server/log';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { loadDocumentOffices } from '#lib/server/document-offices';
 import { savedOfficeMapHref } from '#lib/document-map-links';
+import { loadPublicRelationshipsForEntity } from '#lib/server/directories/public-relations';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   let loaded: {
     doc: Awaited<ReturnType<typeof loadDocumentBySlugFromDb>>;
     offices: Awaited<ReturnType<typeof loadDocumentOffices>>['offices'];
     buildings: Awaited<ReturnType<typeof loadDocumentOffices>>['buildings'];
+    related: Awaited<ReturnType<typeof loadPublicRelationshipsForEntity>>;
   };
   try {
     const db = await getDb(platform?.env);
@@ -25,12 +27,18 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
       loadDocumentBySlugFromDb(params.slug, platform?.env, db),
       loadDocumentOffices(platform?.env, db),
     ]);
-    loaded = { doc, offices, buildings };
+    const related = doc
+      ? await loadPublicRelationshipsForEntity('document:' + doc.slug, platform?.env, db).catch((err) => {
+          logServerError(err, { scope: 'documents.detail.related', route: url.pathname });
+          return [];
+        })
+      : [];
+    loaded = { doc, offices, buildings, related };
   } catch (err) {
     logServerError(err, { scope: 'documents.detail.load', route: url.pathname });
     error(503, 'This document is temporarily unavailable. Please try again shortly.');
   }
-  const { doc, offices, buildings } = loaded;
+  const { doc, offices, buildings, related } = loaded;
   if (!doc) {
     error(404, 'Document not found');
   }
@@ -69,6 +77,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     stepLocations,
     officeLocation,
     summaryLocation,
+    related,
     categoryMeta,
     formattedDate: formatArticleDate(updatedDate),
     freshness: getArticleFreshness({

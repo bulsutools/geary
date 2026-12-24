@@ -13,6 +13,7 @@ import {
   mapPaths,
 } from '#lib/server/db/schema';
 import { recordAudit, slugPattern, type AdminRuntimeEnv } from './shared';
+import { clearAcreState, indexResource } from '#lib/server/directories/acre';
 
 const svgPathSchema = z
   .string()
@@ -61,6 +62,7 @@ export async function createMapBuilding(
     summary: data.summary,
     sortOrder,
   });
+  await indexResource(db, 'building:' + data.id);
 
   await recordAudit(db, {
     actorLogin,
@@ -105,6 +107,7 @@ export async function updateMapBuildings(
       const updated = await tx.update(mapBuildings).set(data)
         .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
       if (!updated.length) throw new Error('Building not found.');
+      await indexResource(tx, 'building:' + id);
       await recordAudit(tx, {
         actorLogin, action: 'update', entityType: 'map_building', entityId: id,
         summary: `Updated building "${data.name}"`,
@@ -124,6 +127,7 @@ export async function deleteMapBuilding(
   if (!existing) throw new Error('Building not found.');
 
   await db.delete(mapBuildings).where(eq(mapBuildings.id, id));
+  await clearAcreState(db, 'building:' + id);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -169,6 +173,7 @@ export async function upsertMapCollege(
   };
 
   await db.insert(mapColleges).values(row).onConflictDoUpdate({ target: mapColleges.id, set: row });
+  await indexResource(db, 'college:' + compositeId);
   await recordAudit(db, {
     actorLogin,
     action: existing ? 'update' : 'create',
@@ -191,6 +196,7 @@ export async function deleteMapCollege(
   if (!existing) throw new Error('College not found.');
 
   await db.delete(mapColleges).where(eq(mapColleges.id, compositeId));
+  await clearAcreState(db, 'college:' + compositeId);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -229,6 +235,7 @@ export async function upsertMapPark(
         centerY: data.centerY,
       })
       .where(eq(mapParks.id, data.id));
+    await indexResource(db, 'park:' + data.id);
     await recordAudit(db, {
       actorLogin,
       action: 'update',
@@ -256,6 +263,7 @@ export async function upsertMapPark(
     .returning({ id: mapParks.id });
 
   const newId = inserted?.id ?? 0;
+  await indexResource(db, 'park:' + newId);
   await recordAudit(db, {
     actorLogin,
     action: 'create',
@@ -272,6 +280,7 @@ export async function deleteMapPark(id: number, actorLogin: string, runtimeEnv?:
   const [existing] = await db.select().from(mapParks).where(eq(mapParks.id, id)).limit(1);
   if (!existing) throw new Error('Park not found.');
   await db.delete(mapParks).where(eq(mapParks.id, id));
+  await clearAcreState(db, 'park:' + id);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -305,6 +314,7 @@ export async function upsertMapGate(
       .update(mapGates)
       .set({ name: data.name, x: data.x, y: data.y, ...(data.kind ? { kind: data.kind } : {}) })
       .where(eq(mapGates.id, data.id));
+    await indexResource(db, 'gate:' + data.id);
     await recordAudit(db, {
       actorLogin,
       action: 'update',
@@ -326,6 +336,7 @@ export async function upsertMapGate(
     .returning({ id: mapGates.id });
 
   const newId = inserted?.id ?? 0;
+  await indexResource(db, 'gate:' + newId);
   await recordAudit(db, {
     actorLogin,
     action: 'create',
@@ -342,6 +353,7 @@ export async function deleteMapGate(id: number, actorLogin: string, runtimeEnv?:
   const [existing] = await db.select().from(mapGates).where(eq(mapGates.id, id)).limit(1);
   if (!existing) throw new Error('Gate not found.');
   await db.delete(mapGates).where(eq(mapGates.id, id));
+  await clearAcreState(db, 'gate:' + id);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
@@ -449,6 +461,7 @@ export async function upsertMapLocation(
   };
 
   await db.insert(mapLocations).values(row).onConflictDoUpdate({ target: mapLocations.id, set: row });
+  await indexResource(db, 'location:' + compositeId);
 
   await recordAudit(db, {
     actorLogin,
@@ -472,6 +485,7 @@ export async function deleteMapLocation(
   if (!existing) throw new Error('Location not found.');
 
   await db.delete(mapLocations).where(eq(mapLocations.id, compositeId));
+  await clearAcreState(db, 'location:' + compositeId);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',

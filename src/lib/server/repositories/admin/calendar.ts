@@ -4,6 +4,7 @@ import { CALENDAR_CATEGORY_MAP, type CalendarCategory } from '#lib/calendar-type
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import { calendarEvents, calendarMeta } from '#lib/server/db/schema';
+import { clearAcreState, indexResource } from '#lib/server/directories/acre';
 import { recordAudit, type AdminRuntimeEnv } from './shared';
 
 const calendarMetaSchema = z.object({
@@ -77,6 +78,7 @@ export async function upsertCalendarEvent(
       sortOrder: previous?.sortOrder ?? (maxRow?.maxSort ?? -1) + 1,
     };
     await tx.insert(calendarEvents).values(values).onConflictDoUpdate({ target: calendarEvents.id, set: values });
+    await indexResource(tx, 'event:' + data.id);
     return previous;
   });
 
@@ -96,6 +98,7 @@ export async function deleteCalendarEvent(id: string, actorLogin: string, runtim
   if (!existing) throw new Error('Calendar event not found.');
 
   await db.delete(calendarEvents).where(eq(calendarEvents.id, id));
+  await clearAcreState(db, 'event:' + id);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',

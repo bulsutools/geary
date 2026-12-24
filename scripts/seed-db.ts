@@ -197,6 +197,8 @@ export async function seedDatabase(url?: string, authToken?: string) {
   await ensureDocumentsSeeded(db);
   await ensureDirectoriesSeeded(db);
   await backfillCanonicalReferences({ TURSO_DATABASE_URL: url ?? process.env.TURSO_DATABASE_URL ?? 'file:local.db', TURSO_AUTH_TOKEN: authToken ?? process.env.TURSO_AUTH_TOKEN });
+  const { rebuildAcreIndex } = await import('../src/lib/server/directories/acre');
+  await rebuildAcreIndex({ TURSO_DATABASE_URL: url ?? process.env.TURSO_DATABASE_URL ?? 'file:local.db', TURSO_AUTH_TOKEN: authToken ?? process.env.TURSO_AUTH_TOKEN });
 
   return {
     articles: parsedArticles.length,

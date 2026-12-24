@@ -512,6 +512,9 @@
 {#if details}
   {@const activeDetails = details}
   {@const contacts = officeContacts['location:' + activeDetails.directoryRecordId] ?? []}
+  {@const issuedDocuments = activeDetails.documents ?? []}
+  {@const issuedHrefs = new Set(issuedDocuments.map((document) => '/documents/' + encodeURIComponent(document.slug)))}
+  {@const locationRelated = (relationships['location:' + activeDetails.directoryRecordId] ?? []).filter((action) => !issuedHrefs.has(action.href))}
   <EntryDetailsDialog bind:open={detailsOpen} title={activeDetails.title} description={activeDetails.description} origin="map" returnFocus={detailsTrigger}>
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <button
@@ -555,11 +558,11 @@
         {/each}
       </section>
     {/if}
-    <DirectoryRelatedRecords actions={relationships['location:' + activeDetails.directoryRecordId]} />
-    {#if activeDetails.documents?.length && !(relationships['location:' + activeDetails.directoryRecordId]?.length)}
+    <DirectoryRelatedRecords actions={locationRelated} />
+    {#if issuedDocuments.length}
       <section class="mt-4 space-y-2" aria-label="Documents issued here">
         <h3 class="text-sm font-semibold">Documents issued here</h3>
-        {#each activeDetails.documents as document (document.slug)}
+        {#each issuedDocuments as document (document.slug)}
           <GuideResourceCard action={{ href: '/documents/' + encodeURIComponent(document.slug), label: document.name, destination: 'document' }} />
         {/each}
       </section>

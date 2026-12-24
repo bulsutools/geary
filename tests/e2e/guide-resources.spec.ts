@@ -292,8 +292,11 @@ test('former university documents directory redirects to standalone documents', 
 
 test('former academic calendar directory redirects to standalone calendar', async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
+  const redirect = await page.request.get('/directories/academic-calendar-ay-2026-2027?record=2027-04-10', { maxRedirects: 0 });
+  expect(redirect.status()).toBe(301);
+  expect(redirect.headers()['location']).toBe('/calendar?event=2027-04-10');
   await page.goto('/directories/academic-calendar-ay-2026-2027?record=2027-04-10');
-  await expect(page).toHaveURL(/\/calendar\?event=2027-04-10$/);
+  await expect(page).toHaveURL(/\/calendar\?event=2027-04-10(?:&month=\d{4}-\d{2})?$/);
   await page.goto('/admin/directories/academic-calendar-ay-2026-2027?record=2027-04-10');
   await expect(page).toHaveURL(/\/admin\/calendar$/);
 });

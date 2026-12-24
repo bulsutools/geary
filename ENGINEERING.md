@@ -79,6 +79,7 @@ Supporting principles—DRY (eliminate duplicated *knowledge*, not coincidental 
   - **MUST** remain a modular monolith; do **NOT** introduce distributed services, message queues, or microservices without demonstrated need.
   - **MUST** preserve Geary's canonical entity architecture: Directories owns tabular reference collections while Student Guides, Documents, Campus Map, and Academic Calendar stand on their own over their authoritative tables, sharing `directory_entities` and `directory_relationships` without duplicating data.
   - **MUST** keep Student Guides editorial and resolve cross-feature references through canonical record IDs.
+  - **MUST** derive reverse cross-resource links through ACRE into `directory_relationships`; do **NOT** maintain a parallel backlink store or extract references during public page requests.
   - **SHOULD** keep boundaries explicit between presentation (`src/routes/`, `src/lib/components/`), domain logic (`src/lib/`), and server data access (`src/lib/server/`).
   - **MUST NOT** introduce circular dependencies, speculative plugin architectures, or unnecessary abstraction layers.
   - **SHOULD** record significant architectural decisions and trade-offs in `docs/ARCHITECTURE.md` or a scoped audit/ADR document.

@@ -152,6 +152,19 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
   3. Verify `hasAnswerableEvidence` gates weak matches; `buildAskMessages` embeds sources with `[n]` ordering and `updatedDate`; `parseCitedAnswer` detects `NOT_COVERED` and converts valid `[n]` markers into citation segments while leaving out-of-range markers literal.
 - Pass criteria: Retrieval is deterministic, citation indices always map to real sources, `NOT_COVERED` never yields answer segments, and malformed markers degrade safely.
 
+#### `TC-UNIT-11`: ACRE reference detection, indexing, and Related Resources
+- ISO 25010 characteristic: Functional Suitability (*Functional Correctness*) and Reliability (*Maturity*)
+- Inputs: `tests/unit/acre.test.ts` with a migrated and seeded SQLite database.
+- Procedure:
+  1. Extract Markdown, HTML, and card hrefs without matching plain-text titles.
+  2. Index a guide that links to a document and confirm the document Related Resources query returns the guide.
+  3. Add, remove, rename-title, and delete a temporary guide; confirm derived edges reconcile and duplicates collapse.
+  4. Record unresolved internal hrefs; skip external and self links.
+  5. Hide unpublished calendar events from public related queries.
+  6. Rebuild the index twice and confirm idempotent restoration of derived edges.
+  7. Confirm a document that references both an office directory record and that office's map location shows one Related Resources destination.
+- Pass criteria: Related Resources stay synchronized with authoritative content, structured relationships remain, directory and map presentations of the same office collapse to one destination, and rebuild recovers a wiped derived index.
+
 #### `TC-UNIT-10`: Wizard helpers — retired
 
 The wizard and its test were removed.
@@ -293,7 +306,7 @@ Tests run in five stages:
 | `bun run lint` | `oxlint` | Static lint across `src`, `tests`, and `scripts` | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run check` | `svelte-check` | `TC-BLD-01` (TypeScript and Svelte diagnostics) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bunx drizzle-kit check` | `drizzle-kit` | Drizzle schema/migration snapshot consistency | CI (`.github/workflows/ci.yml`) |
-| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09`, plus `admin.test.ts`, `map-editor.test.ts`, `security.test.ts` | CI (`.github/workflows/ci.yml`) and local PR prep |
+| `bun test` (`bun run test:unit`) | `bun test` | `TC-BLD-02`, `TC-UNIT-01` to `TC-UNIT-09`, `TC-UNIT-11`, plus `admin.test.ts`, `map-editor.test.ts`, `security.test.ts` | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build` | `vite build` | `TC-BLD-03` (SvelteKit + `@sveltejs/adapter-vercel` SSR build) | CI (`.github/workflows/ci.yml`) and local PR prep |
 | `bun run build:cloudflare` | `vite build` | SvelteKit + `@sveltejs/adapter-cloudflare` SSR build (`DEPLOY_TARGET=cloudflare`) | CI (`.github/workflows/ci.yml`) |
 | `bun run test:e2e` | `playwright test` | `TC-BLD-03`, `TC-BLD-04`, `TC-E2E-01` to `TC-E2E-10`, `TC-A11Y-01` to `TC-A11Y-03`, `TC-SEC-01`, and `tests/e2e/security.spec.ts` | CI (`.github/workflows/ci.yml`) and local before merging UI/route/auth PRs |

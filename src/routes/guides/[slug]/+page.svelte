@@ -35,4 +35,5 @@
   headings={data.headings}
   html={data.html}
   sources={data.sources}
+  related={data.related}
 />
