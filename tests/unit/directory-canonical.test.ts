@@ -168,3 +168,21 @@ test('former standalone directory URLs redirect to their standalone pages', asyn
     expect(src).toContain('ACADEMIC_CALENDAR_DIRECTORY_SLUGS.has(params.slug)');
   }
 });
+
+test('renamed student directory slugs redirect and carry their record ids', async () => {
+  const { renamedDirectorySlug, renamedDirectorySearch } = await import('../../src/lib/directory-collections');
+  expect(renamedDirectorySlug('cultural-groups')).toBe('student-cultural-groups');
+  expect(renamedDirectorySlug('local-student-councils')).toBe('student-governments');
+  expect(renamedDirectorySlug('bulsu-programs')).toBe('bulsu-programs-ay-2027-2028');
+  expect(renamedDirectorySlug('student-cultural-groups')).toBeUndefined();
+  expect(renamedDirectorySlug('constructor')).toBeUndefined();
+
+  const search = (path: string) => {
+    const url = new URL(path, 'https://geary.test');
+    return renamedDirectorySearch(url.pathname.split('/').pop()!, url);
+  };
+  expect(search('/directories/cultural-groups')).toBe('');
+  expect(search('/directories/cultural-groups?record=cultural-groups:chorale')).toBe('?record=student-cultural-groups%3Achorale');
+  expect(search('/admin/directories/local-student-councils?record=local-student-councils:cict&x=1')).toBe('?record=student-governments%3Acict&x=1');
+  expect(search('/directories/cultural-groups?q=a%20b')).toBe('?q=a%20b');
+});

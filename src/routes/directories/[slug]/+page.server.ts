@@ -1,4 +1,4 @@
-import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, CAMPUS_MAP_DIRECTORY_SLUGS, campusMapDirectoryRedirect, renamedDirectorySlug, universityDocumentsRedirect } from '#lib/directory-collections';
+import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, CAMPUS_MAP_DIRECTORY_SLUGS, campusMapDirectoryRedirect, renamedDirectorySearch, renamedDirectorySlug, universityDocumentsRedirect } from '#lib/directory-collections';
 import { loadPublicRelationshipsForEntities } from '#lib/server/directories/public-relations';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     redirect(301, academicCalendarDirectoryRedirect(url.searchParams.get('record'), false));
   }
   const renamed = renamedDirectorySlug(params.slug);
-  if (renamed) redirect(301, `/directories/${renamed}${url.search}`);
+  if (renamed) redirect(301, `/directories/${renamed}${renamedDirectorySearch(params.slug, url)}`);
   if (params.slug === 'bulsu-offices') {
     redirect(301, `/directories/satellite-campus-offices${url.search}`);
   }

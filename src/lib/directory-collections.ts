@@ -4,8 +4,23 @@ export function canonicalEntityId(kind: CanonicalEntityKind, id: string | number
   return `${kind}:${id}`;
 }
 
+const RENAMED_DIRECTORY_SLUGS: Record<string, string> = {
+  'bulsu-programs': 'bulsu-programs-ay-2027-2028',
+  'cultural-groups': 'student-cultural-groups',
+  'local-student-councils': 'student-governments',
+};
+
 export function renamedDirectorySlug(slug: string) {
-  if (slug === 'bulsu-programs') return 'bulsu-programs-ay-2027-2028';
+  return Object.hasOwn(RENAMED_DIRECTORY_SLUGS, slug) ? RENAMED_DIRECTORY_SLUGS[slug] : undefined;
+}
+
+/** Record ids embed their directory slug, so a renamed directory's old ?record= links follow it. */
+export function renamedDirectorySearch(slug: string, url: URL) {
+  const record = url.searchParams.get('record');
+  if (!record?.startsWith(slug + ':')) return url.search;
+  const params = new URLSearchParams(url.searchParams);
+  params.set('record', renamedDirectorySlug(slug) + record.slice(slug.length));
+  return '?' + params;
 }
 
 /** Former University Documents directory URLs map to the standalone documents pages. */

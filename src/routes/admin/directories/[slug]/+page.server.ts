@@ -1,4 +1,4 @@
-import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, CAMPUS_MAP_DIRECTORY_SLUGS, campusMapDirectoryRedirect, renamedDirectorySlug, universityDocumentsRedirect } from '#lib/directory-collections';
+import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, CAMPUS_MAP_DIRECTORY_SLUGS, campusMapDirectoryRedirect, renamedDirectorySearch, renamedDirectorySlug, universityDocumentsRedirect } from '#lib/directory-collections';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -36,7 +36,7 @@ export const load: PageServerLoad = async ({ params, locals, platform, url }) =>
     redirect(301, academicCalendarDirectoryRedirect(url.searchParams.get('record'), true));
   }
   const renamed = renamedDirectorySlug(params.slug);
-  if (renamed) redirect(301, `/admin/directories/${renamed}${url.search}`);
+  if (renamed) redirect(301, `/admin/directories/${renamed}${renamedDirectorySearch(params.slug, url)}`);
   const [directory, verifierName] = await Promise.all([
     loadDirectoryBySlugFromDb(params.slug, platform?.env, true),
     getArticleVerifierName(locals.adminUser!, platform?.env),
