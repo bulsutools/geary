@@ -3,10 +3,6 @@ export const structuredCollections = {
     kind: 'location', title: 'Campus Map Directory', description: 'Buildings, offices, facilities, parks, entrances, and campus paths.',
     icon: 'campus', presentation: '/map', editor: '/admin/map',
   },
-  'university-documents': {
-    kind: 'document', title: 'University Documents', description: 'University records, forms, and the procedures for obtaining them.',
-    icon: 'document', presentation: '/documents', editor: '/admin/documents',
-  },
   'academic-calendar-ay-2026-2027': {
     kind: 'event', title: 'Academic Calendar (A.Y. 2026-2027)', description: 'Academic dates, deadlines, and university calendar events.',
     icon: 'academics', presentation: '/calendar', editor: '/admin/calendar',
@@ -28,4 +24,10 @@ export function renamedDirectorySlug(slug: string) {
   if (slug === 'campus-locations' || slug === 'main-campus-locations') return 'campus-map-directory';
   if (slug === 'academic-events' || slug === 'academic-calendar-events') return 'academic-calendar-ay-2026-2027';
   if (slug === 'bulsu-programs') return 'bulsu-programs-ay-2027-2028';
+}
+
+/** Former University Documents directory URLs map to the standalone documents pages. */
+export function universityDocumentsRedirect(record: string | null | undefined, admin = false) {
+  const base = admin ? '/admin/documents' : '/documents';
+  return record ? base + '/' + encodeURIComponent(record) : base;
 }

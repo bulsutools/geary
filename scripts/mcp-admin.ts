@@ -155,7 +155,7 @@ export const ADMIN_TOOL_DEFINITIONS = [
         sourceUrl: { type: 'string' },
         presidentialNote: { type: 'string' },
       },
-      required: ['academicYear', 'sourceLabel', 'sourceUrl', 'presidentialNote'],
+      required: ['academicYear', 'presidentialNote'],
       additionalProperties: false,
     },
   },

@@ -254,7 +254,7 @@ test('directory location editing updates the map canonical record', async ({ pag
   await signIn(page, baseURL!);
   await page.goto('/directories');
   await expect(page.getByRole('link', { name: /Campus Map Directory/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /University Documents/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /University Documents/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Academic Calendar (A.Y. 2026-2027)' })).toBeVisible();
   await page.goto('/admin/directories/campus-map-directory?record=flores-hall', { waitUntil: 'networkidle' });
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Flores Hall canonical fixture');
@@ -281,9 +281,12 @@ test('directory location editing updates the map canonical record', async ({ pag
   await expect(page.getByRole('spinbutton', { name: 'Center X' })).toHaveValue('234.5');
 });
 
-test('document directory editor and specialized document page share metadata', async ({ page, baseURL }) => {
+test('former university documents directory redirects to standalone documents', async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
+  await page.goto('/directories/university-documents');
+  await expect(page).toHaveURL(/\/documents$/);
   await page.goto('/admin/directories/university-documents?record=transcript-of-records');
+  await expect(page).toHaveURL(/\/admin\/documents\/transcript-of-records$/);
   await page.getByRole('textbox', { name: 'Document Name' }).fill('Transcript canonical fixture');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Document saved.')).toBeVisible();

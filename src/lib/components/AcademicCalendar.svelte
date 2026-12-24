@@ -193,19 +193,25 @@
           <p class="mb-1 text-sm font-semibold">Categories</p>
           <CalendarCategories bind:selected={selectedCategories} />
         </div>
+        {#if meta.sourceLabel || meta.sourceUrl}
         <div class="border-t border-border-subtle pt-3">
           <p class="text-sm font-semibold">Source</p>
           <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-            <a
-              href={meta.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-brand-crimson hover:underline underline-offset-2"
-            >
+            {#if meta.sourceUrl}
+              <a
+                href={meta.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-brand-crimson hover:underline underline-offset-2"
+              >
+                {meta.sourceLabel || meta.sourceUrl}
+              </a>
+            {:else}
               {meta.sourceLabel}
-            </a>
+            {/if}
           </p>
         </div>
+        {/if}
       </div>
     </aside>
 

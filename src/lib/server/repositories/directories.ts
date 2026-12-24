@@ -1,15 +1,15 @@
 import { structuredCollection, type StructuredCollectionSlug } from '#lib/directory-collections';
-import { loadTypedDirectoryRecords, typedColumns } from '#lib/server/directories/collections';
+import { campusMapColumns, loadTypedDirectoryRecords, typedColumns } from '#lib/server/directories/collections';
 import { catalogDefaults, defaultColumns, programDirectoryNotes, type DirectoryColumn } from '#lib/directory-columns';
 import { asc, eq, sql } from 'drizzle-orm';
-import { DIRECTORY_SLUGS, type DirectoryCollection } from '#lib/directory-schema';
+import { DIRECTORY_SLUGS, type DirectoryCollection, type DirectorySource } from '#lib/directory-schema';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import {
   calendarEvents,
+  calendarMeta,
   directoryCollections,
   directoryEntities,
   directoryRecords,
-  documents,
   mapBuildings,
   mapColleges,
   mapGates,
@@ -146,7 +146,7 @@ export async function loadDirectorySummariesFromDb(
 ): Promise<DirectorySummary[]> {
   try {
     const db = existingDb ?? (await getDb(runtimeEnv));
-    const [colRows, recCounts, docCount, eventCount, bldgCount, locCount, colCount, parkCount, gateCount] =
+    const [colRows, recCounts, eventCount, bldgCount, locCount, colCount, parkCount, gateCount] =
       await Promise.all([
         db
           .select({
@@ -165,7 +165,6 @@ export async function loadDirectorySummariesFromDb(
           })
           .from(directoryRecords)
           .groupBy(directoryRecords.directorySlug),
-        db.select({ count: sql<number>`count(*)` }).from(documents),
         db
           .select({ count: sql<number>`count(*)` })
           .from(calendarEvents)
@@ -195,7 +194,6 @@ export async function loadDirectorySummariesFromDb(
     for (const row of recCounts) {
       countBySlug.set(row.directorySlug, Number(row.count));
     }
-    countBySlug.set('university-documents', Number(docCount[0]?.count ?? 0));
     countBySlug.set('academic-calendar-ay-2026-2027', Number(eventCount[0]?.count ?? 0));
     countBySlug.set(
       'campus-map-directory',
@@ -330,10 +328,23 @@ async function hydrateTypedDirectory(
   existingDb?: GearyDb,
 ): Promise<DirectoryWithLayout> {
   const db = existingDb ?? (await getDb(env));
-  const entities = await db
-    .select()
-    .from(directoryEntities)
-    .where(eq(directoryEntities.collectionSlug, collection.slug));
+  const isCalendar = collection.slug === 'academic-calendar-ay-2026-2027';
+  const [entities, metaRows] = await Promise.all([
+    db
+      .select()
+      .from(directoryEntities)
+      .where(eq(directoryEntities.collectionSlug, collection.slug)),
+    isCalendar
+      ? db.select({ sourceLabel: calendarMeta.sourceLabel, sourceUrl: calendarMeta.sourceUrl }).from(calendarMeta).limit(1)
+      : [],
+  ]);
+  // The calendar directory mirrors the calendar's configured source instead of its own stored sources.
+  let sources: DirectorySource[] = parseJson(collection.sourcesJson, []);
+  if (isCalendar) {
+    const label = metaRows[0]?.sourceLabel.trim() ?? '';
+    const url = metaRows[0]?.sourceUrl.trim() ?? '';
+    sources = label ? [{ label, ...(url ? { url } : {}) }] : [];
+  }
   const recordIdentities = Object.fromEntries(
     entities.map((entity) => [
       ['park', 'gate', 'walkway'].includes(entity.kind) ? entity.kind + ':' + entity.recordId : entity.recordId,
@@ -347,11 +358,11 @@ async function hydrateTypedDirectory(
     description: collection.description,
     icon: collection.icon,
     updatedDate: new Date(collection.updatedDate),
-    sources: parseJson(collection.sourcesJson, []),
+    sources,
     verifiedBy: collection.verifiedBy ?? undefined,
     recordIdentities,
     records,
-    columns: typedColumns,
+    columns: collection.slug === 'campus-map-directory' ? campusMapColumns : typedColumns,
     notes: collection.notes ?? '',
     showEntryDetails: true,
   };

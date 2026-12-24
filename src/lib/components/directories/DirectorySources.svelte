@@ -9,6 +9,7 @@
   const { sources }: Props = $props();
 </script>
 
+{#if sources.length > 0}
 <section aria-labelledby="directory-sources-heading">
   <h2 id="directory-sources-heading" class="inline-flex items-center gap-2 font-heading text-lg font-bold text-ink-primary">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5 shrink-0 text-brand-crimson">
@@ -39,3 +40,4 @@
     </ul>
   </div>
 </section>
+{/if}

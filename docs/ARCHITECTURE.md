@@ -106,11 +106,11 @@ Each directory collection stores its ordered column definitions, notes, and entr
 
 ### 3.6 Canonical typed directory collections
 
-Directories owns all structured collections. The typed data modules live under `src/lib/server/directories/`. Existing repository paths re-export their functions for API and route compatibility. The `documents`, `calendar_events`, and typed `map_*` tables hold the authoritative attributes for University Documents, Academic Events, and Campus Locations. Public directory listings are read projections over those tables and never write copies into `directory_records`.
+Directories owns all structured collections. The typed data modules live under `src/lib/server/directories/`. Existing repository paths re-export their functions for API and route compatibility. The `calendar_events` and typed `map_*` tables hold the authoritative attributes for Academic Events and Campus Locations. Public directory listings are read projections over those tables and never write copies into `directory_records`.
 
 `directory_entities` registers stable identities for structured records and editorial guides. Database triggers create and remove identities with their typed source rows. `directory_relationships` constrains endpoints with foreign keys, prevents duplicate edges, and limits single-valued office location, document issuer, and containment relationships. Existing legacy relationship rows remain available for migration reconciliation. Building containment derives from the typed parent foreign keys.
 
-Student Guides remains an editorial domain. Specialized interfaces keep their current public URLs.
+Student Guides and Documents remain standalone domains outside Directories; document identities in `directory_entities` carry no collection. Former `/directories/university-documents` URLs redirect permanently to `/documents`. Specialized interfaces keep their current public URLs.
 
 ## 4. Component architecture and responsibilities
 
@@ -247,7 +247,7 @@ export interface CategoryMeta {
 
 #### `src/lib/content-schema.ts` (Zod article schema)
 
-Article frontmatter requires a nonempty `title`, normalized `category`, and `updatedDate`. It optionally accepts `categoryIcon`, `source`, `sourceUrl`, and a nonempty `sources` array. Source URLs use HTTP or HTTPS. The source file defines the authoritative schema; there is no wizard frontmatter.
+Article frontmatter requires a nonempty `title`, normalized `category`, and `updatedDate`. It optionally accepts `categoryIcon`, `source`, `sourceUrl`, and a `sources` array. Source URLs use HTTP or HTTPS. The source file defines the authoritative schema; there is no wizard frontmatter.
 
 #### `src/routes/search-index.json/+server.ts`
 

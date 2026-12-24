@@ -184,11 +184,11 @@
         <label class="block text-sm font-medium">Academic Year
           <input name="academicYear" bind:value={metadata.academicYear} required class={field} />
         </label>
-        <label class="block text-sm font-medium">Source Label
-          <input name="sourceLabel" bind:value={metadata.sourceLabel} required class={field} />
+        <label class="block text-sm font-medium">Source Label (optional)
+          <input name="sourceLabel" bind:value={metadata.sourceLabel} class={field} />
         </label>
-        <label class="block text-sm font-medium">Source URL
-          <input name="sourceUrl" type="url" bind:value={metadata.sourceUrl} required class={field} />
+        <label class="block text-sm font-medium">Source URL (optional)
+          <input name="sourceUrl" type="url" bind:value={metadata.sourceUrl} class={field} />
         </label>
         <label class="block text-sm font-medium">Presidential Note
           <input name="presidentialNote" bind:value={metadata.presidentialNote} required class={field} />

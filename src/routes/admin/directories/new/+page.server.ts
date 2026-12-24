@@ -20,12 +20,9 @@ export const actions: Actions = {
           title,
           description,
           icon,
-          sources: [
-            {
-              label: sourceLabel || 'BulSU Official Directory',
-              ...(sourceUrl ? { url: sourceUrl } : {}),
-            },
-          ],
+          sources: sourceLabel || sourceUrl
+            ? [{ label: sourceLabel || 'BulSU Official Directory', ...(sourceUrl ? { url: sourceUrl } : {}) }]
+            : [],
         },
         locals.adminUser!.githubLogin,
         platform?.env,

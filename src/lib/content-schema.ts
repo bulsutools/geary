@@ -20,7 +20,7 @@ export const articleSchema = z.object({
   updatedDate: z.coerce.date(),
   source: z.string().min(1).optional(),
   sourceUrl: httpUrlSchema.optional(),
-  sources: z.array(articleSourceSchema).min(1).optional(),
+  sources: z.array(articleSourceSchema).optional(),
 });
 
 export type ArticleFrontmatter = z.infer<typeof articleSchema>;

@@ -8,8 +8,8 @@ import { recordAudit, type AdminRuntimeEnv } from './shared';
 
 const calendarMetaSchema = z.object({
   academicYear: z.string().trim().min(1),
-  sourceLabel: z.string().trim().min(1),
-  sourceUrl: z.url({ protocol: /^https?$/ }),
+  sourceLabel: z.string().trim().optional(),
+  sourceUrl: z.literal('').or(z.url({ protocol: /^https?$/ })).optional(),
   presidentialNote: z.string().trim().min(1),
 });
 
@@ -28,8 +28,14 @@ export async function updateCalendarMeta(
       await tx.update(calendarEvents).set({ academicCycle: previous.academicYear })
         .where(sql`${calendarEvents.academicCycle} is null`);
     }
-    await tx.insert(calendarMeta).values({ id: previous?.id ?? 'ay-2026-2027', ...data })
-      .onConflictDoUpdate({ target: calendarMeta.id, set: data });
+    // Omitted source fields keep the stored values; admin forms always send them.
+    const values = {
+      ...data,
+      sourceLabel: data.sourceLabel ?? previous?.sourceLabel ?? '',
+      sourceUrl: data.sourceUrl ?? previous?.sourceUrl ?? '',
+    };
+    await tx.insert(calendarMeta).values({ id: previous?.id ?? 'ay-2026-2027', ...values })
+      .onConflictDoUpdate({ target: calendarMeta.id, set: values });
   });
 
   await recordAudit(db, {

@@ -47,7 +47,7 @@
   const notices = $state(structuredClone(init.notices ?? []));
   const initSources = init.sources ?? [];
   let sources = $state(
-    structuredClone(initSources.length > 0 ? initSources : [{ label: '', url: '' }]),
+    structuredClone(initSources),
   );
   let additionalNotesMarkdown = $state(init.additionalNotesMarkdown ?? '');
 
@@ -459,9 +459,7 @@
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input type="text" bind:value={source.label} placeholder="Source label" class="h-9 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-brand-crimson placeholder:text-ink-muted/60" />
               <input type="url" bind:value={source.url} placeholder="https://..." class="h-9 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs text-ink-primary" />
-              {#if sources.length > 1}
                 <button type="button" aria-label="Remove source" onclick={() => (sources = sources.filter((_, i) => i !== idx))} class="cursor-pointer px-1 text-sm text-ink-muted hover:text-brand-crimson">×</button>
-              {/if}
             </div>
           {/each}
         </div>

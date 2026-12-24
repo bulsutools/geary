@@ -106,13 +106,12 @@
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <label for="dir-source-label" class="block text-xs font-medium text-ink-secondary">Official Source Label</label>
+        <label for="dir-source-label" class="block text-xs font-medium text-ink-secondary">Official Source Label (optional)</label>
         <input
           id="dir-source-label"
           name="sourceLabel"
           type="text"
           bind:value={sourceLabel}
-          required
           placeholder="BulSU Official Directory"
           class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary"
         />
