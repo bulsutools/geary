@@ -225,6 +225,13 @@
       "when": 1798097863294,
       "tag": "0031_clear_map_building_summaries",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798100000000,
+      "tag": "0032_rename_student_directory_slugs",
+      "breakpoints": true
     }
   ]
 }
