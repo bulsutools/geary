@@ -20,7 +20,7 @@ sources:
 
 After passing every subject in your curriculum, complete these graduation requirements:
 
-- File an Application for Graduation at the Office of the University Registrar once you finish your program requirements. If you study at Main Campus, see the [Registrar’s contact details](/directories/campus-map-directory?record=flores-hall%3A%3Aregistrar). For timing reference, June 2026 graduates had a June 15, 2026 cutoff, and late filings receive the lowest priority for Transcript of Records (TOR) processing.
+- File an Application for Graduation at the Office of the University Registrar once you finish your program requirements. If you study at Main Campus, see the [Registrar’s contact details](/map?building=flores-hall&location=registrar). For timing reference, June 2026 graduates had a June 15, 2026 cutoff, and late filings receive the lowest priority for Transcript of Records (TOR) processing.
 - Complete at least **1 year of residence** at BulSU before graduation (Latin Honors require 2 years of residency).
 - Clear all financial and property accountabilities with the library, laboratories, student organizations, and Cashier before commencement using your campus Registrar's current Student Clearance Form.
 - Resolve all pending disciplinary charges and serve any sanctions in full before graduation.

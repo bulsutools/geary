@@ -1,12 +1,14 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import ContributionDialog from '#lib/components/ContributionDialog.svelte';
   import EntryDetailsDialog from '#lib/components/EntryDetailsDialog.svelte';
   import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
   import PencilIcon from '#lib/components/PencilIcon.svelte';
   import type { DirectoryLink } from '#lib/directory-schema';
-  import { mapLocationLinks } from '#lib/map-location-links';
+  import { contactLinks, mapLocationLinks } from '#lib/map-location-links';
   import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
+  import type { LocationOfficeContact } from '#lib/server/directories/public-relations';
   import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
   import { animateValue, type AnimationControl } from '#lib/animate';
   import type { Snippet } from 'svelte';
@@ -29,6 +31,8 @@
 
   interface Props {
     relationships: Record<string, ResourceAction[]>;
+    officeContacts?: Record<string, LocationOfficeContact[]>;
+    turnstileSiteKey?: string;
     locationDocuments: Record<string, { slug: string; name: string }[]>;
     attributionLinks: Snippet;
     attributionDismissed: boolean;
@@ -43,6 +47,8 @@
   const {
     locationDocuments,
     relationships,
+    officeContacts = {},
+    turnstileSiteKey = '',
     attributionLinks,
     attributionDismissed,
     onDismissAttribution,
@@ -54,12 +60,21 @@
   }: Props = $props();
 
   let detailsOpen = $state(false);
-  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; directoryRecordId?: string; documents?: { slug: string; name: string }[] }>();
+  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
+  let contributionOpen = $state(false);
+  let contributionContext = $state<{ slug: string; title: string; entityId: string }>();
+  let contributionTrigger: HTMLElement | undefined = $state();
   function openDetails(event: MouseEvent, entry: NonNullable<typeof details>) {
     detailsTrigger = event.currentTarget as HTMLButtonElement;
     details = entry;
     detailsOpen = true;
+  }
+  function openContribution(context: { slug: string; title: string; entityId: string }, trigger?: HTMLElement) {
+    contributionContext = context;
+    contributionTrigger = trigger;
+    detailsOpen = false;
+    contributionOpen = true;
   }
 
   let sheetHandle: HTMLButtonElement | undefined = $state();
@@ -316,14 +331,20 @@
             <p class="mt-0.5 text-xs text-ink-secondary">
               {locationCount} {locationCount === 1 ? 'location' : 'locations'}
             </p>
+            {#if selectedBuilding.summary && selectedBuilding.summary.trim() !== selectedBuilding.name.trim()}
+              <p class={'mt-1 text-xs leading-relaxed text-ink-secondary ' + (isMobileCollapsed ? 'hidden lg:block' : 'block')}>
+                {selectedBuilding.summary}
+              </p>
+            {/if}
             <div class="mt-1.5 flex flex-wrap items-center gap-2">
-              <a
-                href={'/directories/campus-map-directory?record=' + encodeURIComponent(selectedBuilding.id)}
-                class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+              <button
+                type="button"
+                onclick={(event) => openContribution({ slug: selectedBuilding.id, title: selectedBuilding.name, entityId: 'building:' + selectedBuilding.id }, event.currentTarget)}
+                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-                View directory entry
-              </a>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
+                Suggest an edit
+              </button>
               {#if page.data.adminUser}
                 <a
                   href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)}
@@ -449,7 +470,9 @@
                     title: loc.name,
                     description: [building.name, getLocationType(loc), floorLabel].filter(Boolean).join(' · '),
                     notes: loc.notes,
-                    links: mapLocationLinks(loc.links),
+                    links: [...contactLinks(loc.phone, loc.emails), ...mapLocationLinks(loc.links)],
+                    buildingId: building.id,
+                    locationId: loc.id,
                     directoryRecordId: building.id + '::' + loc.id,
                     documents: locationDocuments[`${building.id}/${loc.id}`] ?? [],
                   })}
@@ -480,47 +503,77 @@
             No listed locations for this building yet.
           </p>
         {/if}
+        <DirectoryRelatedRecords actions={relationships['building:' + selectedBuilding.id]} />
       </div>
     {/if}
   </div>
 </aside>
 
 {#if details}
-  <EntryDetailsDialog bind:open={detailsOpen} title={details.title} description={details.description} origin="map" returnFocus={detailsTrigger}>
-    {#if details.directoryRecordId}
-      <div class="mt-3 flex flex-wrap items-center gap-3">
+  {@const activeDetails = details}
+  {@const contacts = officeContacts['location:' + activeDetails.directoryRecordId] ?? []}
+  <EntryDetailsDialog bind:open={detailsOpen} title={activeDetails.title} description={activeDetails.description} origin="map" returnFocus={detailsTrigger}>
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onclick={() => openContribution({ slug: activeDetails.directoryRecordId, title: activeDetails.title, entityId: 'location:' + activeDetails.directoryRecordId }, detailsTrigger)}
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm font-semibold text-ink-primary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
+        Suggest an edit
+      </button>
+      {#if page.data.adminUser}
         <a
           class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
-          href={'/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}
+          href={'/admin/map?building=' + encodeURIComponent(activeDetails.buildingId) + '&location=' + encodeURIComponent(activeDetails.locationId)}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-          View directory entry
+          <PencilIcon />
+          Edit Location
         </a>
-        {#if page.data.adminUser}
-          <a
-            class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
-            href={'/admin/directories/campus-map-directory?record=' + encodeURIComponent(details.directoryRecordId)}
-          >
-            <PencilIcon />
-            Edit Location
-          </a>
-        {/if}
-      </div>
+      {/if}
+    </div>
+    {#if activeDetails.links.length}
+      <section class="mt-4 space-y-2" aria-label="Links">
+        <h3 class="text-sm font-semibold">Links</h3>
+        <DirectoryLinkIcons links={activeDetails.links} />
+      </section>
     {/if}
-    {#if details.links.length}
-      <div class="mt-3" role="group" aria-label="Location links">
-        <DirectoryLinkIcons links={details.links} />
-      </div>
+    {#if activeDetails.notes}<p class="mt-3 text-sm text-ink-secondary">{activeDetails.notes}</p>{/if}
+    {#if contacts.length > 0}
+      <section class="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm" aria-label="Contact">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-secondary">Contact</h3>
+        {#each contacts as contact (contact.officeId)}
+          <div class="space-y-0.5">
+            <a href={'/directories/satellite-campus-offices?record=' + encodeURIComponent(contact.officeId)} class="font-medium text-brand-crimson hover:underline">
+              {contact.officeName}
+            </a>
+            {#if contact.phone}<p class="text-ink-secondary">{contact.phone}</p>{/if}
+            {#each contact.emails as email (email)}
+              <p><a href={'mailto:' + email} class="text-ink-secondary hover:text-brand-crimson hover:underline">{email}</a></p>
+            {/each}
+          </div>
+        {/each}
+      </section>
     {/if}
-    {#if details.notes}<p class="mt-3 text-sm text-ink-secondary">{details.notes}</p>{/if}
-    <DirectoryRelatedRecords actions={relationships['location:' + details.directoryRecordId]} />
-    {#if details.documents?.length && !(relationships['location:' + details.directoryRecordId]?.length)}
+    <DirectoryRelatedRecords actions={relationships['location:' + activeDetails.directoryRecordId]} />
+    {#if activeDetails.documents?.length && !(relationships['location:' + activeDetails.directoryRecordId]?.length)}
       <section class="mt-4 space-y-2" aria-label="Documents issued here">
         <h3 class="text-sm font-semibold">Documents issued here</h3>
-        {#each details.documents as document (document.slug)}
+        {#each activeDetails.documents as document (document.slug)}
           <GuideResourceCard action={{ href: '/documents/' + encodeURIComponent(document.slug), label: document.name, destination: 'document' }} />
         {/each}
       </section>
     {/if}
   </EntryDetailsDialog>
+{/if}
+
+{#if contributionContext}
+  {#key contributionContext.entityId}
+    <ContributionDialog
+      bind:open={contributionOpen}
+      context={{ type: 'map', slug: contributionContext.slug, title: contributionContext.title, entityId: contributionContext.entityId }}
+      siteKey={turnstileSiteKey}
+      returnFocus={contributionTrigger}
+    />
+  {/key}
 {/if}

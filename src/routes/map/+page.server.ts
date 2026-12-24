@@ -1,4 +1,9 @@
-import { loadPublicRelationshipsByPrefix } from '#lib/server/directories/public-relations';
+import {
+  loadLocationOfficeContacts,
+  loadPublicRelationshipsByPrefix,
+  type LocationOfficeContact,
+} from '#lib/server/directories/public-relations';
+import { getTurnstileKeys } from '#lib/server/turnstile';
 import type { PageServerLoad } from './$types';
 import { getDb } from '#lib/server/db';
 import { logServerError } from '#lib/server/log';
@@ -8,7 +13,7 @@ import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ platform, url }) => {
   const db = await getDb(platform?.env);
-  const [documents, officeData, relationships] = await Promise.all([
+  const [documents, officeData, locationRelationships, buildingRelationships, officeContacts] = await Promise.all([
     loadAllDocumentsFromDb(platform?.env, db).catch((err) => {
       logServerError(err, { scope: 'map.load.documents', route: url.pathname });
       return [];
@@ -21,7 +26,16 @@ export const load: PageServerLoad = async ({ platform, url }) => {
       logServerError(err, { scope: 'map.load.relationships', route: url.pathname });
       return {};
     }),
+    loadPublicRelationshipsByPrefix('building:', platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'map.load.buildingRelationships', route: url.pathname });
+      return {};
+    }),
+    loadLocationOfficeContacts(platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'map.load.officeContacts', route: url.pathname });
+      return {} as Record<string, LocationOfficeContact[]>;
+    }),
   ]);
+  const relationships = { ...buildingRelationships, ...locationRelationships };
   const { offices, buildings } = officeData;
   const officeById = new Map(offices.map((office) => [office.id, office]));
   const locationDocuments: Record<string, { slug: string; name: string }[]> = {};
@@ -38,5 +52,5 @@ export const load: PageServerLoad = async ({ platform, url }) => {
     const key = `${query.get('building')}/${location}`;
     (locationDocuments[key] ??= []).push({ slug: document.slug, name: document.name });
   }
-  return { locationDocuments, relationships };
+  return { locationDocuments, relationships, officeContacts, turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey };
 };

@@ -244,41 +244,31 @@ test('directory columns and entry values can be edited and rendered with icon li
   const table = page.getByRole('table');
   await expect(table.getByRole('columnheader', { name: 'Category / College' })).toBeVisible();
   await expect(table.getByText('FC · Fixture College')).toBeVisible();
-  const link = table.getByRole('link', { name: 'Email the publication' });
-  await expect(link).toHaveAttribute('href', 'mailto:fixture@example.com');
-  await expect(link.locator('svg')).toBeVisible();
-  await expect(link).toHaveText('');
+  const emailButton = table.getByRole('button', { name: 'Email the publication' });
+  await expect(emailButton).toBeVisible();
+  await expect(emailButton.locator('svg')).toBeVisible();
+  await expect(emailButton).toHaveText('');
 });
 
-test('directory location editing updates the map canonical record', async ({ page, baseURL }) => {
+test('former campus map directory redirects to standalone map and map edits persist', async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto('/directories');
-  await expect(page.getByRole('link', { name: /Campus Map Directory/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Campus Map Directory/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /University Documents/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Academic Calendar (A.Y. 2026-2027)' })).toBeVisible();
-  await page.goto('/admin/directories/campus-map-directory?record=flores-hall', { waitUntil: 'networkidle' });
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Flores Hall canonical fixture');
-  await page.getByRole('spinbutton', { name: 'Center X' }).fill('123.5');
-  await page.getByRole('button', { name: 'Save record' }).click();
-  await expect(page.getByRole('status')).toHaveText('Record saved.');
-  const mapResponse = await page.request.get('/api/v1/map');
-  const map = await mapResponse.json();
-  const building = map.buildings.find((item: { id: string }) => item.id === 'flores-hall');
-  expect(building.name).toBe('Flores Hall canonical fixture');
-  expect(building.center.x).toBe(123.5);
+  await expect(page.getByRole('link', { name: 'Academic Calendar (A.Y. 2026-2027)' })).toHaveCount(0);
   await page.goto('/directories/campus-map-directory?record=flores-hall');
-  await expect(page.locator('[data-linked-record]:visible')).toContainText('Flores Hall canonical fixture');
-  await page.goto('/map?building=flores-hall');
-  await expect(page.getByRole('heading', { name: 'Flores Hall canonical fixture' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'View directory entry' })).toHaveAttribute('href', '/directories/campus-map-directory?record=flores-hall');
-  await page.goto('/admin/map?building=flores-hall');
+  await expect(page).toHaveURL(/\/map\?building=flores-hall$/);
+  await page.goto('/admin/directories/campus-map-directory?record=flores-hall');
+  await expect(page).toHaveURL(/\/admin\/map\?building=flores-hall$/);
   const inspector = page.getByRole('complementary', { name: 'Map editor details' });
   await inspector.getByRole('tab', { name: 'Geometry' }).click();
   await inspector.getByRole('spinbutton', { name: 'Label X' }).fill('234.5');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
-  await page.goto('/admin/directories/campus-map-directory?record=flores-hall');
-  await expect(page.getByRole('spinbutton', { name: 'Center X' })).toHaveValue('234.5');
+  const mapResponse = await page.request.get('/api/v1/map');
+  const map = await mapResponse.json();
+  const building = map.buildings.find((item: { id: string }) => item.id === 'flores-hall');
+  expect(building.center.x).toBe(234.5);
 });
 
 test('former university documents directory redirects to standalone documents', async ({ page, baseURL }) => {
@@ -296,18 +286,12 @@ test('former university documents directory redirects to standalone documents', 
   await expect(page.getByRole('textbox', { name: 'Document Name' })).toHaveValue('Transcript canonical fixture');
 });
 
-test('academic event directory and calendar editor update the same record', async ({ page, baseURL }) => {
+test('former academic calendar directory redirects to standalone calendar', async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto('/admin/directories/academic-calendar-ay-2026-2027?record=2027-04-10&event=2027-04-10');
-  await page.getByRole('button', { name: 'Edit event', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Edit event', exact: true });
-  await dialog.getByRole('textbox', { name: 'Title', exact: true }).fill('Canonical academic event fixture');
-  await dialog.getByRole('button', { name: 'Update event', exact: true }).click();
-  await expect(dialog).toBeHidden();
-  const response = await page.request.get('/api/v1/calendar');
-  expect((await response.json()).events.find((event: { id: string }) => event.id === '2027-04-10').title).toBe('Canonical academic event fixture');
   await page.goto('/directories/academic-calendar-ay-2026-2027?record=2027-04-10');
-  await expect(page.locator('[data-linked-record]:visible')).toContainText('Canonical academic event fixture');
+  await expect(page).toHaveURL(/\/calendar\?event=2027-04-10$/);
+  await page.goto('/admin/directories/academic-calendar-ay-2026-2027?record=2027-04-10');
+  await expect(page).toHaveURL(/\/admin\/calendar$/);
 });
 
 test('admin calendar edits events from the shared calendar workspace', async ({ page, baseURL }) => {

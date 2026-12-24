@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ContributionDialog from '../ContributionDialog.svelte';
   import DirectoryRelatedRecords from '../DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
   import { tick } from 'svelte';
@@ -6,8 +7,9 @@
   import { formatCalendarDay, parseEventDateSpans } from '#lib/calendar';
   import CalendarOverlay from './CalendarOverlay.svelte';
 
-  let { relationships = {}, open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), presidentialNote, onAdd, onEdit, onDelete }: {
+  let { relationships = {}, turnstileSiteKey, open = $bindable(false), mobile, anchor, returnFocus, date, events, event = $bindable(null), presidentialNote, onAdd, onEdit, onDelete }: {
     relationships?: Record<string, ResourceAction[]>;
+    turnstileSiteKey?: string;
     open?: boolean;
     mobile: boolean;
     anchor?: HTMLElement;
@@ -31,6 +33,16 @@
   }
 
   let showBack = $state(false);
+  let contributionOpen = $state(false);
+  let contributionEvent = $state<CalendarEvent | null>(null);
+  let contributionTrigger: HTMLElement | undefined = $state();
+  async function openContribution(selected: CalendarEvent) {
+    contributionEvent = selected;
+    contributionTrigger = returnFocus();
+    open = false;
+    await tick();
+    contributionOpen = true;
+  }
   const title = $derived(event?.title ?? (date ? formatCalendarDay(date) : 'Events with dates to be announced'));
   const count = $derived(events.length);
   const eventDates = $derived(event ? parseEventDateSpans(event) : undefined);
@@ -75,6 +87,14 @@
           <button type="button" class={actionClass + ' text-brand-crimson'} onclick={() => void handoff((trigger) => onDelete?.(selected, trigger))}>Delete event</button>
         {/if}
       </div>
+    {:else if turnstileSiteKey !== undefined}
+      {@const selected = event}
+      <div class="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+        <button type="button" class={actionClass + ' gap-1.5'} onclick={() => void openContribution(selected)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
+          Suggest an edit
+        </button>
+      </div>
     {/if}
     {#if showBack}
       <button type="button" onclick={() => showDetails(null)} class="mt-3 min-h-10 cursor-pointer rounded-lg border border-border-strong px-3 text-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson">Back to events</button>
@@ -103,3 +123,14 @@
     {/if}
   {/if}
 </CalendarOverlay>
+
+{#if contributionEvent && turnstileSiteKey !== undefined}
+  {#key contributionEvent.id}
+    <ContributionDialog
+      bind:open={contributionOpen}
+      context={{ type: 'calendar', slug: contributionEvent.id, title: contributionEvent.title, entityId: 'event:' + contributionEvent.id }}
+      siteKey={turnstileSiteKey}
+      returnFocus={contributionTrigger}
+    />
+  {/key}
+{/if}

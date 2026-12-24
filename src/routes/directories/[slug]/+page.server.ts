@@ -1,10 +1,5 @@
-import { universityDocumentsRedirect } from '#lib/directory-collections';
-import { renamedDirectorySlug } from '#lib/directory-collections';
-import {
-  loadLocationOfficeContacts,
-  loadPublicRelationshipsForEntities,
-  type LocationOfficeContact,
-} from '#lib/server/directories/public-relations';
+import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, CAMPUS_MAP_DIRECTORY_SLUGS, campusMapDirectoryRedirect, renamedDirectorySlug, universityDocumentsRedirect } from '#lib/directory-collections';
+import { loadPublicRelationshipsForEntities } from '#lib/server/directories/public-relations';
 import { getTurnstileKeys } from '#lib/server/turnstile';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -19,13 +14,19 @@ import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories'
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const renamed = renamedDirectorySlug(params.slug);
-  if (renamed) redirect(301, `/directories/${renamed}${url.search}`);
   if (params.slug === 'university-documents') {
     const record = url.searchParams.get('record');
     const document = record ? await loadDocumentBySlugFromDb(record, platform?.env) : undefined;
     redirect(301, universityDocumentsRedirect(document?.slug, false));
   }
+  if (CAMPUS_MAP_DIRECTORY_SLUGS.has(params.slug)) {
+    redirect(301, campusMapDirectoryRedirect(url.searchParams.get('record'), false));
+  }
+  if (ACADEMIC_CALENDAR_DIRECTORY_SLUGS.has(params.slug)) {
+    redirect(301, academicCalendarDirectoryRedirect(url.searchParams.get('record'), false));
+  }
+  const renamed = renamedDirectorySlug(params.slug);
+  if (renamed) redirect(301, `/directories/${renamed}${url.search}`);
   if (params.slug === 'bulsu-offices') {
     redirect(301, `/directories/satellite-campus-offices${url.search}`);
   }
@@ -47,27 +48,16 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   const directoryUrl = new URL(`/directories/${directory.slug}`, baseOrigin).href;
   const updatedDate = new Date(directory.updatedDate);
 
-  const ownerIds = directory.records.map(
-    (record) => directory.recordIdentities?.[record.id] ?? `record:${directory.slug}:${record.id}`,
-  );
+  const ownerIds = directory.records.map((record) => `record:${directory.slug}:${record.id}`);
 
-  const [relationships, officeContacts] = await Promise.all([
-    loadPublicRelationshipsForEntities(ownerIds, platform?.env, db).catch((err) => {
-      logServerError(err, { scope: 'directories.detail.relationships', route: url.pathname });
-      return {} as Record<string, import('#lib/resource-links').ResourceAction[]>;
-    }),
-    directory.slug === 'campus-map-directory'
-      ? loadLocationOfficeContacts(platform?.env, db).catch((err) => {
-          logServerError(err, { scope: 'directories.detail.officeContacts', route: url.pathname });
-          return {} as Record<string, LocationOfficeContact[]>;
-        })
-      : Promise.resolve<Record<string, LocationOfficeContact[]>>({}),
-  ]);
+  const relationships = await loadPublicRelationshipsForEntities(ownerIds, platform?.env, db).catch((err) => {
+    logServerError(err, { scope: 'directories.detail.relationships', route: url.pathname });
+    return {} as Record<string, import('#lib/resource-links').ResourceAction[]>;
+  });
 
   return {
     turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     relationships,
-    officeContacts,
     directory,
     notesHtml: directory.notes?.trim() ? renderDirectoryNotes(directory.notes) : '',
     directoryUrl,

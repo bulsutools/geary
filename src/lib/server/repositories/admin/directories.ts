@@ -1,6 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { structuredCollection } from '#lib/directory-collections';
 import {
   defaultColumns,
   directoryColumnsSchema,
@@ -36,7 +35,6 @@ export async function createDirectoryCollection(
   runtimeEnv?: AdminRuntimeEnv,
 ) {
   const slug = input.slug.trim();
-  if (structuredCollection(slug)) throw new Error('This directory uses its specialized editor.');
   const title = input.title.trim();
   const description = input.description.trim();
   if (!slugPattern.test(slug)) {
@@ -232,7 +230,6 @@ export async function upsertDirectoryRecord(
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
 ) {
-  if (structuredCollection(directorySlug)) throw new Error('Use the typed record editor for this collection.');
   const parsed =
     directorySlug === 'student-organizations'
       ? studentOrgRecordSchema.parse(rawRecord)

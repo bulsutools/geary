@@ -14,3 +14,16 @@ export function mapLocationLinks(links: CampusLocation['links']): DirectoryLink[
     return parsed.success ? [parsed.data] : [];
   });
 }
+
+/** Phone and email contacts as tel:/mailto: icon links; invalid entries are dropped. */
+export function contactLinks(phone?: string, emails: string[] = []): DirectoryLink[] {
+  const tel = phone?.replace(/[^+0-9]/g, '') ?? '';
+  return [
+    ...(phone?.trim() && /[0-9]/.test(tel) ? [{ kind: 'phone' as const, label: 'Call ' + phone.trim(), url: 'tel:' + tel }] : []),
+    ...emails.flatMap((email) => {
+      const address = email.trim();
+      const parsed = directoryLinkSchema.safeParse({ kind: 'email', label: 'Email ' + address, url: 'mailto:' + address });
+      return parsed.success && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? [parsed.data] : [];
+    }),
+  ];
+}

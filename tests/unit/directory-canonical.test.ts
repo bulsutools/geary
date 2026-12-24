@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { sql } from 'drizzle-orm';
 import { seedDatabase } from '../../scripts/seed-db';
 import { getDb } from '../../src/lib/server/db';
-import { loadAllDirectoriesFromDb, loadDirectoryBySlugFromDb } from '../../src/lib/server/repositories/directories';
+import { loadAllDirectoriesFromDb, loadDirectoryBySlugFromDb, loadDirectorySummariesFromDb } from '../../src/lib/server/repositories/directories';
 import { loadMapDataset } from '../../src/lib/server/repositories/map';
 import { listDirectoryRelationships, listUnresolvedLegacyRelationships, saveDirectoryRelationship } from '../../src/lib/server/directories/relationships';
-import { publicDirectoryRelationships } from '../../src/lib/server/directories/public-relations';
+import { loadPublicRelationshipsForEntities, publicDirectoryRelationships } from '../../src/lib/server/directories/public-relations';
+import { searchGearyResources } from '../../src/lib/server/geary-resource-catalog';
 import { updateMapConfigPaths } from '../../src/lib/server/repositories/admin';
 import type { DirectoryLink } from '../../src/lib/directory-schema';
 
@@ -24,33 +25,6 @@ beforeAll(async () => {
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe('Canonical directory foundation', () => {
-  test('discovers all typed collections without creating duplicate JSON records', async () => {
-    const collections = await loadAllDirectoriesFromDb(env);
-    for (const slug of ['campus-map-directory', 'academic-calendar-ay-2026-2027']) {
-      expect(collections.find((collection) => collection.slug === slug)?.records.length).toBeGreaterThan(0);
-    }
-    const publicLocations = collections.find((collection) => collection.slug === 'campus-map-directory')?.records ?? [];
-    expect(publicLocations.some((record) => record.id.startsWith('walkway:') || ('category' in record && record.category === 'Building entrance'))).toBe(false);
-    const adminLocations = (await loadDirectoryBySlugFromDb('campus-map-directory', env, true))?.records ?? [];
-    const walkway = adminLocations.find((record) => record.id.startsWith('walkway:'));
-    expect(walkway && 'details' in walkway ? walkway.details : '').toMatch(/path$/);
-    const copies = await db.all<{ total: number }>(sql`select count(*) total from directory_records where directory_slug in ('campus-map-directory','academic-calendar-ay-2026-2027')`);
-    expect(copies[0]?.total).toBe(0);
-    const orphaned = await db.all(sql`pragma foreign_key_check`);
-    expect(orphaned).toEqual([]);
-  });
-
-  test('typed storage updates appear in both directory and specialized presentation', async () => {
-    const original = (await loadMapDataset(env)).buildings.find((building) => building.id === 'flores-hall')!;
-    await db.run(sql`update map_buildings set name='Flores Hall updated',center_x=123.5 where id='flores-hall'`);
-    const directory = await loadDirectoryBySlugFromDb('campus-map-directory', env);
-    expect(directory?.records.find((record) => record.id === original.id)?.name).toBe('Flores Hall updated');
-    const building = (await loadMapDataset(env)).buildings.find((item) => item.id === original.id)!;
-    expect(building.name).toBe('Flores Hall updated');
-    expect(building.center.x).toBe(123.5);
-    await db.run(sql`update map_buildings set name=${original.name},center_x=${original.center.x} where id=${original.id}`);
-  });
-
   test('enforces relationship endpoints and supports reverse discovery', async () => {
     const sourceId = 'record:satellite-campus-offices:main-campus-office-of-the-university-registrar';
     const targetId = 'location:flores-hall::registrar';
@@ -100,120 +74,97 @@ describe('Canonical directory foundation', () => {
   });
 });
 
-test('campus map directory and map locations use the same stored links', async () => {
-  const { mapLocationLinks } = await import('../../src/lib/map-location-links');
+test('map locations preserve stored links and contact details', async () => {
+  const { contactLinks, mapLocationLinks } = await import('../../src/lib/map-location-links');
   const id = 'flores-hall::clinic';
-  const stored = await db.get<{ links_json: string }>(sql`select links_json from map_locations where id = ${id}`);
+  const stored = await db.get<{ links_json: string; phone: string | null; emails_json: string }>(
+    sql`select links_json, phone, emails_json from map_locations where id = ${id}`,
+  );
   expect(stored).toBeDefined();
   const link: DirectoryLink = { kind: 'facebook', label: 'Clinic Facebook', url: 'https://www.facebook.com/example' };
   try {
-    await db.run(sql`update map_locations set links_json = ${JSON.stringify([link])} where id = ${id}`);
-    const [map, directory] = await Promise.all([
-      loadMapDataset(env),
-      loadDirectoryBySlugFromDb('campus-map-directory', env),
-    ]);
+    await db.run(sql`update map_locations set links_json = ${JSON.stringify([link])}, phone = '(044) 123-4567',
+      emails_json = '["clinic@bulsu.edu.ph","not-an-email"]' where id = ${id}`);
+    const map = await loadMapDataset(env);
     const location = map.buildings.find(({ id }) => id === 'flores-hall')?.locations.find(({ id }) => id === 'clinic');
     expect(mapLocationLinks(location?.links)).toEqual([link]);
-    const entry = directory?.records.find((record) => record.id === id);
-    expect(entry && 'links' in entry && entry.links).toContainEqual(link);
+    const contacts = contactLinks(location?.phone, location?.emails);
+    expect(contacts).toContainEqual({ kind: 'phone', label: 'Call (044) 123-4567', url: 'tel:0441234567' });
+    expect(contacts).toContainEqual({ kind: 'email', label: 'Email clinic@bulsu.edu.ph', url: 'mailto:clinic@bulsu.edu.ph' });
+    expect(contacts.some((item) => item.url.includes('not-an-email'))).toBe(false);
   } finally {
-    await db.run(sql`update map_locations set links_json = ${stored!.links_json} where id = ${id}`);
-  }
-});
-
-test('academic calendar directory sources follow the calendar configured source', async () => {
-  const slug = 'academic-calendar-ay-2026-2027';
-  const stored = await db.get<{ source_label: string; source_url: string }>(sql`select source_label, source_url from calendar_meta limit 1`);
-  expect(stored).toBeDefined();
-  const sourcesOf = async () => [
-    (await loadDirectoryBySlugFromDb(slug, env))?.sources,
-    (await loadAllDirectoriesFromDb(env)).find((collection) => collection.slug === slug)?.sources,
-  ];
-  try {
-    await db.run(sql`update calendar_meta set source_label = '[UPDATED] BULSU ACADEMIC CALENDAR A.Y. 2026-2027', source_url = 'https://www.facebook.com/share/p/153Y4sms3A1/'`);
-    const configured = [{ label: '[UPDATED] BULSU ACADEMIC CALENDAR A.Y. 2026-2027', url: 'https://www.facebook.com/share/p/153Y4sms3A1/' }];
-    expect(await sourcesOf()).toEqual([configured, configured]);
-
-    await db.run(sql`update calendar_meta set source_url = ''`);
-    const labelOnly = [{ label: '[UPDATED] BULSU ACADEMIC CALENDAR A.Y. 2026-2027' }];
-    expect(await sourcesOf()).toEqual([labelOnly, labelOnly]);
-
-    await db.run(sql`update calendar_meta set source_label = ''`);
-    expect(await sourcesOf()).toEqual([[], []]);
-  } finally {
-    await db.run(sql`update calendar_meta set source_label = ${stored!.source_label}, source_url = ${stored!.source_url}`);
-  }
-});
-
-import { toDirectoryRow } from '../../src/lib/directory-row';
-
-test('campus map directory splits details into Building and Floor and links phone and email', async () => {
-  const id = 'flores-hall::clinic';
-  const stored = await db.get<{ floor: string | null; notes: string | null; phone: string | null; emails_json: string }>(
-    sql`select floor, notes, phone, emails_json from map_locations where id = ${id}`,
-  );
-  expect(stored).toBeDefined();
-  try {
-    await db.run(sql`update map_locations set floor = '2nd Floor', notes = 'Near stairs', phone = '(044) 123-4567',
-      emails_json = '["clinic@bulsu.edu.ph","not-an-email"]' where id = ${id}`);
-    const directory = await loadDirectoryBySlugFromDb('campus-map-directory', env);
-    expect(directory?.columns.map((column) => column.label)).toEqual(['Name', 'Category', 'Building', 'Floor', 'Links']);
-    const buildingName = (await loadMapDataset(env)).buildings.find((building) => building.id === 'flores-hall')!.name;
-    const entry = directory!.records.find((record) => record.id === id)!;
-    const row = toDirectoryRow(entry);
-    expect(row.values.building).toBe(buildingName);
-    expect(row.values.floor).toBe('2nd Floor');
-    expect(directory?.columns.some((column) => column.key === "details")).toBe(false);
-    expect(row.subtitle).toBe('Near stairs');
-    const links = row.values.links as DirectoryLink[];
-    expect(links).toContainEqual({ kind: 'phone', label: 'Call (044) 123-4567', url: 'tel:0441234567' });
-    expect(links).toContainEqual({ kind: 'email', label: 'Email clinic@bulsu.edu.ph', url: 'mailto:clinic@bulsu.edu.ph' });
-    expect(links.some((link) => link.url.includes('not-an-email'))).toBe(false);
-    const college = directory!.records.find((record) => 'category' in record && record.category === 'Colleges');
-    if (college) expect(typeof toDirectoryRow(college).values.building).toBe('string');
-    // Other typed directories keep the shared Details column.
-    expect((await loadDirectoryBySlugFromDb('academic-calendar-ay-2026-2027', env))?.columns.some((column) => column.key === 'details')).toBe(true);
-  } finally {
-    await db.run(sql`update map_locations set floor = ${stored!.floor}, notes = ${stored!.notes}, phone = ${stored!.phone},
+    await db.run(sql`update map_locations set links_json = ${stored!.links_json}, phone = ${stored!.phone},
       emails_json = ${stored!.emails_json} where id = ${id}`);
   }
 });
 
-test('university documents stands alone outside directories like student guides', async () => {
-  const { loadDirectorySummariesFromDb } = await import('../../src/lib/server/repositories/directories');
-  const { loadPublicRelationshipsForEntities } = await import('../../src/lib/server/directories/public-relations');
-  const { searchGearyResources } = await import('../../src/lib/server/geary-resource-catalog');
-  expect(await loadDirectoryBySlugFromDb('university-documents', env)).toBeUndefined();
-  expect((await loadAllDirectoriesFromDb(env)).some((collection) => collection.slug === 'university-documents')).toBe(false);
-  expect((await loadDirectorySummariesFromDb(env)).some((collection) => collection.slug === 'university-documents')).toBe(false);
+test('documents, campus map, and academic calendar stand alone outside directories like student guides', async () => {
+  const standaloneSlugs = ['university-documents', 'campus-map-directory', 'academic-calendar-ay-2026-2027'];
+  const allDirs = await loadAllDirectoriesFromDb(env);
+  const summaries = await loadDirectorySummariesFromDb(env);
+  for (const slug of standaloneSlugs) {
+    expect(await loadDirectoryBySlugFromDb(slug, env)).toBeUndefined();
+    expect(allDirs.some((collection) => collection.slug === slug)).toBe(false);
+    expect(summaries.some((collection) => collection.slug === slug)).toBe(false);
+    expect(await db.all(sql`select id from directory_entities where id = ${'collection:' + slug}`)).toEqual([]);
+  }
 
-  const identities = await db.all<{ id: string; collection_slug: string | null }>(sql`select id, collection_slug from directory_entities where kind = 'document'`);
-  expect(identities.length).toBeGreaterThan(0);
-  expect(identities.every((identity) => identity.collection_slug === null)).toBe(true);
-  expect(await db.all(sql`select id from directory_entities where id = 'collection:university-documents'`)).toEqual([]);
+  for (const kind of ['guide', 'document', 'building', 'location', 'college', 'park', 'gate', 'walkway', 'event']) {
+    const identities = await db.all<{ id: string; collection_slug: string | null }>(
+      sql`select id, collection_slug from directory_entities where kind = ${kind}`,
+    );
+    expect(identities.length).toBeGreaterThan(0);
+    expect(identities.every((identity) => identity.collection_slug === null)).toBe(true);
+  }
+  const recordIdentities = await db.all<{ id: string; collection_slug: string | null }>(
+    sql`select id, collection_slug from directory_entities where kind = 'record'`,
+  );
+  expect(recordIdentities.length).toBeGreaterThan(0);
+  expect(recordIdentities.every((identity) => typeof identity.collection_slug === 'string' && identity.collection_slug.length > 0)).toBe(true);
 
   await db.run(sql`insert or ignore into directory_relationships (id, kind, source_id, target_id)
-    values ('test-doc-standalone', 'requires', 'event:2027-04-10', 'document:transcript-of-records')`);
+    values ('test-standalone-rel', 'requires', 'event:2027-04-10', 'document:transcript-of-records')`);
   try {
     const related = await loadPublicRelationshipsForEntities(['event:2027-04-10'], env, db);
     expect(related['event:2027-04-10']?.some((item) => item.href === '/documents/transcript-of-records')).toBe(true);
   } finally {
-    await db.run(sql`delete from directory_relationships where id = 'test-doc-standalone'`);
+    await db.run(sql`delete from directory_relationships where id = 'test-standalone-rel'`);
   }
 
   const directoryResources = await searchGearyResources(db, 'directory', '', '');
-  expect(directoryResources.some((resource) => resource.id.startsWith('university-documents'))).toBe(false);
+  for (const slug of standaloneSlugs) {
+    expect(directoryResources.some((resource) => resource.id === slug || resource.id.startsWith(slug + ':'))).toBe(false);
+  }
   expect(await db.all(sql`pragma foreign_key_check`)).toEqual([]);
 });
 
-test('former university documents directory URLs redirect to documents', async () => {
-  const { universityDocumentsRedirect } = await import('../../src/lib/directory-collections');
+test('former standalone directory URLs redirect to their standalone pages', async () => {
+  const {
+    universityDocumentsRedirect,
+    campusMapDirectoryRedirect,
+    academicCalendarDirectoryRedirect,
+  } = await import('../../src/lib/directory-collections');
+
   expect(universityDocumentsRedirect(null)).toBe('/documents');
   expect(universityDocumentsRedirect('transcript-of-records')).toBe('/documents/transcript-of-records');
   expect(universityDocumentsRedirect(undefined, true)).toBe('/admin/documents');
   expect(universityDocumentsRedirect('transcript-of-records', true)).toBe('/admin/documents/transcript-of-records');
-  const { readFileSync } = await import('node:fs');
+
+  expect(campusMapDirectoryRedirect(null)).toBe('/map');
+  expect(campusMapDirectoryRedirect('flores-hall')).toBe('/map?building=flores-hall');
+  expect(campusMapDirectoryRedirect('flores-hall::clinic')).toBe('/map?building=flores-hall&location=clinic');
+  expect(campusMapDirectoryRedirect('park:1')).toBe('/map');
+  expect(campusMapDirectoryRedirect('flores-hall::clinic', true)).toBe('/admin/map?building=flores-hall&location=clinic');
+  expect(campusMapDirectoryRedirect(null, true)).toBe('/admin/map');
+
+  expect(academicCalendarDirectoryRedirect(null)).toBe('/calendar');
+  expect(academicCalendarDirectoryRedirect('2027-04-10')).toBe('/calendar?event=2027-04-10');
+  expect(academicCalendarDirectoryRedirect('2027-04-10', true)).toBe('/admin/calendar');
+
   for (const route of ['src/routes/directories/[slug]/+page.server.ts', 'src/routes/admin/directories/[slug]/+page.server.ts']) {
-    expect(readFileSync(route, 'utf8')).toContain("params.slug === 'university-documents'");
+    const src = readFileSync(route, 'utf8');
+    expect(src).toContain("params.slug === 'university-documents'");
+    expect(src).toContain('CAMPUS_MAP_DIRECTORY_SLUGS.has(params.slug)');
+    expect(src).toContain('ACADEMIC_CALENDAR_DIRECTORY_SLUGS.has(params.slug)');
   }
 });

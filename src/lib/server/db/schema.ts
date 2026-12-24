@@ -287,7 +287,7 @@ export const directoryEntities = sqliteTable('directory_entities', {
   uniqueIndex('directory_entity_storage').on(table.kind, table.recordId),
   index('directory_entity_collection').on(table.collectionSlug),
   check('directory_entity_kind', sql`${table.kind} in ('building','location','college','park','gate','walkway','document','event','record','guide')`),
-  check('directory_entity_collection_required', sql`(${table.kind} in ('guide', 'document') and ${table.collectionSlug} is null) or (${table.kind} not in ('guide', 'document') and ${table.collectionSlug} is not null)`),
+  check('directory_entity_collection_required', sql`(${table.kind} = 'record' and ${table.collectionSlug} is not null) or (${table.kind} != 'record' and ${table.collectionSlug} is null)`),
 ]);
 
 export const directoryRelationships = sqliteTable('directory_relationships', {

@@ -1,7 +1,5 @@
 <script lang="ts">
-  import AdminCalendarEditor from '#lib/components/AdminCalendarEditor.svelte';
   import DirectoryRelationships from '#lib/components/DirectoryRelationships.svelte';
-  import TypedDirectoryEditor from '#lib/components/TypedDirectoryEditor.svelte';
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import { getContext, onMount, tick, untrack } from 'svelte';
@@ -73,7 +71,6 @@
   } : {});
   const registerHeader = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
   $effect(() => {
-    if (data.typedCalendar || data.typed) return;
     return registerHeader(directoryHeaderActions, undefined, { title: 'Edit Directory', backHref: '/admin/directories' });
   });
 </script>
@@ -85,12 +82,6 @@
   </div>
 {/snippet}
 
-{#if data.typedCalendar}
-  <a href="/admin/directories/academic-calendar-ay-2026-2027" class="mb-3 text-sm text-ink-secondary">← Academic Calendar (A.Y. 2026-2027)</a>
-  <AdminCalendarEditor data={data.typedCalendar} {form} />
-{:else if data.typed}
-  <TypedDirectoryEditor directory={dir} record={data.typedRecord} saved={Boolean(form?.savedTyped)} error={form?.error} />
-{:else}
 <div class="directory-editor min-w-0 space-y-4">
   <h1 class="break-words font-heading text-2xl font-bold text-ink-primary">{dir.title}</h1>
 
@@ -339,7 +330,7 @@
   </Dialog.Portal>
 </Dialog.Root>
 
-{/if}
+
 
 <style>
   :global(html:has(.directory-editor)) { scrollbar-gutter: stable; }

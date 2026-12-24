@@ -77,7 +77,7 @@ Supporting principles—DRY (eliminate duplicated *knowledge*, not coincidental 
 - **Objective:** Keep Geary understandable, modular, and adaptable as a single deployable system.
 - **Standards:**
   - **MUST** remain a modular monolith; do **NOT** introduce distributed services, message queues, or microservices without demonstrated need.
-  - **MUST** preserve Geary's directory-centric canonical data architecture: Directories owns structured information collections; Campus Map, Documents, and Academic Calendar present those same typed records without maintaining independent authoritative copies.
+  - **MUST** preserve Geary's canonical entity architecture: Directories owns tabular reference collections while Student Guides, Documents, Campus Map, and Academic Calendar stand on their own over their authoritative tables, sharing `directory_entities` and `directory_relationships` without duplicating data.
   - **MUST** keep Student Guides editorial and resolve cross-feature references through canonical record IDs.
   - **SHOULD** keep boundaries explicit between presentation (`src/routes/`, `src/lib/components/`), domain logic (`src/lib/`), and server data access (`src/lib/server/`).
   - **MUST NOT** introduce circular dependencies, speculative plugin architectures, or unnecessary abstraction layers.
@@ -190,7 +190,7 @@ Supporting principles—DRY (eliminate duplicated *knowledge*, not coincidental 
   - **MUST** support full keyboard navigation, visible focus indicators, logical focus order, and focus restoration on dialogs/popovers.
   - **MUST** meet color contrast, text sizing, responsive reflow (no horizontal overflow on mobile), and `prefers-reduced-motion` requirements (`docs/DESIGN_SYSTEM.md`).
   - **MUST** provide accessible names, accurate heading hierarchy, meaningful `alt` text (or `aria-hidden` for decorative icons), and clear form validation messages linked to inputs.
-  - **MUST** keep essential information available without requiring graphical interaction (e.g., every Campus Map building/location must be discoverable via `/directories/campus-map-directory` and search).
+  - **MUST** keep essential information available without requiring graphical interaction (e.g., every Campus Map building/location must be discoverable via `/map` search, the accessible building/location inspector, and unified site search).
   - **SHOULD** verify key routes in both light and dark modes using `@axe-core/playwright` plus periodic manual keyboard/screen-reader checks.
 
 #### 11. Reliability

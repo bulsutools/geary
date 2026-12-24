@@ -1,9 +1,4 @@
-import { loadCalendarDataset } from '#lib/server/repositories/calendar';
-import { calendarMonths } from '#lib/calendar';
-import { actions as calendarActions } from '#lib/server/directories/event-actions';
-import { loadLocationEditRecord, saveLocationEditRecord } from '#lib/server/directories/location-editor';
-import { universityDocumentsRedirect } from '#lib/directory-collections';
-import { renamedDirectorySlug, structuredCollection } from '#lib/directory-collections';
+import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, CAMPUS_MAP_DIRECTORY_SLUGS, campusMapDirectoryRedirect, renamedDirectorySlug, universityDocumentsRedirect } from '#lib/directory-collections';
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -29,26 +24,27 @@ function collectionSaveError(err: unknown, fallback: string) {
 }
 
 export const load: PageServerLoad = async ({ params, locals, platform, url }) => {
-  const renamed = renamedDirectorySlug(params.slug);
-  if (renamed) redirect(301, `/admin/directories/${renamed}${url.search}`);
   if (params.slug === 'university-documents') {
     const record = url.searchParams.get('record');
     const document = record ? await loadDocumentBySlugFromDb(record, platform?.env) : undefined;
     redirect(301, universityDocumentsRedirect(document?.slug, true));
   }
-  const typed = structuredCollection(params.slug);
+  if (CAMPUS_MAP_DIRECTORY_SLUGS.has(params.slug)) {
+    redirect(301, campusMapDirectoryRedirect(url.searchParams.get('record'), true));
+  }
+  if (ACADEMIC_CALENDAR_DIRECTORY_SLUGS.has(params.slug)) {
+    redirect(301, academicCalendarDirectoryRedirect(url.searchParams.get('record'), true));
+  }
+  const renamed = renamedDirectorySlug(params.slug);
+  if (renamed) redirect(301, `/admin/directories/${renamed}${url.search}`);
   const [directory, verifierName] = await Promise.all([
     loadDirectoryBySlugFromDb(params.slug, platform?.env, true),
     getArticleVerifierName(locals.adminUser!, platform?.env),
   ]);
   if (!directory) error(404, 'Directory not found');
-  const calendar = params.slug === 'academic-calendar-ay-2026-2027' && url.searchParams.has('record') ? await loadCalendarDataset(platform?.env, true) : undefined;
 
   return {
     directory,
-    typed: Boolean(typed),
-    typedCalendar: calendar ? { ...calendar, months: calendarMonths(calendar.events) } : undefined,
-    typedRecord: typed && params.slug === 'campus-map-directory' && url.searchParams.get('record') ? await loadLocationEditRecord(url.searchParams.get('record')!, platform?.env) : undefined,
     verifierName,
     freshness: getArticleFreshness({
       updatedDate: directory.updatedDate,
@@ -65,28 +61,6 @@ export const load: PageServerLoad = async ({ params, locals, platform, url }) =>
 };
 
 export const actions: Actions = {
-  saveMeta: async (event) => {
-    if (event.params.slug !== 'academic-calendar-ay-2026-2027') return fail(400, { error: 'Choose the Academic Calendar (A.Y. 2026-2027) collection.' });
-    return calendarActions.saveMeta!(event);
-  },
-  saveEvent: async (event) => {
-    if (event.params.slug !== 'academic-calendar-ay-2026-2027') return fail(400, { error: 'Choose the Academic Calendar (A.Y. 2026-2027) collection.' });
-    return calendarActions.saveEvent!(event);
-  },
-  deleteEvent: async (event) => {
-    if (event.params.slug !== 'academic-calendar-ay-2026-2027') return fail(400, { error: 'Choose the Academic Calendar (A.Y. 2026-2027) collection.' });
-    return calendarActions.deleteEvent!(event);
-  },
-  saveTypedRecord: async ({ request, params, locals, platform }) => {
-    if (params.slug !== 'campus-map-directory') return fail(400, { error: 'Use the specialized editor for this collection.' });
-    const form = await request.formData();
-    try {
-      await saveLocationEditRecord(String(form.get('recordId') ?? ''), form, locals.adminUser!.githubLogin, platform?.env);
-      return { savedTyped: true };
-    } catch (err) {
-      return fail(400, { error: err instanceof Error ? err.message : 'Could not save record.' });
-    }
-  },
   saveCollection: async ({ request, params, locals, platform }) => {
     const form = await request.formData();
     const title = String(form.get('title') ?? '');

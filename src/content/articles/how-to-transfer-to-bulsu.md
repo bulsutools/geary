@@ -81,7 +81,7 @@ Prepare both scanned copies for online filing and physical copies for your Malol
 
 ## Contacts
 
-[University Admissions Office contact details for Main Campus](/directories/campus-map-directory?record=e-library%3A%3Aadmissions-office).
+[University Admissions Office contact details for Main Campus](/map?building=e-library&location=admissions-office).
 
 - Email: **admissions@bulsu.edu.ph**
 - Facebook: [BulSU Admissions Office](https://www.facebook.com/BulSUAdmissionsOffice)

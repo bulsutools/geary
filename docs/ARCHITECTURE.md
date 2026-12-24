@@ -104,13 +104,13 @@ Guide saves validate new card destinations. Public guides resolve cards against 
 
 Each directory collection stores its ordered column definitions, notes, and entry details setting. The admin and public tables read the same definitions for built-in and custom directories. Existing JSON records are adapted to the configured columns, while new cells are stored by stable column key in the record JSON. Changing a column label or position leaves entry values intact.
 
-### 3.6 Canonical typed directory collections
+### 3.6 Canonical entities and standalone domains
 
-Directories owns all structured collections. The typed data modules live under `src/lib/server/directories/`. Existing repository paths re-export their functions for API and route compatibility. The `calendar_events` and typed `map_*` tables hold the authoritative attributes for Academic Events and Campus Locations. Public directory listings are read projections over those tables and never write copies into `directory_records`.
+Directories owns tabular reference collections stored in `directory_collections` and `directory_records`. Student Guides, Documents, Campus Map, and Academic Calendar are standalone domains with their own authoritative tables (`articles`, `documents`, `map_*`, `calendar_events`) and dedicated public/admin routes. Shared canonical identity and relationship modules live under `src/lib/server/directories/`.
 
-`directory_entities` registers stable identities for structured records and editorial guides. Database triggers create and remove identities with their typed source rows. `directory_relationships` constrains endpoints with foreign keys, prevents duplicate edges, and limits single-valued office location, document issuer, and containment relationships. Existing legacy relationship rows remain available for migration reconciliation. Building containment derives from the typed parent foreign keys.
+`directory_entities` registers stable identities across all domains. Database triggers create and remove identities with their source rows. Only `record` entities belong to a `directory_collections` row (`collection_slug IS NOT NULL`); standalone domain entities (`guide`, `document`, `building`, `location`, `college`, `park`, `gate`, `walkway`, `event`) carry `collection_slug IS NULL`. `directory_relationships` constrains endpoints with foreign keys, prevents duplicate edges, and limits single-valued office location, document issuer, and containment relationships. Building containment derives from the typed parent foreign keys.
 
-Student Guides and Documents remain standalone domains outside Directories; document identities in `directory_entities` carry no collection. Former `/directories/university-documents` URLs redirect permanently to `/documents`. Specialized interfaces keep their current public URLs.
+Former `/directories/university-documents`, `/directories/campus-map-directory`, and `/directories/academic-calendar-ay-2026-2027` URLs (and their legacy aliases and admin equivalents) redirect permanently (301) to `/documents`, `/map`, and `/calendar`, preserving deep-linked records.
 
 ## 4. Component architecture and responsibilities
 

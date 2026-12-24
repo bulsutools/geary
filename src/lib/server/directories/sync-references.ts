@@ -27,13 +27,26 @@ export async function syncGuideReferences(db: WriteDb, slug: string, html: strin
   await db.delete(directoryRelationships).where(and(eq(directoryRelationships.sourceId, sourceId), like(directoryRelationships.id, 'guide-card:%')));
   for (const { card } of guideCardSlots(html)) {
     const ref = card && contextualTarget(card.href);
-    // Cards saved against the former University Documents directory point at the standalone document.
-    if (ref?.domain === 'directory' && (ref.id === 'university-documents' || ref.id.startsWith('university-documents:'))) {
-      ref.domain = 'document';
-      ref.id = ref.id.slice('university-documents:'.length) || ref.id;
-      if (ref.id === 'university-documents') continue;
+    // Cards saved against the former standalone-domain directories point at their standalone entities.
+    let targetId: string | undefined;
+    if (ref?.domain === 'directory') {
+      if (ref.id === 'university-documents' || ref.id.startsWith('university-documents:')) {
+        const record = ref.id.slice('university-documents:'.length);
+        if (!record) continue;
+        targetId = 'document:' + record;
+      } else if (ref.id === 'campus-map-directory' || ref.id.startsWith('campus-map-directory:')) {
+        const record = ref.id.slice('campus-map-directory:'.length);
+        if (!record) continue;
+        targetId = record.startsWith('park:') || record.startsWith('gate:') || record.startsWith('walkway:')
+          ? record
+          : (record.includes('::') ? 'location:' : 'building:') + record;
+      } else if (ref.id === 'academic-calendar-ay-2026-2027' || ref.id.startsWith('academic-calendar-ay-2026-2027:')) {
+        const record = ref.id.slice('academic-calendar-ay-2026-2027:'.length);
+        if (!record) continue;
+        targetId = 'event:' + record;
+      }
     }
-    let targetId = card && resourceEntityId(card.href) && ref ? entityIdFor(ref) : undefined;
+    if (!targetId) targetId = card && resourceEntityId(card.href) && ref ? entityIdFor(ref) : undefined;
     if (ref?.domain === 'directory' && ref.id.includes(':')) {
       const separator = ref.id.indexOf(':');
       const collection = ref.id.slice(0, separator);

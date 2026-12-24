@@ -1,4 +1,3 @@
-import { structuredCollection } from '#lib/directory-collections';
 import type { RequestHandler } from './$types';
 import { LONG_CACHE_HEADERS } from '#lib/server/cache';
 import { buildDynamicCategories } from '../../data/categories';
@@ -166,9 +165,7 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
     };
   });
 
-  const directories: AskIndexItem[] = allDirectories
-    .filter((dir) => !structuredCollection(dir.slug))
-    .map((dir) => {
+  const directories: AskIndexItem[] = allDirectories.map((dir) => {
       const recordsText =
         'isCustom' in dir
           ? dir.records.map((rec) => `${rec.name}${rec.details ? ` (${rec.details})` : ''}`).join('; ')

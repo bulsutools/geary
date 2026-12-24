@@ -34,9 +34,34 @@ export const actions: Actions = {
     const contextType = String(form.get('contextType') ?? 'guide');
     if (contextSlug) {
       const improvement = String(form.get('improvement') ?? '');
-      if (contextSlug.length > 200 || !['guide', 'document', 'directory'].includes(contextType) ||
+      if (contextSlug.length > 200 || !['guide', 'document', 'directory', 'map', 'calendar'].includes(contextType) ||
           !['Outdated information', 'Incorrect information', 'Missing information', 'Other improvement'].includes(improvement)) {
         return fail(400, { error: 'Choose an improvement type and try again.', values });
+      }
+      const requestedEntity = String(form.get('canonicalEntityId') ?? '');
+      canonicalEntityId =
+        requestedEntity ||
+        (contextType === 'guide'
+          ? 'guide:'
+          : contextType === 'document'
+            ? 'document:'
+            : contextType === 'calendar'
+              ? 'event:'
+              : contextType === 'map'
+                ? (contextSlug.includes('::') ? 'location:' : 'building:')
+                : 'collection:') + contextSlug;
+      const [entity] = await (await getDb(platform?.env)).select().from(directoryEntities).where(eq(directoryEntities.id, canonicalEntityId)).limit(1);
+      const publicEntity = (await allDirectoryEntities(platform?.env)).find((item) => item.id === canonicalEntityId && item.available);
+      const mapKinds = new Set(['building', 'location', 'college', 'park', 'gate', 'walkway']);
+      const validEntity = Boolean(entity && publicEntity) && (
+        contextType === 'guide' ? canonicalEntityId === 'guide:' + contextSlug
+        : contextType === 'document' ? canonicalEntityId === 'document:' + contextSlug
+        : contextType === 'calendar' ? entity!.kind === 'event' && entity!.recordId === contextSlug
+        : contextType === 'map' ? mapKinds.has(entity!.kind) && entity!.recordId === contextSlug
+        : !requestedEntity || entity!.collectionSlug === contextSlug
+      );
+      if (!validEntity) {
+        return fail(400, { error: 'This record is unavailable. Please reload and try again.', values });
       }
       let title: string | undefined;
       let path: string;
@@ -46,23 +71,32 @@ export const actions: Actions = {
       } else if (contextType === 'directory') {
         title = (await loadDirectoryBySlugFromDb(contextSlug, platform?.env))?.title;
         path = `/directories/${contextSlug}`;
+      } else if (contextType === 'map') {
+        title = publicEntity!.name;
+        if (entity!.kind === 'location' || entity!.kind === 'college') {
+          const [building, location] = entity!.recordId.split('::');
+          path = '/map?' + new URLSearchParams({ building: building ?? '', ...(location ? { location } : {}) });
+        } else if (entity!.kind === 'building') {
+          path = '/map?' + new URLSearchParams({ building: entity!.recordId });
+        } else {
+          path = '/map';
+        }
+      } else if (contextType === 'calendar') {
+        title = publicEntity!.name;
+        path = '/calendar?' + new URLSearchParams({ event: entity!.recordId });
       } else {
         title = (await loadArticleBySlug(contextSlug, platform?.env))?.data.title;
         path = `/guides/${contextSlug}`;
       }
-      const requestedEntity = String(form.get('canonicalEntityId') ?? '');
-      canonicalEntityId = requestedEntity || (contextType === 'guide' ? 'guide:' : contextType === 'document' ? 'document:' : 'collection:') + contextSlug;
-      const [entity] = await (await getDb(platform?.env)).select().from(directoryEntities).where(eq(directoryEntities.id, canonicalEntityId)).limit(1);
-      const publicEntity = (await allDirectoryEntities(platform?.env)).find((item) => item.id === canonicalEntityId && item.available);
-      const expectedId = (contextType === 'guide' ? 'guide:' : 'document:') + contextSlug;
-      if (!entity || !publicEntity || (contextType !== 'directory' && canonicalEntityId !== expectedId) ||
-          (requestedEntity && contextType === 'directory' && entity.collectionSlug !== contextSlug)) {
-        return fail(400, { error: 'This record is unavailable. Please reload and try again.', values });
-      }
       if (!title) return fail(400, { error: 'This page is unavailable. Please try again later.', values });
       values.type = 'correction';
       if (!values.message.trim()) return fail(400, { error: 'Enter your suggested changes.', values });
-      const label = contextType === 'guide' ? 'Student guide' : contextType === 'document' ? 'Document' : 'Directory';
+      const label =
+        contextType === 'guide' ? 'Student guide'
+        : contextType === 'document' ? 'Document'
+        : contextType === 'map' ? 'Campus map'
+        : contextType === 'calendar' ? 'Academic calendar'
+        : 'Directory';
       values.message = `${label}: ${title}
 ${contextType === 'guide' ? 'Guide' : label} slug: ${contextSlug}
 Page path: ${path}

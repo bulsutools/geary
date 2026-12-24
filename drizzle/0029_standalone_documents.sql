@@ -1,13 +1,43 @@
--- Documents become standalone like Student Guides: their identities no longer belong to a directory collection.
+-- Documents, Campus Map, and Academic Calendar become standalone like Student Guides: their identities no longer belong to a directory collection.
 PRAGMA foreign_keys=OFF;--> statement-breakpoint
--- Guide cards that pointed at the former directory now point at the standalone documents pages.
+-- Guide links and cards that pointed at the former directories now point at the standalone pages.
 UPDATE articles SET
-  html = replace(replace(html, '%2Fdirectories%2Funiversity-documents%3Frecord%3D', '%2Fdocuments%2F'), '%2Fdirectories%2Funiversity-documents', '%2Fdocuments'),
+  html = replace(replace(replace(replace(html,
+    '%2Fdirectories%2Funiversity-documents%3Frecord%3D', '%2Fdocuments%2F'),
+    '%2Fdirectories%2Funiversity-documents', '%2Fdocuments'),
+    '/directories/university-documents?record=', '/documents/'),
+    '/directories/university-documents', '/documents'),
   body = replace(replace(body, '/directories/university-documents?record=', '/documents/'), '/directories/university-documents', '/documents')
 WHERE instr(html, 'university-documents') > 0 OR instr(body, 'university-documents') > 0;--> statement-breakpoint
--- Links and contributions attached to the former collection are removed with it (foreign keys are off during migration).
-DELETE FROM directory_relationships WHERE source_id = 'collection:university-documents' OR target_id = 'collection:university-documents';--> statement-breakpoint
-UPDATE contributions SET canonical_entity_id = NULL WHERE canonical_entity_id = 'collection:university-documents';--> statement-breakpoint
+UPDATE articles SET
+  html = replace(replace(replace(replace(replace(replace(html,
+    '%2Fdirectories%2Fcampus-map-directory%3Frecord%3D', '%2Fmap%3Fbuilding%3D'),
+    '%253A%253A', '%26location%3D'),
+    '%2Fdirectories%2Fcampus-map-directory', '%2Fmap'),
+    '/directories/campus-map-directory?record=', '/map?building='),
+    '%3A%3A', '&amp;location='),
+    '/directories/campus-map-directory', '/map'),
+  body = replace(replace(replace(body,
+    '/directories/campus-map-directory?record=', '/map?building='),
+    '%3A%3A', '&location='),
+    '/directories/campus-map-directory', '/map')
+WHERE instr(html, 'campus-map-directory') > 0 OR instr(body, 'campus-map-directory') > 0;--> statement-breakpoint
+UPDATE articles SET
+  html = replace(replace(replace(replace(html,
+    '%2Fdirectories%2Facademic-calendar-ay-2026-2027%3Frecord%3D', '%2Fcalendar%3Fevent%3D'),
+    '%2Fdirectories%2Facademic-calendar-ay-2026-2027', '%2Fcalendar'),
+    '/directories/academic-calendar-ay-2026-2027?record=', '/calendar?event='),
+    '/directories/academic-calendar-ay-2026-2027', '/calendar'),
+  body = replace(replace(body,
+    '/directories/academic-calendar-ay-2026-2027?record=', '/calendar?event='),
+    '/directories/academic-calendar-ay-2026-2027', '/calendar')
+WHERE instr(html, 'academic-calendar-ay-2026-2027') > 0 OR instr(body, 'academic-calendar-ay-2026-2027') > 0;--> statement-breakpoint
+-- Links and contributions attached to the former collections are removed with them (foreign keys are off during migration).
+DELETE FROM directory_relationships
+WHERE source_id IN ('collection:university-documents', 'collection:campus-map-directory', 'collection:academic-calendar-ay-2026-2027')
+   OR target_id IN ('collection:university-documents', 'collection:campus-map-directory', 'collection:academic-calendar-ay-2026-2027');--> statement-breakpoint
+UPDATE contributions SET canonical_entity_id = NULL
+WHERE canonical_entity_id IN ('collection:university-documents', 'collection:campus-map-directory', 'collection:academic-calendar-ay-2026-2027');--> statement-breakpoint
 CREATE TABLE `__new_directory_entities` (
 	`created_at` text DEFAULT '' NOT NULL,
 	`updated_at` text DEFAULT '' NOT NULL,
@@ -17,10 +47,13 @@ CREATE TABLE `__new_directory_entities` (
 	`collection_slug` text,
 	FOREIGN KEY (`collection_slug`) REFERENCES `directory_collections`(`slug`) ON UPDATE no action ON DELETE restrict,
 	CONSTRAINT "directory_entity_kind" CHECK("__new_directory_entities"."kind" in ('building','location','college','park','gate','walkway','document','event','record','guide')),
-	CONSTRAINT "directory_entity_collection_required" CHECK(("__new_directory_entities"."kind" in ('guide', 'document') and "__new_directory_entities"."collection_slug" is null) or ("__new_directory_entities"."kind" not in ('guide', 'document') and "__new_directory_entities"."collection_slug" is not null))
+	CONSTRAINT "directory_entity_collection_required" CHECK(("__new_directory_entities"."kind" = 'record' and "__new_directory_entities"."collection_slug" is not null) or ("__new_directory_entities"."kind" != 'record' and "__new_directory_entities"."collection_slug" is null))
 );
 --> statement-breakpoint
-INSERT INTO `__new_directory_entities`("created_at", "updated_at", "id", "kind", "record_id", "collection_slug") SELECT "created_at", "updated_at", "id", "kind", "record_id", CASE WHEN "kind" = 'document' THEN NULL ELSE "collection_slug" END FROM `directory_entities` WHERE "id" != 'collection:university-documents';--> statement-breakpoint
+INSERT INTO `__new_directory_entities`("created_at", "updated_at", "id", "kind", "record_id", "collection_slug")
+SELECT "created_at", "updated_at", "id", "kind", "record_id", CASE WHEN "kind" = 'record' THEN "collection_slug" ELSE NULL END
+FROM `directory_entities`
+WHERE "id" NOT IN ('collection:university-documents', 'collection:campus-map-directory', 'collection:academic-calendar-ay-2026-2027');--> statement-breakpoint
 DROP TRIGGER `directory_identity_building_delete`;--> statement-breakpoint
 DROP TRIGGER `directory_identity_location_delete`;--> statement-breakpoint
 DROP TRIGGER `directory_identity_college_delete`;--> statement-breakpoint
@@ -63,7 +96,7 @@ BEGIN
  UPDATE directory_entities SET created_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=NEW.id;
 END;
 --> statement-breakpoint
-DELETE FROM directory_collections WHERE slug = 'university-documents';
+DELETE FROM directory_collections WHERE slug IN ('university-documents', 'campus-map-directory', 'academic-calendar-ay-2026-2027');
 --> statement-breakpoint
 CREATE TRIGGER directory_identity_building_delete AFTER DELETE ON map_buildings
 BEGIN
@@ -122,37 +155,30 @@ END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_building AFTER UPDATE ON map_buildings
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='building:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='building:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_location AFTER UPDATE ON map_locations
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='location:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='location:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_college AFTER UPDATE ON map_colleges
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='college:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='college:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_park AFTER UPDATE ON map_parks
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='park:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='park:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_gate AFTER UPDATE ON map_gates
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='gate:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='gate:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_walkway AFTER UPDATE ON map_paths
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='walkway:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='walkway:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_event AFTER UPDATE ON calendar_events
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='event:' || NEW.id;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='event:' || NEW.id) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_record AFTER UPDATE ON directory_records
 BEGIN
@@ -162,42 +188,41 @@ END;--> statement-breakpoint
 CREATE TRIGGER directory_modified_guide AFTER UPDATE ON articles
 BEGIN
  UPDATE directory_entities SET updated_at=CURRENT_TIMESTAMP WHERE id='guide:' || NEW.slug;
- UPDATE directory_collections SET updated_date=date('now') WHERE slug=(SELECT collection_slug FROM directory_entities WHERE id='guide:' || NEW.slug) AND record_type!='record';
 END;--> statement-breakpoint
 CREATE TRIGGER directory_identity_event_insert AFTER INSERT ON calendar_events
 BEGIN
  INSERT INTO directory_entities(id,kind,record_id,collection_slug)
- VALUES ('event:' || NEW.id,'event',cast(NEW.id as text),'academic-calendar-ay-2026-2027');
+ VALUES ('event:' || NEW.id,'event',cast(NEW.id as text),NULL);
 END;--> statement-breakpoint
 CREATE TRIGGER `directory_identity_building_insert` AFTER INSERT ON `map_buildings`
 BEGIN
  INSERT INTO `directory_entities`(`id`,`kind`,`record_id`,`collection_slug`)
- VALUES ('building:' || NEW.`id`,'building',cast(NEW.`id` as text),'campus-map-directory');
+ VALUES ('building:' || NEW.`id`,'building',cast(NEW.`id` as text),NULL);
 END;--> statement-breakpoint
 CREATE TRIGGER `directory_identity_location_insert` AFTER INSERT ON `map_locations`
 BEGIN
  INSERT INTO `directory_entities`(`id`,`kind`,`record_id`,`collection_slug`)
- VALUES ('location:' || NEW.`id`,'location',cast(NEW.`id` as text),'campus-map-directory');
+ VALUES ('location:' || NEW.`id`,'location',cast(NEW.`id` as text),NULL);
 END;--> statement-breakpoint
 CREATE TRIGGER `directory_identity_college_insert` AFTER INSERT ON `map_colleges`
 BEGIN
  INSERT INTO `directory_entities`(`id`,`kind`,`record_id`,`collection_slug`)
- VALUES ('college:' || NEW.`id`,'college',cast(NEW.`id` as text),'campus-map-directory');
+ VALUES ('college:' || NEW.`id`,'college',cast(NEW.`id` as text),NULL);
 END;--> statement-breakpoint
 CREATE TRIGGER `directory_identity_park_insert` AFTER INSERT ON `map_parks`
 BEGIN
  INSERT INTO `directory_entities`(`id`,`kind`,`record_id`,`collection_slug`)
- VALUES ('park:' || NEW.`id`,'park',cast(NEW.`id` as text),'campus-map-directory');
+ VALUES ('park:' || NEW.`id`,'park',cast(NEW.`id` as text),NULL);
 END;--> statement-breakpoint
 CREATE TRIGGER `directory_identity_gate_insert` AFTER INSERT ON `map_gates`
 BEGIN
  INSERT INTO `directory_entities`(`id`,`kind`,`record_id`,`collection_slug`)
- VALUES ('gate:' || NEW.`id`,'gate',cast(NEW.`id` as text),'campus-map-directory');
+ VALUES ('gate:' || NEW.`id`,'gate',cast(NEW.`id` as text),NULL);
 END;--> statement-breakpoint
 CREATE TRIGGER `directory_identity_walkway_insert` AFTER INSERT ON `map_paths`
 BEGIN
  INSERT INTO `directory_entities`(`id`,`kind`,`record_id`,`collection_slug`)
- VALUES ('walkway:' || NEW.`id`,'walkway',NEW.`id`,'campus-map-directory');
+ VALUES ('walkway:' || NEW.`id`,'walkway',NEW.`id`,NULL);
 END;
 --> statement-breakpoint
 CREATE TRIGGER directory_identity_document_insert AFTER INSERT ON documents

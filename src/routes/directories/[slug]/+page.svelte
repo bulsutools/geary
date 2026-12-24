@@ -16,11 +16,7 @@
   const { data }: PageProps = $props();
   const dir = $derived(data.directory);
   const rows = $derived(dir.records.map(toDirectoryRow));
-  const visibleColumns = $derived(
-    dir.columns.filter(({ type }) => !(
-      dir.slug === 'academic-calendar-ay-2026-2027' && type === 'links'
-    )),
-  );
+  const visibleColumns = $derived(dir.columns);
   const linkedRecord = $derived(rows.find(({ id }) => id === page.url.searchParams.get('record')));
   const ogImageUrl = $derived(new URL('/og-image.png', data.siteOrigin).href);
   let directoryEntries = $state<HTMLDivElement>();
@@ -77,9 +73,6 @@
     detailsTrigger = event.currentTarget as HTMLButtonElement;
     detailsOpen = true;
   }
-  function linksOf(row: DirectoryRow | undefined) {
-    return row && Array.isArray(row.values.links) ? row.values.links.filter((l) => dir.slug !== 'campus-map-directory' || !l.url.startsWith('/map')) : [];
-  }
 
 </script>
 
@@ -89,7 +82,7 @@
     <button type="button" class="text-left font-semibold hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson" onclick={(event) => openDetails(row, event)}>{row.name}</button>
     {#if row.subtitle}<span class="block text-xs text-ink-secondary">{row.subtitle}</span>{/if}
   {:else if Array.isArray(value)}
-    <DirectoryLinkIcons links={dir.slug === 'campus-map-directory' ? value.filter((l) => !l.url.startsWith('/map')) : value} />
+    <DirectoryLinkIcons links={value} />
   {:else}
     <span class="whitespace-pre-line break-words">{cellText(value) || '—'}</span>
   {/if}
@@ -213,13 +206,13 @@
 </div>
 
 {#key dir.slug}
-<ContributionDialog bind:open={contributionOpen} context={{ type: 'directory', slug: dir.slug, title: contributionRecord?.name ?? dir.title, entityId: contributionRecord ? dir.recordIdentities?.[contributionRecord.id] ?? 'record:' + dir.slug + ':' + contributionRecord.id : undefined }} siteKey={data.turnstileSiteKey} returnFocus={contributionTrigger} />
+<ContributionDialog bind:open={contributionOpen} context={{ type: 'directory', slug: dir.slug, title: contributionRecord?.name ?? dir.title, entityId: contributionRecord ? 'record:' + dir.slug + ':' + contributionRecord.id : undefined }} siteKey={data.turnstileSiteKey} returnFocus={contributionTrigger} />
 {/key}
 
 {#if details}
   <EntryDetailsDialog bind:open={detailsOpen} title={details.name} description={details.subtitle || dir.title} origin="directory" returnFocus={detailsTrigger}>
     <dl class="mt-3 space-y-3 text-sm">
-      {#each visibleColumns.filter(({ type }) => type !== 'name' && !(dir.slug === 'campus-map-directory' && type === 'links' && !linksOf(details).length)) as column (column.key)}
+      {#each visibleColumns.filter(({ type }) => type !== 'name') as column (column.key)}
         <div>
           <dt class="font-semibold">{column.label}</dt>
           <dd>
@@ -229,11 +222,7 @@
                 {#each parts as part, idx (`${idx}-${part}`)}
                   <li class="flex items-start gap-2">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary">
-                      {#if dir.slug === 'campus-map-directory' && idx === 0}
-                        <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4" />
-                      {:else if dir.slug === 'academic-calendar-ay-2026-2027' && idx === 0}
-                        <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
-                      {:else if /\b(floor|flr|level|storey|ground|basement|\d+(st|nd|rd|th))\b/i.test(part)}
+                      {#if /\b(floor|flr|level|storey|ground|basement|\d+(st|nd|rd|th))\b/i.test(part)}
                         <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
                       {:else if part.includes('@')}
                         <rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
@@ -254,39 +243,7 @@
         </div>
       {/each}
     </dl>
-    {@const contacts = data.officeContacts[dir.recordIdentities?.[details.id] ?? 'record:' + dir.slug + ':' + details.id] ?? []}
-    {#if contacts.length > 0}
-      <div class="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm">
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-secondary">Contact</h3>
-        {#each contacts as contact (contact.officeId)}
-          <div class="space-y-0.5">
-            <a href={`/directories/satellite-campus-offices?record=${encodeURIComponent(contact.officeId)}`} class="font-medium text-brand-crimson hover:underline">
-              {contact.officeName}
-            </a>
-            {#if contact.phone}<p class="text-ink-secondary">{contact.phone}</p>{/if}
-            {#each contact.emails as email (email)}
-              <p><a href={`mailto:${email}`} class="text-ink-secondary hover:text-brand-crimson hover:underline">{email}</a></p>
-            {/each}
-          </div>
-        {/each}
-      </div>
-    {/if}
     <div class="mt-4 flex flex-wrap gap-2">
-      {#if dir.slug === 'campus-map-directory'}
-        {@const mapLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/map')) : undefined}
-        {#if mapLink}
-          <a href={mapLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
-            View on Campus Map
-          </a>
-        {/if}
-      {:else if dir.slug === 'academic-calendar-ay-2026-2027'}
-        {@const calendarLink = Array.isArray(details.values.links) ? details.values.links.find((l) => l.url.startsWith('/calendar')) : undefined}
-        {#if calendarLink}
-          <a href={calendarLink.url} class="inline-flex items-center rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white hover:bg-brand-crimson-hover">
-            View on Academic Calendar
-          </a>
-        {/if}
-      {/if}
       <button type="button" class="rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold" onclick={() => {
         contributionRecord = details;
         contributionTrigger = detailsTrigger;
