@@ -32,6 +32,10 @@ export function universityDocumentsRedirect(record: string | null | undefined, a
 export const CAMPUS_MAP_DIRECTORY_SLUGS = new Set(['campus-map-directory', 'campus-locations', 'main-campus-locations']);
 export const ACADEMIC_CALENDAR_DIRECTORY_SLUGS = new Set(['academic-calendar-ay-2026-2027', 'academic-events', 'academic-calendar-events']);
 
+export function isRetiredStandaloneDirectorySlug(slug: string) {
+  return CAMPUS_MAP_DIRECTORY_SLUGS.has(slug) || ACADEMIC_CALENDAR_DIRECTORY_SLUGS.has(slug);
+}
+
 /** Former Campus Map directory URLs map to the standalone map pages. */
 export function campusMapDirectoryRedirect(record: string | null | undefined, admin = false) {
   const base = admin ? '/admin/map' : '/map';

@@ -186,3 +186,35 @@ test('renamed student directory slugs redirect and carry their record ids', asyn
   expect(search('/admin/directories/local-student-councils?record=local-student-councils:cict&x=1')).toBe('?record=student-governments%3Acict&x=1');
   expect(search('/directories/cultural-groups?q=a%20b')).toBe('?q=a%20b');
 });
+
+test('retired campus map and academic calendar directory collections stay off admin directories', async () => {
+  const { isRetiredStandaloneDirectorySlug } = await import('../../src/lib/directory-collections');
+  expect(isRetiredStandaloneDirectorySlug('campus-map-directory')).toBe(true);
+  expect(isRetiredStandaloneDirectorySlug('academic-calendar-ay-2026-2027')).toBe(true);
+  expect(isRetiredStandaloneDirectorySlug('student-organizations')).toBe(false);
+
+  const adminList = readFileSync('src/routes/admin/directories/+page.server.ts', 'utf8');
+  expect(adminList).toContain('isRetiredStandaloneDirectorySlug');
+
+  const beforeBuildings = await db.all<{ n: number }>(sql`select count(*) as n from map_buildings`);
+  const beforeEvents = await db.all<{ n: number }>(sql`select count(*) as n from calendar_events`);
+  const beforeDirs = await db.all<{ slug: string }>(sql`select slug from directory_collections order by slug`);
+
+  await db.run(sql`insert into directory_collections (slug, title, description, icon, record_type, updated_date, sources_json)
+    values
+      ('campus-map-directory', 'Campus Map Directory', ' leftover map directory', 'campus', 'location', '2026-12-21', '[]'),
+      ('academic-calendar-ay-2026-2027', 'Academic Calendar (A.Y. 2026-2027)', ' leftover calendar directory', 'academics', 'event', '2026-12-21', '[]')`);
+
+  const leftoverSql = readFileSync('drizzle/0033_drop_standalone_directory_collections.sql', 'utf8');
+  for (const statement of leftoverSql.split('--> statement-breakpoint').map((part) => part.trim()).filter(Boolean)) {
+    await db.run(sql.raw(statement));
+  }
+
+  expect(await db.all(sql`select slug from directory_collections where slug in ('campus-map-directory', 'academic-calendar-ay-2026-2027')`)).toEqual([]);
+  expect(await db.all(sql`select id from directory_entities where id in ('collection:campus-map-directory', 'collection:academic-calendar-ay-2026-2027')`)).toEqual([]);
+  expect(await db.all<{ slug: string }>(sql`select slug from directory_collections order by slug`)).toEqual(beforeDirs);
+  expect(await db.all<{ n: number }>(sql`select count(*) as n from map_buildings`)).toEqual(beforeBuildings);
+  expect(await db.all<{ n: number }>(sql`select count(*) as n from calendar_events`)).toEqual(beforeEvents);
+  expect(await db.all(sql`pragma foreign_key_check`)).toEqual([]);
+  expect((await loadAllDirectoriesFromDb(env)).some((dir) => isRetiredStandaloneDirectorySlug(dir.slug))).toBe(false);
+});
