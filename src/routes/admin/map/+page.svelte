@@ -1366,8 +1366,8 @@
                   Interactive
                 </label>
                 <label class="col-span-2 block text-sm">
-                  <span class="font-medium text-ink-primary">Summary</span>
-                  <textarea name="summary" rows={2} bind:value={newSummary} required class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm"></textarea>
+                  <span class="font-medium text-ink-primary">Summary (optional)</span>
+                  <textarea name="summary" rows={2} bind:value={newSummary} class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm"></textarea>
                 </label>
                 <button type="submit" class="col-span-2 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white">
                   Create building
@@ -1450,8 +1450,8 @@
               <label class="grid min-w-0 gap-1 text-sm">Floors
                 <input name="floors" type="number" min="1" value={stagedFloors} oninput={(event) => (stagedFloors = event.currentTarget.value)} class={inspectorField} />
               </label>
-              <label class="col-span-2 grid gap-1 text-sm">Summary
-                <textarea name="summary" rows={2} bind:value={stagedSummary} required class={inspectorField}></textarea>
+              <label class="col-span-2 grid gap-1 text-sm">Summary (optional)
+                <textarea name="summary" rows={2} bind:value={stagedSummary} class={inspectorField}></textarea>
               </label>
               <label class="col-span-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" name="interactive" bind:checked={stagedInteractive} class="size-4 accent-brand-crimson" />

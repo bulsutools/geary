@@ -391,13 +391,13 @@ export async function buildKnowledgeChunks(runtimeEnv?: DbEnv): Promise<Knowledg
 
   for (const building of mapDataset.buildings.filter((b) => b.interactive !== false)) {
     const entries = [
-      { id: building.id, locationId: null, name: building.name, keywords: [building.shortLabel], text: `${building.name}. ${building.summary}` },
+      { id: building.id, locationId: null, name: building.name, keywords: [building.shortLabel], text: `${building.name}.${building.summary ? ` ${building.summary}` : ''}` },
       ...(building.colleges ?? []).map((college) => ({
         id: college.id,
         locationId: college.id,
         name: college.name,
         keywords: college.keywords ?? [],
-        text: `${college.name} is located in ${building.name}. ${building.summary}`,
+        text: `${college.name} is located in ${building.name}.${building.summary ? ` ${building.summary}` : ''}`,
       })),
       ...building.locations.map((loc) => ({
         id: loc.id,

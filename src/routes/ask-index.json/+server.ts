@@ -113,8 +113,8 @@ async function buildAskIndex(runtimeEnv?: DbEnv): Promise<AskIndexItem[]> {
     .filter((building) => building.interactive !== false)
     .flatMap((building) => {
       const entries = [
-        { id: building.id, locationId: null, name: building.name, keywords: [building.shortLabel], text: `${building.name}. ${building.summary}` },
-        ...(building.colleges ?? []).map((college) => ({ id: college.id, locationId: college.id, name: college.name, keywords: college.keywords ?? [], text: `${college.name} is located in ${building.name}. ${building.summary}` })),
+        { id: building.id, locationId: null, name: building.name, keywords: [building.shortLabel], text: `${building.name}.${building.summary ? ` ${building.summary}` : ''}` },
+        ...(building.colleges ?? []).map((college) => ({ id: college.id, locationId: college.id, name: college.name, keywords: college.keywords ?? [], text: `${college.name} is located in ${building.name}.${building.summary ? ` ${building.summary}` : ''}` })),
         ...building.locations.map((location) => ({ id: location.id, locationId: location.id, name: location.name, keywords: location.keywords ?? [], text: `${location.name} is located in ${building.name}${location.floor ? `, ${location.floor}` : ''}. Category: ${LOCATION_CATEGORY_LABELS[location.category]}.${location.notes ? ` ${location.notes}` : ''}` })),
       ];
       return entries.map((entry) => ({

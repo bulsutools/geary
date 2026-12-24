@@ -363,7 +363,7 @@
                   >
                     <div class="min-w-0 flex-1">
                       <p class="text-sm font-semibold text-ink-primary">{item.title}</p>
-                      <p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">{item.preview}</p>
+                      {#if item.preview}<p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">{item.preview}</p>{/if}
                     </div>
                     <span class="shrink-0 text-xs font-medium text-ink-muted">
                       {item.typeLabel}

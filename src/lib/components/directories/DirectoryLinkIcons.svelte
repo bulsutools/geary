@@ -16,6 +16,7 @@
     phone: { title: 'Phone', action: 'Call' },
     email: { title: 'Email', action: 'Send email' },
     facebook: { title: 'Facebook', action: 'Open Facebook' },
+    website: { title: 'Website', action: 'Open website' },
   };
 
   type ContactKind = keyof typeof kinds;
@@ -36,13 +37,18 @@
     if (link.kind === 'email' || /^mailto:/i.test(link.url)) return 'email';
     if (link.kind === 'facebook') return 'facebook';
     try {
-      return /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i.test(new URL(link.url).hostname) ? 'facebook' : null;
+      if (/(^|\.)(facebook\.com|fb\.com|fb\.me)$/i.test(new URL(link.url).hostname)) return 'facebook';
     } catch { return null; }
+    return link.kind === 'website' && isWebUrl(link.url) ? 'website' : null;
   }
 
-  /** Email address decoded, phone number as displayed (label), or the Facebook URL. */
+  function isWebUrl(url: string) {
+    try { return /^https?:$/.test(new URL(url).protocol); } catch { return false; }
+  }
+
+  /** Email address decoded, phone number as displayed (label), or the Facebook/website URL. */
   function detailValue(link: DirectoryLink, kind: ContactKind) {
-    if (kind === 'facebook') return link.url;
+    if (kind === 'facebook' || kind === 'website') return link.url;
     const raw = link.url.replace(/^(tel|mailto):/i, '').split('?')[0];
     if (kind === 'email') {
       try { return decodeURIComponent(raw); } catch { return raw; }
@@ -120,7 +126,7 @@
         <p class="mt-2 select-all break-all text-base font-medium">{value}</p>
         <div class="mt-5 flex gap-2">
           {#if href}
-            <a {href} target={kind === 'facebook' ? '_blank' : undefined} rel={kind === 'facebook' ? 'noopener noreferrer' : undefined} class={actionClass}>
+            <a {href} target={kind === 'facebook' || kind === 'website' ? '_blank' : undefined} rel={kind === 'facebook' || kind === 'website' ? 'noopener noreferrer' : undefined} class={actionClass}>
               {@render icon(kind, 'size-4 shrink-0')}
               {kinds[kind].action}
             </a>

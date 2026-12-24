@@ -118,7 +118,7 @@ export const CAMPUS_2_BUILDINGS: readonly CampusBuilding[] = [
       "x": 425.6,
       "y": -198.3
     },
-    "summary": "BulSU Campus 2 building (name to be confirmed).",
+    "summary": "",
     "locations": []
   },
   {
@@ -132,7 +132,7 @@ export const CAMPUS_2_BUILDINGS: readonly CampusBuilding[] = [
       "x": 453.7,
       "y": -389.4
     },
-    "summary": "BulSU Campus 2 building (name to be confirmed).",
+    "summary": "",
     "locations": []
   },
   {
@@ -145,7 +145,7 @@ export const CAMPUS_2_BUILDINGS: readonly CampusBuilding[] = [
       "x": 599.9,
       "y": -267.8
     },
-    "summary": "College of Engineering building at BulSU Campus 2.",
+    "summary": "",
     "colleges": [
       {
         "id": "coe2-college-of-engineering",
@@ -162,7 +162,7 @@ export const CAMPUS_2_BUILDINGS: readonly CampusBuilding[] = [
     "floors": null,
     "svgPath": "M382,-157.2 L442,-107.2 L403,-60.4 L343,-110.4 Z",
     "center": { "x": 392.5, "y": -108.8 },
-    "summary": "Student lounge at BulSU Campus 2.",
+    "summary": "",
     "locations": []
   }
 ];
@@ -178,7 +178,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 631.9,
       "y": 346.1
     },
-    "summary": "Historic three-storey academic building near Bulacan Heroes Park housing CAL, CS, and CAFA.",
+    "summary": "",
     "colleges": [
       {
         "id": "cal",
@@ -738,7 +738,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 660.2,
       "y": 419.5
     },
-    "summary": "Academic building near Federizo Hall housing the College of Sports, Exercise and Recreation (CSER).",
+    "summary": "",
     "colleges": [
       {
         "id": "cser",
@@ -766,7 +766,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 698.9,
       "y": 384.7
     },
-    "summary": "BulSU Student Government office beside CSER Building.",
+    "summary": "",
     "locations": []
   },
   {
@@ -779,7 +779,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 156.4,
       "y": 501
     },
-    "summary": "Academic building on the MacArthur Highway (west) side housing the College of Industrial Technology.",
+    "summary": "",
     "colleges": [
       {
         "id": "cit",
@@ -980,7 +980,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 348.7,
       "y": 533.8
     },
-    "summary": "Academic building housing the College of Law (COL).",
+    "summary": "",
     "colleges": [
       {
         "id": "col",
@@ -1047,7 +1047,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 237.8,
       "y": 637.7
     },
-    "summary": "Covered multi-sport activity center on Main Campus.",
+    "summary": "",
     "locations": []
   },
   {
@@ -1060,7 +1060,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 387.7,
       "y": 506.8
     },
-    "summary": "Campus hall housing the Laboratory High School.",
+    "summary": "",
     "colleges": [
       {
         "id": "lhs",
@@ -1097,7 +1097,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 305.9,
       "y": 378.6
     },
-    "summary": "College of Hospitality and Tourism Management building near the E-Library.",
+    "summary": "",
     "colleges": [
       {
         "id": "chtm",
@@ -1135,7 +1135,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 330.6,
       "y": 298.4
     },
-    "summary": "BulSU University Hostel on Main Campus.",
+    "summary": "",
     "locations": [
       {
         "id": "hostel-function-hall",
@@ -1160,7 +1160,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 392.4,
       "y": 349.1
     },
-    "summary": "Seven-storey University Library building.",
+    "summary": "",
     "locations": [
       {
         "id": "admissions-office",
@@ -1316,7 +1316,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 726.7,
       "y": 496.2
     },
-    "summary": "Main administration building facing Bulacan Heroes Park housing the Office of the University Registrar and BulSU Clinic Main.",
+    "summary": "",
     "locations": [
       {
         "id": "registrar",
@@ -1428,7 +1428,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 688.6,
       "y": 196.8
     },
-    "summary": "Two-storey academic building on the north campus wing housing the College of Social Sciences and Philosophy.",
+    "summary": "",
     "colleges": [
       {
         "id": "cssp",
@@ -1467,7 +1467,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 773.9,
       "y": 433.5
     },
-    "summary": "Multi-purpose university auditorium on Main Campus.",
+    "summary": "",
     "locations": [
       {
         "id": "cser-lsc-office",
@@ -1504,7 +1504,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 352.8,
       "y": 699.7
     },
-    "summary": "Academic Building housing the College of Information and Communications Technology (CICT) and the College of Nursing (CON).",
+    "summary": "",
     "colleges": [
       {
         "id": "cict",
@@ -1920,7 +1920,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 388.2,
       "y": 725.6
     },
-    "summary": "National Service Training Program (NSTP) Building.",
+    "summary": "",
     "locations": [
       {
         "id": "nstp-faculty-lounge",
@@ -2059,7 +2059,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 442.1,
       "y": 643.4
     },
-    "summary": "CON Canteen near the central walkway.",
+    "summary": "",
     "locations": [
       {
         "id": "tindahan-ni-ka-ekek",
@@ -2203,7 +2203,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 811.8,
       "y": 398
     },
-    "summary": "Main University Canteen building.",
+    "summary": "",
     "locations": []
   },
   {
@@ -2216,7 +2216,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 857.6,
       "y": 386
     },
-    "summary": "Academic building across from the Main Canteen near Gate 3 housing the College of Criminal Justice Education (CCJE).",
+    "summary": "",
     "colleges": [
       {
         "id": "ccje",
@@ -2242,7 +2242,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 444.5,
       "y": 408.5
     },
-    "summary": "Science, Research and Learning Center beside the E-Library and Heroes Park.",
+    "summary": "",
     "locations": []
   },
   {
@@ -2255,7 +2255,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 467.9,
       "y": 434.5
     },
-    "summary": "College of Business Education and Accountancy building facing Heroes Park.",
+    "summary": "",
     "colleges": [
       {
         "id": "cbea",
@@ -2402,7 +2402,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 569.5,
       "y": 563.7
     },
-    "summary": "Five-storey building near Gate 2 serving the College of Engineering, with ICTO, OSFAS, and QAO on the Ground Floor.",
+    "summary": "",
     "colleges": [
       {
         "id": "coe",
@@ -2720,7 +2720,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
       "x": 479.3,
       "y": 596.5
     },
-    "summary": "Four-storey academic building near Gate 2 housing the College of Professional Teacher Education (CPTEd), Placement and Public Employment Service Office (PPESO), and classrooms.",
+    "summary": "",
     "colleges": [
       {
         "id": "cpted",
