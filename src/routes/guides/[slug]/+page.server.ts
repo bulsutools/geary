@@ -4,8 +4,6 @@ import { resolveInlineGuideCards } from '#lib/server/guide-card-resolution';
 import type { PageServerLoad } from './$types';
 import { getCategoryBySlug } from '../../../data/categories';
 import { formatArticleDate, resolveArticleSources } from '#lib/articles';
-import { defaultVolatilityForGuide } from '#lib/freshness';
-import { publicResourceMeta } from '#lib/public-reliability';
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { getDb } from '#lib/server/db';
@@ -85,17 +83,6 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     preview: article.preview,
     modifiedTime: article.data.updatedDate.toISOString(),
     formattedDate: formatArticleDate(article.data.updatedDate),
-    verifiedBy: article.lastVerifiedAt ? article.verifiedBy ?? null : null,
-    reliability: publicResourceMeta(article, {
-      type: 'guide',
-      category: article.data.category,
-      fallbackVolatility: defaultVolatilityForGuide({
-        freshnessMode: article.freshnessMode,
-        category: article.data.category,
-        categoryDefaultFreshnessMode: article.categoryDefaultFreshnessMode,
-        body: article.body,
-      }),
-    }),
     articleUrl,
     categoryMeta,
     headings: article.headings,

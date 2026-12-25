@@ -1,9 +1,8 @@
 import { eq } from 'drizzle-orm';
-import { normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
 import { CATEGORY_ICONS, normalizeCategory, type CategoryIcon } from '../../../../data/categories';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
-import { articles, categorySettings } from '#lib/server/db/schema';
+import { articles } from '#lib/server/db/schema';
 import { syncGuideReferences } from '#lib/server/directories/sync-references';
 import { clearAcreState } from '#lib/server/directories/acre';
 import { validateGuideCardResources } from '#lib/server/guide-card-resolution';
@@ -20,8 +19,6 @@ export async function upsertArticle(
     source?: string;
     sourceUrl?: string;
     sources?: Array<{ label: string; url?: string }>;
-    freshnessMode?: FreshnessMode | string;
-    verifiedBy?: string | null;
     body: string;
     isNew?: boolean;
   },
@@ -62,9 +59,6 @@ export async function upsertArticle(
     source: parsed.data.source ?? null,
     sourceUrl: parsed.data.sourceUrl ?? null,
     sourcesJson: parsed.data.sources ? JSON.stringify(parsed.data.sources) : null,
-    freshnessMode: normalizeFreshnessMode(input.freshnessMode),
-    ...(input.verifiedBy !== undefined ? { verifiedBy: input.verifiedBy } : {}),
-    ...(input.verifiedBy === null ? { lastVerifiedAt: null, verificationStatus: 'unverified' } : {}),
     body: parsed.body,
     html: parsed.html,
     headingsJson: JSON.stringify(parsed.headings),
@@ -84,25 +78,13 @@ export async function upsertArticle(
     action: existing ? 'update' : 'create',
     entityType: 'article',
     entityId: slug,
-    summary: `${existing ? 'Updated' : 'Created'} article "${parsed.data.title}"${input.verifiedBy === null ? ' (verification removed)' : input.verifiedBy ? ` (verified by ${input.verifiedBy})` : ''}`,
+    summary: (existing ? 'Updated' : 'Created') + ' article "' + parsed.data.title + '"',
   });
 
   await invalidatePublicCaches(runtimeEnv);
   return parsed;
 }
 
-export async function verifyArticleToday(
-  slug: string,
-  actorLogin: string,
-  runtimeEnv?: AdminRuntimeEnv,
-): Promise<string> {
-  const db = await getDb(runtimeEnv);
-  const [existing] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
-  if (!existing) throw new Error('Article not found.');
-
-  const { verifyResource } = await import('./verification');
-  return verifyResource('guide', slug, actorLogin, runtimeEnv, { verifiedBy: existing.verifiedBy });
-}
 
 export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {
   const db = await getDb(runtimeEnv);
@@ -122,7 +104,7 @@ export async function deleteArticle(slug: string, actorLogin: string, runtimeEnv
 }
 
 export async function updateArticleCategory(
-  input: { currentSlug: string; nextSlug: string; icon?: string; defaultFreshnessMode?: string },
+  input: { currentSlug: string; nextSlug: string; icon?: string },
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
 ) {
@@ -135,7 +117,6 @@ export async function updateArticleCategory(
   if (icon && !(CATEGORY_ICONS as readonly string[]).includes(icon)) {
     throw new Error('Invalid category icon.');
   }
-  const defaultFreshnessMode = normalizeFreshnessMode(input.defaultFreshnessMode);
 
   const db = await getDb(runtimeEnv);
   const matching = await db
@@ -154,33 +135,5 @@ export async function updateArticleCategory(
     })
     .where(eq(articles.category, currentSlug));
 
-  if (currentSlug !== nextSlug) {
-    await db.delete(categorySettings).where(eq(categorySettings.slug, currentSlug));
-  }
-  await db
-    .insert(categorySettings)
-    .values({
-      slug: nextSlug,
-      defaultFreshnessMode,
-      updatedAt: new Date().toISOString(),
-    })
-    .onConflictDoUpdate({
-      target: categorySettings.slug,
-      set: {
-        defaultFreshnessMode,
-        updatedAt: new Date().toISOString(),
-      },
-    });
-
-  await recordAudit(db, {
-    actorLogin,
-    action: 'update',
-    entityType: 'article',
-    entityId: nextSlug,
-    summary:
-      currentSlug === nextSlug
-        ? `Updated category "${nextSlug}"`
-        : `Renamed category "${currentSlug}" to "${nextSlug}" (${matching.length} articles)`,
-  });
   await invalidatePublicCaches(runtimeEnv);
 }

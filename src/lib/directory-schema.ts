@@ -43,7 +43,7 @@ export const directoryLinkSchema = z.object({
   kind: z.enum(['facebook', 'website', 'email', 'phone', 'other']).default('other'),
 });
 
-export const recordVerificationSchema = z.object({
+export const baseRecordSchema = z.object({
   subtitle: z.string().optional(),
   values: z.record(z.string(), z.union([
     z.string(), z.boolean(), z.array(directoryLinkSchema),
@@ -51,13 +51,10 @@ export const recordVerificationSchema = z.object({
     z.object({ kind: z.literal('college'), name: z.string(), abbr: z.string() }),
   ])).optional(),
   source: directorySourceSchema.optional(),
-  verifiedDate: z.string().trim().optional(),
-  verifiedBy: z.string().trim().min(1).optional(),
-  verificationStatus: z.enum(['verified', 'unverified', 'needs-review']).optional(),
   status: z.enum(['active', 'inactive']).optional(),
 });
 
-export const studentOrgRecordSchema = recordVerificationSchema.extend({
+export const studentOrgRecordSchema = baseRecordSchema.extend({
   id: z.string().trim().min(1),
   name: z.string().trim().min(1),
   acronym: z.string().trim().min(1).optional(),
@@ -73,7 +70,7 @@ export const studentOrgRecordSchema = recordVerificationSchema.extend({
   aliases: z.array(z.string().trim().min(1)).default([]),
 });
 
-export const programRecordSchema = recordVerificationSchema.extend({
+export const programRecordSchema = baseRecordSchema.extend({
   id: z.string().trim().min(1),
   name: z.string().trim().min(1),
   campus: z.string().trim().min(1),
@@ -89,7 +86,7 @@ export const programRecordSchema = recordVerificationSchema.extend({
   aliases: z.array(z.string().trim().min(1)).default([]),
 });
 
-export const customRecordSchema = recordVerificationSchema.extend({
+export const customRecordSchema = baseRecordSchema.extend({
   id: z.string().trim().min(1),
   name: z.string().trim().min(1),
   category: z.string().trim().min(1).optional(),
@@ -98,7 +95,7 @@ export const customRecordSchema = recordVerificationSchema.extend({
   aliases: z.array(z.string().trim().min(1)).default([]),
 });
 
-export const officeRecordSchema = recordVerificationSchema.extend({
+export const officeRecordSchema = baseRecordSchema.extend({
   id: z.string().trim().min(1),
   name: z.string().trim().min(1),
   campus: z.string().trim().min(1),
@@ -116,7 +113,6 @@ const studentOrganizationsDirectorySchema = z.object({
   icon: z.string().trim().min(1),
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
-  verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).default([]),
   records: z.array(studentOrgRecordSchema),
 });
@@ -128,7 +124,6 @@ const programsDirectorySchema = z.object({
   icon: z.string().trim().min(1),
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
-  verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).default([]),
   records: z.array(programRecordSchema),
 });
@@ -140,7 +135,6 @@ const officesDirectorySchema = z.object({
   icon: z.string().trim().min(1),
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
-  verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).default([]),
   records: z.array(officeRecordSchema),
 });
@@ -153,7 +147,6 @@ const customDirectorySchema = z.object({
   icon: z.string().trim().min(1),
   legacyArticleSlug: z.string().trim().min(1).optional(),
   updatedDate: z.coerce.date(),
-  verifiedBy: z.string().trim().min(1).optional(),
   sources: z.array(directorySourceSchema).default([]),
   records: z.array(customRecordSchema).default([]),
 });

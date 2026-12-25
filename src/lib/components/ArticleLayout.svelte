@@ -4,14 +4,12 @@
   import type { GuideCardPreview } from '#lib/resource-links';
   import { copyText } from '#lib/copy-text';
   import Breadcrumbs from './Breadcrumbs.svelte';
-  import MetadataChips from './MetadataChips.svelte';
   import ContributionDialog from './ContributionDialog.svelte';
   import ContributionPrompt from './ContributionPrompt.svelte';
   import ShareControls from './ShareControls.svelte';
   import TableOfContents, { type HeadingItem } from './TableOfContents.svelte';
   import type { CategoryMeta } from '../../data/categories';
   import type { ArticleSource } from '#lib/articles';
-  import type { PublicVerificationChip } from '#lib/freshness';
   import DirectoryRelatedRecords from './DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
 
@@ -20,9 +18,6 @@
     guideSlug: string;
     turnstileSiteKey: string;
     formattedDate: string;
-    lastVerifiedAt?: string | null;
-    chip: PublicVerificationChip;
-    verifiedBy?: string | null;
     articleUrl: string;
     categoryMeta: CategoryMeta;
     headings: HeadingItem[];
@@ -37,9 +32,6 @@
     guideSlug,
     turnstileSiteKey,
     formattedDate,
-    lastVerifiedAt = null,
-    chip,
-    verifiedBy,
     articleUrl,
     categoryMeta,
     headings,
@@ -192,7 +184,6 @@
         <p class="text-xs font-medium text-ink-secondary">
           Last Updated: {formattedDate}
         </p>
-        <MetadataChips {lastVerifiedAt} {verifiedBy} {formattedDate} class="w-full sm:w-auto" />
       </div>
 
       <ShareControls {title} {articleUrl} kind="student guide" />

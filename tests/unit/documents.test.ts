@@ -13,7 +13,6 @@ import { getDb } from '../../src/lib/server/db';
 import {
   deleteDocument,
   upsertDocument,
-  verifyDocumentToday,
 } from '../../src/lib/server/repositories/admin';
 import { loadDocumentBySlugFromDb } from '../../src/lib/server/repositories/documents';
 
@@ -67,7 +66,7 @@ describe('Documents content model and helpers', () => {
     expect(copied).toContain('For a non-graduated TOR:');
   });
 
-  test('Turso repository supports document upsert, verification, and deletion', async () => {
+  test('Turso repository supports document upsert and deletion', async () => {
     const slug = `test-doc-${Date.now()}`;
     await upsertDocument(
       {
@@ -91,8 +90,6 @@ describe('Documents content model and helpers', () => {
     const created = await loadDocumentBySlugFromDb(slug, TEST_ENV);
     expect(created?.name).toBe('Test Document');
 
-    const verifiedDate = await verifyDocumentToday(slug, 'test-admin', TEST_ENV);
-    expect(verifiedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     await deleteDocument(slug, 'test-admin', TEST_ENV);
     expect(await loadDocumentBySlugFromDb(slug, TEST_ENV)).toBeUndefined();

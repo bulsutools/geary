@@ -89,7 +89,6 @@ export async function updateDirectoryCollection(
     title: string;
     description: string;
     updatedDate: string;
-    verifiedBy?: string | null;
     sources: DirectorySource[];
     icon?: string;
     notes?: string;
@@ -108,7 +107,6 @@ export async function updateDirectoryCollection(
       title,
       description,
       updatedDate: /^\d{4}-\d{2}-\d{2}$/.test(input.updatedDate.trim()) ? input.updatedDate.trim() : new Date().toISOString().slice(0, 10),
-      verifiedBy: input.verifiedBy?.trim() || null,
       sourcesJson: JSON.stringify(sources),
       ...(input.icon !== undefined ? { icon: input.icon.trim() || 'organizations' } : {}),
       ...(input.notes !== undefined ? { notes: z.string().trim().max(6000).parse(input.notes) || null } : {}),
@@ -143,26 +141,6 @@ export async function updateDirectoryCollection(
   await invalidatePublicCaches(runtimeEnv);
 }
 
-export async function verifyDirectoryToday(
-  slug: string,
-  actorLogin: string,
-  runtimeEnv?: AdminRuntimeEnv,
-) {
-  const db = await getDb(runtimeEnv);
-  await ensureDirectoriesSeeded(db);
-  const rows = await db
-    .select()
-    .from(directoryCollections)
-    .where(eq(directoryCollections.slug, slug))
-    .limit(1);
-  if (rows.length === 0) {
-    throw new Error(`Directory "${slug}" not found`);
-  }
-
-  const { verifyResource } = await import('./verification');
-  const verifiedAt = await verifyResource('directory', slug, actorLogin, runtimeEnv, { verifiedBy: rows[0].verifiedBy });
-  return verifiedAt.slice(0, 10);
-}
 
 /** Translate the editable table into the existing record envelope used by other consumers. */
 export async function saveDirectoryTableRecord(

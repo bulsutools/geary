@@ -20,7 +20,6 @@ import {
   deleteDirectoryRecord,
   updateDirectoryCollection,
   upsertDirectoryRecord,
-  verifyDirectoryToday,
 } from '../../src/lib/server/repositories/admin';
 import { loadDirectoryBySlugFromDb } from '../../src/lib/server/repositories/directories';
 import { directoryCollections } from '../../src/lib/server/db/schema';
@@ -126,7 +125,7 @@ describe('Directories content model and helpers', () => {
     );
   });
 
-  test('Turso repository supports directory record upsert, verification, and deletion', async () => {
+  test('Turso repository supports directory record upsert and deletion', async () => {
     const id = `test-office-${Date.now()}`;
     await upsertDirectoryRecord(
       'satellite-campus-offices',
@@ -146,8 +145,6 @@ describe('Directories content model and helpers', () => {
     const dir = await loadDirectoryBySlugFromDb('satellite-campus-offices', TEST_ENV);
     expect(dir && !('isCustom' in dir) && dir.records.some((r) => r.id === id)).toBe(true);
 
-    const verifiedDate = await verifyDirectoryToday('satellite-campus-offices', 'test-admin', TEST_ENV);
-    expect(verifiedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     await deleteDirectoryRecord('satellite-campus-offices', id, 'test-admin', TEST_ENV);
     const afterDelete = await loadDirectoryBySlugFromDb('satellite-campus-offices', TEST_ENV);

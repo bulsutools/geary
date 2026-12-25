@@ -141,27 +141,3 @@ export function listCategories(corpus: Corpus): CategoryNode[] {
     });
 }
 
-export interface CategoryFreshness {
-  category: string;
-  title: string;
-  articleCount: number;
-  oldestUpdatedDate: string | null;
-}
-
-export function getFreshness(corpus: Corpus): CategoryFreshness[] {
-  return [...corpus.categories]
-    .sort((a, b) => a.order - b.order)
-    .map((meta) => {
-      const articles = corpus.articles.filter((a) => a.category === meta.slug);
-      const oldest = articles.reduce<string | undefined>(
-        (min, a) => (min === undefined || a.updatedDate < min ? a.updatedDate : min),
-        undefined,
-      );
-      return {
-        category: meta.slug,
-        title: meta.title,
-        articleCount: articles.length,
-        oldestUpdatedDate: oldest ?? null,
-      };
-    });
-}

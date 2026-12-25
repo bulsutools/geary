@@ -3,7 +3,6 @@
   import { enhance } from '$app/forms';
   import { beforeNavigate, goto } from '$app/navigation';
   import { Dialog } from 'bits-ui';
-  import { normalizeFreshnessMode, type FreshnessMode } from '#lib/freshness';
   import { getContext, type Snippet } from 'svelte';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
 
@@ -23,17 +22,14 @@
       sourceUrl?: string;
       sources?: SourceEntry[];
       updatedDate?: string;
-      freshnessMode?: FreshnessMode;
-      verifiedBy?: string | null;
       body: string;
     };
     categories?: string[];
-    verifierName?: string | null;
     errorMessage?: string | null;
     saved?: boolean;
   }
 
-  const { mode, initial, cardResources = [], categories = [], verifierName = null, errorMessage = null, saved = false }: Props = $props();
+  const { mode, initial, cardResources = [], categories = [], errorMessage = null, saved = false }: Props = $props();
 
   const KNOWN_CATEGORIES = [
     'enrollment',
@@ -51,10 +47,6 @@
   let filterCategories = $state(false);
   let highlightedIndex = $state(-1);
   let sources = $state<Array<{ label: string; url: string }>>([]);
-  let freshnessMode = $state<FreshnessMode>('auto');
-  let verificationAction = $state<'unchanged' | 'verify' | 'remove'>('unchanged');
-  const yourVerificationShown = $derived(verificationAction === 'verify' || (verificationAction === 'unchanged' && Boolean(verifierName && initial?.verifiedBy === verifierName)));
-  const otherVerifier = $derived(verificationAction === 'unchanged' && initial?.verifiedBy && initial.verifiedBy !== verifierName ? initial.verifiedBy : null);
   let body = $state('');
   let initialEditorBody = $state('');
 
@@ -108,7 +100,7 @@
     }
   }
 
-  type EditorSection = 'Details' | 'Review';
+  type EditorSection = 'Details';
   const formId = $props.id();
   let openSection = $state<EditorSection>();
   let validationMessage = $state('');
@@ -116,8 +108,6 @@
   $effect(() => {
     title = initial?.title ?? '';
     category = initial?.category ?? '';
-    freshnessMode = normalizeFreshnessMode(initial?.freshnessMode);
-    verificationAction = 'unchanged';
     const seededSources: Array<{ label: string; url: string }> = (initial?.sources ?? []).map((s) => ({
       label: s.label,
       url: s.url ?? '',
@@ -164,8 +154,6 @@
   const isDirty = $derived(
     title !== (initial?.title ?? '') ||
       category !== (initial?.category ?? '') ||
-      freshnessMode !== normalizeFreshnessMode(initial?.freshnessMode) ||
-      verificationAction !== 'unchanged' ||
       serializedSources !== initialSerializedSources ||
       body.trimEnd() !== initialEditorBody.trimEnd(),
   );
@@ -230,7 +218,6 @@
             : 'Draft'}
     </span>
     {@render sectionDialog('Details', 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', editDetails)}
-    {@render sectionDialog('Review', 'M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zm-1 10 3 3 5-5', editReview)}
     <button
       type="submit"
       form={formId}
@@ -271,8 +258,6 @@
   <input type="hidden" name="title" value={title} />
   <input type="hidden" name="category" value={category} />
   <input type="hidden" name="sourcesJson" value={serializedSources} />
-  <input type="hidden" name="freshnessMode" value={freshnessMode} />
-  <input type="hidden" name="verificationAction" value={verificationAction} />
 
   {#if errorMessage && !openSection}
     <div role="alert" class="shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-3 text-sm text-brand-crimson">
@@ -480,61 +465,6 @@
   </div>
 {/snippet}
 
-{#snippet editReview()}
-  <div class="space-y-4">
-    {@render editFreshness()}
-    {@render editVerification()}
-  </div>
-{/snippet}
-
-{#snippet editFreshness()}
-  <div class="space-y-3">
-    <h3 class="text-sm font-semibold">Review interval source</h3>
-    <p class="text-xs text-ink-secondary">Editing this page does not reset verification. Use the verification panel to confirm the information is still accurate.</p>
-    <label class="block text-sm">
-      <span class="font-medium text-ink-primary">Article Type</span>
-      <select
-        bind:value={freshnessMode}
-        class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary"
-      >
-        <option value="auto">Auto (category and claims)</option>
-        <option value="time-sensitive">Time-sensitive default interval</option>
-        <option value="evergreen">Lower-volatility default interval</option>
-      </select>
-    </label>
-    {#if mode === 'edit'}
-      <button
-        type="submit"
-        form={formId}
-        formaction="?/verify"
-        disabled={isDirty}
-        title={isDirty ? 'Save changes before confirming the article is current' : undefined}
-        class="w-full cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-3 py-2 text-xs font-medium text-emerald-700 hover:border-emerald-500/40 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-300"
-      >
-        Verify without editing
-      </button>
-    {/if}
-  </div>
-{/snippet}
-
-{#snippet editVerification()}
-  <div class="space-y-3 border-t border-border-subtle pt-4">
-    <h3 class="text-sm font-semibold">Verification</h3>
-    <label class="flex items-center gap-2 text-sm font-medium text-ink-primary">
-      <input type="checkbox" checked={yourVerificationShown} disabled={!verifierName} onchange={(event) => {
-        verificationAction = event.currentTarget.checked ? (initial?.verifiedBy === verifierName ? 'unchanged' : 'verify') : (initial?.verifiedBy === verifierName ? 'remove' : 'unchanged');
-      }} class="h-4 w-4 accent-brand-crimson" />
-      Show your verification on the article
-    </label>
-    <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-crimson-wash px-2 py-0.5 text-[11px] font-medium text-brand-crimson [overflow-wrap:anywhere]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0"><path d="m5 12 4 4L19 6" /></svg>Verified by {verifierName ?? 'Your name'}</span>
-    {#if otherVerifier}
-      <p class="text-xs text-ink-secondary">Currently verified by {otherVerifier}.</p>
-    {/if}
-    {#if !verifierName}
-      <p class="text-xs text-ink-secondary">Add your name in <a href="/admin/account" class="font-medium text-brand-crimson underline">Account settings</a> to verify an article.</p>
-    {/if}
-  </div>
-{/snippet}
 
 <Dialog.Root bind:open={leaveDialogOpen}>
   <Dialog.Portal>

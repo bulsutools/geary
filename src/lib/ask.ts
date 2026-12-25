@@ -13,7 +13,7 @@ export interface AskIndexItem {
   category: CategorySlug | 'geary';
   categoryLabel: string;
   headings: string[];
-  /** ISO `YYYY-MM-DD` freshness date from article frontmatter. */
+  /** ISO `YYYY-MM-DD` updated date from article frontmatter. */
   updatedDate: string;
   /** Canonical article path, e.g. `/articles/<slug>`. */
   url: string;

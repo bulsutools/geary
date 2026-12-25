@@ -2,7 +2,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
   getArticle,
-  getFreshness,
   listCategories,
   searchArticles,
   type Corpus,
@@ -98,15 +97,6 @@ describe('mcp corpus tools', () => {
     ]);
   });
 
-  test('get_freshness returns oldest updatedDate per category', () => {
-    const freshness = getFreshness(CORPUS);
-    expect(freshness.find((f) => f.category === 'documents')?.oldestUpdatedDate).toBe(
-      '2025-12-01',
-    );
-    expect(freshness.find((f) => f.category === 'enrollment')?.oldestUpdatedDate).toBe(
-      '2026-03-01',
-    );
-  });
 });
 
 describe('mcp JSON-RPC dispatch', () => {
@@ -127,7 +117,6 @@ describe('mcp JSON-RPC dispatch', () => {
     const tools = res.result!.tools as Array<{ name: string }>;
     expect(tools.map((t) => t.name).sort()).toEqual([
       'get_article',
-      'get_freshness',
       'list_categories',
       'search_articles',
     ]);
@@ -167,11 +156,9 @@ describe('mcp JSON-RPC dispatch', () => {
     expect(bad.result!.content![0].text).toContain('bogus');
   });
 
-  test('tools/call list_categories and get_freshness', () => {
+  test('tools/call list_categories', () => {
     const cats = rpc('tools/call', { name: 'list_categories' });
     expect(toolPayload(cats).categories).toHaveLength(2);
-    const fresh = rpc('tools/call', { name: 'get_freshness' });
-    expect(toolPayload(fresh).freshness).toHaveLength(2);
   });
 
   test('protocol errors: unknown method, unknown tool, missing params, notification', () => {

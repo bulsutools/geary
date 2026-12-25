@@ -10,7 +10,6 @@
   import DirectoryLinkIcons from '#lib/components/directories/DirectoryLinkIcons.svelte';
   import DirectoryCellEditor from '#lib/components/directories/DirectoryCellEditor.svelte';
   import type { PageProps } from './$types';
-  import AdminVerificationPanel from '#lib/components/admin/AdminVerificationPanel.svelte';
 
   const { data, form }: PageProps = $props();
   const dir = $derived(data.directory);
@@ -23,8 +22,6 @@
   let icon = $state(initial.icon);
   let notes = $state(initial.notes);
   let showEntryDetails = $state(initial.showEntryDetails);
-  let verifiedToggle = $state(Boolean(initial.verifiedBy));
-  const verificationAction = $derived(verifiedToggle === Boolean(dir.verifiedBy) ? 'unchanged' : verifiedToggle ? 'verify' : 'remove');
   let tab = $state('records');
   let query = $state('');
   let savingRecord = $state(false);
@@ -152,12 +149,8 @@
     <Tabs.Content value="settings">
       <form method="POST" action="?/saveCollection" use:enhance={({ action }) => async ({ result, update }) => {
         await update({ reset: false });
-        if (result.type === 'success' && action.search === '?/verifyToday') {
-          updatedDate = dir.updatedDate.toISOString().slice(0, 10);
-        }
       }} class="grid w-full gap-5 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
         <input type="hidden" name="sourcesJson" value={JSON.stringify(sources.filter(({ label, url }) => label.trim() || url?.trim()).map(({ label, url }) => ({ label, ...(url?.trim() ? { url } : {}) })))} />
-        <input type="hidden" name="verificationAction" value={verificationAction} />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-heading text-base font-bold text-ink-primary">Settings</h2>
@@ -206,21 +199,12 @@
         </section>
 
         <section aria-labelledby="directory-review-heading" class="space-y-3 border-t border-border-subtle pt-5">
-          <h3 id="directory-review-heading" class="font-heading font-semibold">Review</h3>
+          <h3 id="directory-review-heading" class="font-heading font-semibold">Updated date</h3>
           <div class="flex flex-wrap items-end gap-3">
             <label class="grid gap-1 text-sm">Last updated
               <input name="updatedDate" type="date" bind:value={updatedDate} class={field} />
             </label>
-            <div class="flex min-h-10 flex-wrap items-center gap-3">
-              <button type="submit" formaction="?/verifyToday" formnovalidate class={button}>Verify without editing</button>
-            </div>
           </div>
-          {#if data.verifierName}
-            <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-secondary">
-              <input type="checkbox" bind:checked={verifiedToggle} class="h-4 w-4 accent-brand-crimson" />
-              <span>Show <strong class="text-ink-primary">Verified by {data.verifierName}</strong> on directory</span>
-            </label>
-          {/if}
         </section>
       </form>
     </Tabs.Content>
@@ -330,11 +314,6 @@
   </Dialog.Portal>
 </Dialog.Root>
 
-{#if data.review}
-  <div class="mt-4">
-    <AdminVerificationPanel review={data.review} verifyAction="?/verifyToday" />
-  </div>
-{/if}
 
 <style>
   :global(html:has(.directory-editor)) { scrollbar-gutter: stable; }

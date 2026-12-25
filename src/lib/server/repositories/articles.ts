@@ -1,9 +1,8 @@
 import { asc, eq } from 'drizzle-orm';
 import { buildDynamicCategories, type CategoryIcon, type CategoryMeta } from '../../../data/categories';
 import type { SearchIndexItem } from '#lib/search';
-import { normalizeFreshnessMode } from '#lib/freshness';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
-import { articles, categorySettings } from '#lib/server/db/schema';
+import { articles } from '#lib/server/db/schema';
 import { buildSearchIndex, type MarkdownHeading, type ParsedArticle } from '#lib/server/markdown';
 
 function parseJsonArray<T>(raw: string | null): T[] {
@@ -17,8 +16,7 @@ function parseJsonArray<T>(raw: string | null): T[] {
 }
 
 function hydrateArticle(
-  row: typeof articles.$inferSelect,
-  categoryDefaults?: Map<string, ReturnType<typeof normalizeFreshnessMode>>,
+  row: typeof articles.$inferSelect
 ): ParsedArticle {
   const sources = row.sourcesJson
     ? parseJsonArray<{ label: string; url?: string }>(row.sourcesJson)
@@ -37,39 +35,17 @@ function hydrateArticle(
       ...(sources && sources.length > 0 ? { sources } : {}),
     },
     body: row.body,
-    freshnessMode: normalizeFreshnessMode(row.freshnessMode),
-    ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
-    lastVerifiedAt: row.lastVerifiedAt,
-    reviewIntervalDays: row.reviewIntervalDays,
-    volatility: row.volatility,
-    verificationSource: row.verificationSource,
-    verificationStatus: row.verificationStatus,
-    validUntil: row.validUntil,
-    categoryDefaultFreshnessMode: categoryDefaults?.get(row.category) ?? 'auto',
     html: row.html,
     headings: parseJsonArray<MarkdownHeading>(row.headingsJson),
     preview: row.preview,
   };
 }
 
-export async function loadCategoryFreshnessDefaults(
-  runtimeEnv?: DbEnv,
-): Promise<Map<string, ReturnType<typeof normalizeFreshnessMode>>> {
-  const db = await getDb(runtimeEnv);
-  const rows = await db.select().from(categorySettings);
-  return new Map(rows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]));
-}
 
 export async function loadAllArticles(runtimeEnv?: DbEnv, existingDb?: GearyDb): Promise<ParsedArticle[]> {
   const db = existingDb ?? (await getDb(runtimeEnv));
-  const [rows, categoryRows] = await Promise.all([
-    db.select().from(articles).orderBy(asc(articles.title)),
-    db.select().from(categorySettings),
-  ]);
-  const categoryDefaults = new Map(
-    categoryRows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]),
-  );
-  return rows.map((row) => hydrateArticle(row, categoryDefaults));
+  const rows = await db.select().from(articles).orderBy(asc(articles.title));
+  return rows.map((row) => hydrateArticle(row));
 }
 
 export async function loadArticleSitemapEntries(
@@ -89,15 +65,9 @@ export async function loadArticleBySlug(
   existingDb?: GearyDb,
 ): Promise<ParsedArticle | undefined> {
   const db = existingDb ?? (await getDb(runtimeEnv));
-  const [[row], categoryRows] = await Promise.all([
-    db.select().from(articles).where(eq(articles.slug, slug)).limit(1),
-    db.select().from(categorySettings),
-  ]);
+  const [row] = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
   if (!row) return undefined;
-  const categoryDefaults = new Map(
-    categoryRows.map((r) => [r.slug, normalizeFreshnessMode(r.defaultFreshnessMode)]),
-  );
-  return hydrateArticle(row, categoryDefaults);
+  return hydrateArticle(row);
 }
 
 export async function loadSearchIndex(runtimeEnv?: DbEnv, existingDb?: GearyDb): Promise<SearchIndexItem[]> {

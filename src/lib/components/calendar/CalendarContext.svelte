@@ -75,7 +75,6 @@
       <p class="mt-2 text-sm font-medium capitalize text-ink-secondary">{event.lifecycle}</p>
     {/if}
     {#if event.subjectToPresidentialChange}<p class="mt-3 text-sm text-ink-secondary">{presidentialNote}</p>{/if}
-    {#if event.lastVerifiedAt}<p class="mt-2 text-xs text-ink-secondary">Last verified {event.lastVerifiedAt.slice(0, 10)}</p>{/if}
 
     <DirectoryRelatedRecords actions={relationships['event:' + event.id]} variant="calendar" />
     {#if onEdit || onDelete}

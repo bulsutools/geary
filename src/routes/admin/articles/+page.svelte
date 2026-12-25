@@ -4,29 +4,24 @@
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
   import RowActions from '#lib/components/admin/RowActions.svelte';
-  import FreshnessIndicator from '#lib/components/admin/FreshnessIndicator.svelte';
   import { control, primaryAction, secondaryAction, recordLink } from '#lib/components/admin/management-styles';
   import { enhance } from '$app/forms';
   import { Dialog, Popover } from 'bits-ui';
   import { CATEGORY_ICON_PATHS, CATEGORY_ICONS, type CategoryIcon } from '../../../data/categories';
-  import { parseFreshnessFilter } from '#lib/freshness';
-  import { FRESHNESS_FILTER_OPTIONS, freshnessSortValue, matchesFreshnessFilter } from '#lib/admin-freshness';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
   let query = $state('');
   let categoryFilter = $state('all');
-  let statusFilter = $state(untrack(() => parseFreshnessFilter(page.url.searchParams.get('freshness'))));
-  let sortBy = $state<'title' | 'freshness' | 'updated'>('title');
+  let sortBy = $state<'title' | 'updated'>('title');
   let sortDir = $state<'asc' | 'desc'>('asc');
   let pageIndex = $state(0);
-  const filtersActive = $derived(Boolean(query.trim()) || categoryFilter !== 'all' || statusFilter !== 'all');
+  const filtersActive = $derived(Boolean(query.trim()) || categoryFilter !== 'all');
   const firstPage = () => (pageIndex = 0);
 
   function clearFilters() {
     query = '';
     categoryFilter = 'all';
-    statusFilter = 'all';
     firstPage();
   }
 
@@ -47,7 +42,6 @@
     const q = query.trim().toLowerCase();
     const list = data.articles.filter((a) => {
       if (categoryFilter !== 'all' && a.category !== categoryFilter) return false;
-      if (!matchesFreshnessFilter(a.freshness, statusFilter)) return false;
       if (!q) return true;
       return (
         a.title.toLowerCase().includes(q) ||
@@ -58,9 +52,6 @@
 
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => {
-      if (sortBy === 'freshness') {
-        return (freshnessSortValue(a.freshness) - freshnessSortValue(b.freshness)) * dir || a.title.localeCompare(b.title);
-      }
       if (sortBy === 'updated') {
         return a.updatedDate.localeCompare(b.updatedDate) * dir || a.title.localeCompare(b.title);
       }
@@ -90,14 +81,8 @@
           <option value={cat.slug}>{cat.title}</option>
         {/each}
       </select>
-      <select bind:value={statusFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
-        {#each FRESHNESS_FILTER_OPTIONS as option (option.value)}
-          <option value={option.value}>{option.label}</option>
-        {/each}
-      </select>
       <select bind:value={sortBy} onchange={firstPage} aria-label="Sort articles by" class={control}>
         <option value="title">Sort: Title</option>
-        <option value="freshness">Sort: Freshness</option>
         <option value="updated">Sort: Updated</option>
       </select>
       <button type="button" aria-label={sortDir === 'asc' ? 'Sort descending' : 'Sort ascending'}
@@ -112,7 +97,7 @@
     label="Student guides"
     rows={filtered}
     rowKey={(article) => article.slug}
-    columns={['Title', 'Category', 'Freshness', 'Updated', { label: 'Actions', class: 'w-20 text-right' }]}
+    columns={['Title', 'Category', 'Updated', { label: 'Actions', class: 'w-20 text-right' }]}
     empty="No student guides yet."
     noResults={filtersActive && data.articles.length > 0}
     bind:pageIndex
@@ -124,7 +109,6 @@
         <p class="mt-0.5 max-w-52 truncate text-xs text-ink-muted sm:max-w-80" title={`/guides/${article.slug}`}>/guides/{article.slug}</p>
       </td>
       <td class="text-ink-secondary">{article.category}</td>
-      <td><FreshnessIndicator freshness={article.freshness} /></td>
       <td class="whitespace-nowrap text-ink-secondary">{article.updatedDate}</td>
       <td class="text-right">
         <RowActions label={article.title} editHref={href} action="?/delete" fields={{ slug: article.slug }} confirmation="Delete this student guide?" />
@@ -156,10 +140,9 @@
         {#if data.categories.length === 0}
           <p class="py-6 text-center text-sm text-ink-muted">No categories yet.</p>
         {:else}
-          <div class="grid grid-cols-[44px_minmax(0,1fr)_148px_60px] items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          <div class="grid grid-cols-[44px_minmax(0,1fr)_60px] items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             <span>Icon</span>
             <span>Category</span>
-            <span>Default Freshness</span>
             <span class="text-right">Action</span>
           </div>
           {#each data.categories as cat (cat.slug)}
@@ -175,7 +158,7 @@
                   }
                 };
               }}
-              class="grid grid-cols-[44px_minmax(0,1fr)_148px_60px] items-center gap-2 rounded-xl border border-border-subtle bg-canvas-paper p-2.5"
+              class="grid grid-cols-[44px_minmax(0,1fr)_60px] items-center gap-2 rounded-xl border border-border-subtle bg-canvas-paper p-2.5"
             >
               <input type="hidden" name="currentSlug" value={cat.slug} />
               <input type="hidden" name="icon" value={currentIcon} />
@@ -230,16 +213,6 @@
                 aria-label={`Category slug for ${cat.title}`}
                 class="h-9 min-w-0 w-full rounded-lg border border-border-strong bg-surface-card px-2.5 text-sm text-ink-primary"
               />
-              <select
-                name="defaultFreshnessMode"
-                value={cat.defaultFreshnessMode}
-                aria-label={`Default freshness type for ${cat.title}`}
-                class="h-9 w-full rounded-lg border border-border-strong bg-surface-card px-2 text-xs text-ink-primary"
-              >
-                <option value="auto">Auto</option>
-                <option value="time-sensitive">Time-sensitive</option>
-                <option value="evergreen">Evergreen</option>
-              </select>
               <button
                 type="submit"
                 class="h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-95"

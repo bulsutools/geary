@@ -9,6 +9,5 @@
   mode="create"
   document={data.document}
   offices={data.offices}
-  verifierName={data.verifierName}
   errorMessage={form?.error ?? null}
 />

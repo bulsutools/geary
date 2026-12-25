@@ -43,19 +43,6 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - Verify administrators and editors can review and change statuses, only administrators can delete, counts update, and private data is neither publicly cached nor included in audit summaries.
 - Test the form and dashboard for keyboard, mobile, and accessible error handling. Use Cloudflare test keys or a mocked verification response; never bypass verification in production.
 
-#### Article verifier identity and visibility
-
-- Verify an authenticated account can enable or remove the public `Verified by` chip and preview it before saving.
-- Verify ordinary article edits preserve verification, the name comes from the authenticated profile (or an admin GitHub username), and editor email addresses are not used as fallback names.
-- Verify the database migration leaves existing articles unverified and verification changes are audited and invalidate public caches.
-- Verify freshness uses the last verification date and review interval, leaves unverified and static resources without a score, keeps content edits from resetting verification, and records verification history.
-- Verify public pages omit freshness scores and show notices only for confirmed reliability problems or consequential pages without a recorded verification.
-
-#### `TC-UNIT-12`: Resource freshness, verification, and maintenance queue
-- ISO 25010 characteristic: Functional Suitability (*Functional Correctness*)
-- Inputs: `tests/unit/freshness.test.ts` with fixed verification dates and a migrated SQLite database.
-- Procedure: Assert score boundaries at verification, review due, and a full overdue interval; unknown scores without verification; static exemption; custom intervals; verification without content or `updatedDate` changes; content edits that preserve verification even when a verifier name is saved again; confirmed status overrides; review flags; queue priority that ranks confirmed problems above a low freshness score; dashboard averages that exclude unverified and static records; and independent verification across separate guide records.
-- Pass criteria: Scores follow `max(0, min(100, 100 - 50 * daysSinceVerification / reviewIntervalDays))`, unverified resources stay unscored, and verification history is retained.
 
 ### 3.1 Layer 1: Typecheck, schema, and SSR build gate
 
@@ -147,7 +134,7 @@ Geary runs on SvelteKit (Svelte 5 runes) with Tailwind CSS and `@sveltejs/adapte
 - ISO 25010 characteristic: Functional Suitability (*Functional Correctness*) and Reliability (*Fault Tolerance*)
 - Linked requirements: `REQ-MCP-01` to `REQ-MCP-04`, `SW-INT-05`, `SW-INT-06`, `SRS-FUNC-MCP-02` to `SRS-FUNC-MCP-04`
 - Inputs: `tests/unit/mcp.test.ts` fixture corpus plus `mcp/corpus.ts` tool functions and `mcp/worker.ts` `handleJsonRpc` dispatcher.
-- Procedure: Assert `initialize`/`tools/list`/`tools/call`/`ping` responses, `search_articles` ranking and `category` filtering, `get_article` verbatim content and clean unknown-slug `isError`, `list_categories` tree shape, `get_freshness` oldest-date computation, and JSON-RPC error codes for malformed payloads, unknown methods, and notifications.
+- Procedure: Assert `initialize`/`tools/list`/`tools/call`/`ping` responses, `search_articles` ranking and `category` filtering, `get_article` verbatim content and clean unknown-slug `isError`, `list_categories` tree shape, and JSON-RPC error codes for malformed payloads, unknown methods, and notifications.
 - Pass criteria: All four tools return spec-shaped results; unknown slugs produce `isError: true` tool results (not thrown exceptions); invalid categories and malformed JSON produce correct JSON-RPC errors; `0` uncaught exceptions.
 
 #### `TC-UNIT-09`: Ask corpus chunking, retrieval, prompt & citation parsing

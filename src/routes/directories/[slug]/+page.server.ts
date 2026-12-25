@@ -5,7 +5,6 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { renderDirectoryNotes } from '#lib/server/markdown';
 import { formatArticleDate } from '#lib/articles';
-import { publicResourceMeta } from '#lib/public-reliability';
 import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { getDb } from '#lib/server/db';
@@ -62,7 +61,6 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     notesHtml: directory.notes?.trim() ? renderDirectoryNotes(directory.notes) : '',
     directoryUrl,
     formattedDate: formatArticleDate(updatedDate),
-    reliability: publicResourceMeta(directory, { type: 'directory', fallbackVolatility: 'low' }),
     jsonLd: [
       buildBreadcrumbJsonLd([
         { name: 'Home', url: new URL('/', baseOrigin).href },

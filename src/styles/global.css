@@ -36,8 +36,6 @@
   --color-brand-gold-wash: #FEF9E7;
   --color-brand-gold-ink: #785300;
 
-  --color-status-verified: #1E4620;
-  --color-status-verified-wash: #E6F4EA;
 
   --color-ink-primary: #181C20;
   --color-ink-secondary: #495057;
@@ -70,8 +68,6 @@
   --color-brand-gold-wash: #292112;
   --color-brand-gold-ink: #F2C94C;
 
-  --color-status-verified: #9EE2B3;
-  --color-status-verified-wash: #14261C;
 
   --color-ink-primary: #F1F3F5;
   --color-ink-secondary: #B0B8C1;
@@ -403,6 +399,7 @@
 }
 
 .geary-prose table {
+  position: relative; /* keep abs sr-only link notes inside the scroller, not the positioned wrap */
   display: block;
   width: fit-content;
   max-width: 100%;

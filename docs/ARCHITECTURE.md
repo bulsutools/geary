@@ -221,13 +221,6 @@ flowchart TD
 
 ### 5.2 TypeScript and Zod data contracts
 
-Article, document, directory collection, calendar event, and map location records store verification metadata: nullable `verified_by`, `last_verified_at`, `review_interval_days`, `volatility`, `verification_source`, `verification_status`, and `valid_until`. Freshness scores are calculated at read time from the last verification date and the resource review interval. They are not stored. A missing verification date leaves the score unknown. Content edits do not change verification timestamps. Maintainers verify a record without editing its content, and each verification is appended to `verification_history`. Open review flags in `review_flags` can require attention independently of the score. When an editor enables verification, the server stores a snapshot of the authenticated account's profile name (or an admin's GitHub username when no name is set); editor emails are never used as the public name. Public pages may show the last verified date and verifier name. They do not show freshness scores. Confirmed outdated, expired, superseded, or disputed records, and consequential pages without a recorded verification, show a notice. `/admin/health` consolidates review urgency across the standalone resource domains without copying their content into Directories.
-
-Migration `0035_resource_freshness` adds the verification columns, `verification_history`, and `review_flags`. It marks a record verified only when `verified_by` is already present, assigns default volatility, and leaves `last_verified_at` empty so creation and update timestamps are not treated as verification dates. A legacy verifier name without a recorded verification date does not produce a freshness score and is not shown as a public verification. Freshness stays unknown until a maintainer records a verification. Directory freshness is tracked on the collection. Guide, document, and directory editors expose the review panel. Calendar events and map locations open the same panel from `/admin/review/[type]/[id]`, and Resource Health links there for every resource type. Content saves do not rewrite `last_verified_at`. The MCP `get_freshness` tool still reports the oldest content `updatedDate` and is separate from this review score.
-
-Review intervals default from volatility: very high 14 days, high 30, moderate 90, low 180, very low 365, and static records are exempt from time decay. A custom `review_interval_days` overrides the volatility default. The score is `max(0, min(100, 100 - 50 * daysSinceVerification / reviewIntervalDays))`. Administrative classes are Fresh above 75, Upcoming review above 50 through 75, Review required above 25 through 50, High-priority review above 0 through 25, Critical review at 0, and Unverified when no score exists. Confirmed outdated, expired, superseded, and disputed states stay separate from those classes. Dashboard averages include only records with a numeric score and exclude static and unverified records, whose counts are reported separately. Maintenance priority ranks confirmed reliability problems, student impact, open flags, overdue duration, and then freshness. Review flags cover reported inaccuracies, source changes, superseding policies, expiration, dependency changes, and unavailable sources. A flag asks for investigation and does not by itself mark a record outdated. Dependency flags follow explicit directory relationships and do not copy freshness scores between resources.
-
-Remaining limits: community reports and source checks still depend on a maintainer or an existing contribution record; the system does not crawl official sites. Calendar and map content editors link to the review page rather than embedding the full panel in the graphical workspace. After migration, most existing records remain unscored until a maintainer verifies them.
 
 Campus map markers share the `map_gates` table. Its `kind` defaults to `gate` for existing markers and distinguishes `building-entrance` markers, which the map editor can place and the public map displays with a smaller blue marker.
 
@@ -341,7 +334,7 @@ Edge-cached SSR `GET` endpoint exporting the full article corpus (`SW-INT-05`) c
 
 #### `mcp/` — Read-only MCP Worker (`F-07`)
 
-Optional Cloudflare Worker (`mcp/worker.ts`, configured by `mcp/wrangler.toml`) exposing the handbook to MCP clients over Streamable HTTP JSON-RPC (`SW-INT-06`). It fetches and caches `/corpus.json` once per isolate (`CORPUS_URL`/`SITE_URL` vars, default `https://geary.bulsu.tools`), then serves four read-only tools — `search_articles`, `get_article`, `list_categories`, `get_freshness` — implemented as pure functions in `mcp/corpus.ts`. No auth, no state, no site-code imports.
+Optional Cloudflare Worker (`mcp/worker.ts`, configured by `mcp/wrangler.toml`) exposing the handbook to MCP clients over Streamable HTTP JSON-RPC (`SW-INT-06`). It fetches and caches `/corpus.json` once per isolate (`CORPUS_URL`/`SITE_URL` vars, default `https://geary.bulsu.tools`), then serves four read-only tools — `search_articles`, `get_article`, `list_categories` — implemented as pure functions in `mcp/corpus.ts`. No auth, no state, no site-code imports.
 
 ### 5.3 External runtime integrations
 
@@ -401,7 +394,7 @@ geary/
 │       └── smoke.spec.ts            # Playwright + Axe smoke, SEO, TOC, overflow, dark mode & 404 tests
 ├── mcp/                             # Optional read-only MCP Worker (F-07, SW-INT-06)
 │   ├── worker.ts                    #   Streamable HTTP JSON-RPC fetch handler + corpus cache
-│   ├── corpus.ts                    #   Pure tool logic: search/get_article/list_categories/get_freshness
+│   ├── corpus.ts                    #   Pure tool logic: search/get_article/list_categories
 │   └── wrangler.toml                #   Worker config (geary-mcp, workers.dev, SITE_URL var)
 └── src/
     ├── app.html                     # Root HTML shell with synchronous theme bootstrap

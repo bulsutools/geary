@@ -256,10 +256,6 @@
         </div>
       </form>
       {#if selectedEvent}
-        <p class="mt-4 text-sm text-ink-secondary">
-          Last verified {selectedEvent.lastVerifiedAt?.slice(0, 10) ?? 'not recorded'}.
-          <a class="font-medium text-brand-crimson hover:underline" href={'/admin/review/calendar_event/' + encodeURIComponent(selectedEvent.id)}>Manage verification</a>
-        </p>
         <div class="mt-4">
           {#key selectedEvent.id}
             <DirectoryRelationships entityId={'event:' + selectedEvent.id} />

@@ -1,6 +1,5 @@
 import type { PageServerLoad } from './$types';
 import { isRetiredStandaloneDirectorySlug } from '#lib/directory-collections';
-import { adminFreshnessFromRecord } from '#lib/admin-freshness';
 import { listUnresolvedLegacyRelationships } from '#lib/server/directories/relationships';
 import { loadAllDirectoriesFromDb } from '#lib/server/repositories/directories';
 
@@ -17,8 +16,6 @@ export const load: PageServerLoad = async ({ platform }) => {
       description: dir.description,
       recordCount: dir.records.length,
       updatedDate: dir.updatedDate.toISOString().slice(0, 10),
-      verifiedBy: dir.verifiedBy ?? null,
-      freshness: adminFreshnessFromRecord(dir, 'low'),
     })),
   };
 };

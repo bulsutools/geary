@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getDocumentCategoryMeta } from '#lib/documents';
-import { adminFreshnessFromRecord } from '#lib/admin-freshness';
 import { deleteDocument } from '#lib/server/repositories/admin';
 import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';
 
@@ -16,7 +15,6 @@ export const load: PageServerLoad = async ({ platform }) => {
       fee: doc.summary?.fee ?? '',
       processingTime: doc.summary?.processingTime ?? '',
       updatedDate: doc.updatedDate,
-      freshness: adminFreshnessFromRecord(doc, 'high'),
     })),
   };
 };

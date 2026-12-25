@@ -425,9 +425,8 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
     await mobileToc.locator('a[href="#latin-honors-cutoffs-and-grade-floors"]').click();
     await expect(page).toHaveURL(/#latin-honors-cutoffs-and-grade-floors$/);
 
-    // Related Guides & Verification Notice remain omitted; multi-source card renders Sources heading & links
+    // Related Guides remain omitted; multi-source card renders Sources heading & links
     await expect(page.locator('section[aria-labelledby="related-guides-heading"]')).toHaveCount(0);
-    await expect(page.locator('aside[aria-label="Verification notice"]')).toHaveCount(0);
     const honorsSourceAside = page.locator('aside[aria-label="Student guide source"]');
     await expect(honorsSourceAside).toContainText('Sources');
     const honorsSourceLinks = honorsSourceAside.locator('a');

@@ -40,7 +40,6 @@ export async function ensureDirectoriesSeeded(db: GearyDb): Promise<void> {
         showEntryDetails: dir.slug === 'satellite-campus-offices',
         legacyArticleSlug: dir.legacyArticleSlug ?? null,
         updatedDate: dir.updatedDate.toISOString().slice(0, 10),
-        verifiedBy: dir.verifiedBy ?? null,
         sourcesJson: JSON.stringify(dir.sources),
       })),
     )
@@ -68,12 +67,6 @@ export type DirectoryWithLayout = DirectoryCollection & {
   columns: DirectoryColumn[];
   notes: string;
   showEntryDetails: boolean;
-  lastVerifiedAt?: string | null;
-  reviewIntervalDays?: number | null;
-  volatility?: string | null;
-  verificationSource?: string | null;
-  verificationStatus?: string | null;
-  validUntil?: string | null;
 };
 
 export type DirectorySummary = {
@@ -115,13 +108,6 @@ function hydrateDirectory(
     icon: collectionRow.icon,
     ...(collectionRow.legacyArticleSlug ? { legacyArticleSlug: collectionRow.legacyArticleSlug } : {}),
     updatedDate: new Date(collectionRow.updatedDate),
-    ...(collectionRow.verifiedBy ? { verifiedBy: collectionRow.verifiedBy } : {}),
-    lastVerifiedAt: collectionRow.lastVerifiedAt,
-    reviewIntervalDays: collectionRow.reviewIntervalDays,
-    volatility: collectionRow.volatility,
-    verificationSource: collectionRow.verificationSource,
-    verificationStatus: collectionRow.verificationStatus,
-    validUntil: collectionRow.validUntil,
     sources: parseJson(collectionRow.sourcesJson, []),
     records: parsedRecords,
   } as unknown as DirectoryCollection;
@@ -135,12 +121,6 @@ function hydrateDirectory(
 
   return {
     ...directory,
-    lastVerifiedAt: collectionRow.lastVerifiedAt,
-    reviewIntervalDays: collectionRow.reviewIntervalDays,
-    volatility: collectionRow.volatility,
-    verificationSource: collectionRow.verificationSource,
-    verificationStatus: collectionRow.verificationStatus,
-    validUntil: collectionRow.validUntil,
     columns,
     notes: collectionRow.columnsJson !== null ? (collectionRow.notes ?? '') : directory.notes,
     showEntryDetails: collectionRow.showEntryDetails ?? directory.showEntryDetails,
