@@ -36,7 +36,12 @@ async function createLibsqlClient(url: string, authToken?: string): Promise<Clie
     const mod = (await import(/* @vite-ignore */ pkg)) as {
       createClient: (config: { url: string; authToken?: string }) => Client;
     };
-    return mod.createClient({ url });
+    const client = mod.createClient({ url });
+    if (url.startsWith('file:')) {
+      await client.execute('PRAGMA journal_mode = WAL;');
+      await client.execute('PRAGMA busy_timeout = 5000;');
+    }
+    return client;
   }
 
   return createWebClient({

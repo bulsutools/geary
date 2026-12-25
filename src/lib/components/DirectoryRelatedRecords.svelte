@@ -72,7 +72,7 @@
 {#if items.length}
   {#if variant === 'guide'}
     <section aria-labelledby={headingId} class="mt-8 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
-      <p id={headingId} class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">Related resources</p>
+      <p id={headingId} class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">Related</p>
       <ul class="mt-3 space-y-3">
         {#each visible as action (action.href)}
           {@render item(action)}
@@ -96,7 +96,7 @@
           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
         </svg>
-        <span>Related resources</span>
+        <span>Related</span>
       </h2>
       <div class="mt-3 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
         <ul class="space-y-3">
@@ -118,7 +118,7 @@
     </section>
   {:else if variant === 'directory'}
     <section aria-labelledby={headingId} class="mt-3 space-y-3 text-sm">
-      <h3 id={headingId} class="font-semibold">Related resources</h3>
+      <h3 id={headingId} class="font-semibold">Related</h3>
       <div class="space-y-1">
         {#each visible as action (action.href)}
           {@render item(action)}
@@ -137,7 +137,7 @@
     </section>
   {:else if variant === 'map'}
     <section aria-labelledby={headingId} class="mt-4 space-y-2">
-      <h3 id={headingId} class="text-sm font-semibold">Related resources</h3>
+      <h3 id={headingId} class="text-sm font-semibold">Related</h3>
       <div class="space-y-2">
         {#each items as action (action.href)}
           {@render item(action)}
@@ -146,7 +146,7 @@
     </section>
   {:else}
     <section aria-labelledby={headingId} class="mt-3 border-t border-border-subtle pt-3">
-      <h3 id={headingId} class="text-sm font-semibold">Related resources</h3>
+      <h3 id={headingId} class="text-sm font-semibold">Related</h3>
       <ul class="mt-1 divide-y divide-border-subtle">
         {#each visible as action (action.href)}
           <li>{@render item(action)}</li>

@@ -10,6 +10,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { checkRateLimit, resolveClientIp } from '#lib/server/rate-limit';
 import { contributionSchema, createContribution } from '#lib/server/repositories/contributions';
 import { getTurnstileKeys, verifyTurnstile } from '#lib/server/turnstile';
+import { formatCalendarDay } from '#lib/calendar';
 
 export const load: PageServerLoad = ({ platform }) => ({
   turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
@@ -32,6 +33,7 @@ export const actions: Actions = {
     let canonicalEntityId: string | undefined;
     const contextSlug = String(form.get('contextSlug') ?? form.get('guideSlug') ?? '');
     const contextType = String(form.get('contextType') ?? 'guide');
+    let calendarDay = false;
     if (contextSlug) {
       const improvement = String(form.get('improvement') ?? '');
       if (contextSlug.length > 200 || !['guide', 'document', 'directory', 'map', 'calendar'].includes(contextType) ||
@@ -50,10 +52,13 @@ export const actions: Actions = {
               : contextType === 'map'
                 ? (contextSlug.includes('::') ? 'location:' : 'building:')
                 : 'collection:') + contextSlug;
-      const [entity] = await (await getDb(platform?.env)).select().from(directoryEntities).where(eq(directoryEntities.id, canonicalEntityId)).limit(1);
+      // Calendar day panels suggest edits for a date, which has no canonical event entity.
+      calendarDay = contextType === 'calendar' && !requestedEntity &&
+        (contextSlug === 'dates-to-be-announced' || /^day:[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(contextSlug));
+      const [entity] = calendarDay ? [] : await (await getDb(platform?.env)).select().from(directoryEntities).where(eq(directoryEntities.id, canonicalEntityId)).limit(1);
       const publicEntity = (await allDirectoryEntities(platform?.env)).find((item) => item.id === canonicalEntityId && item.available);
       const mapKinds = new Set(['building', 'location', 'college', 'park', 'gate', 'walkway']);
-      const validEntity = Boolean(entity && publicEntity) && (
+      const validEntity = calendarDay || Boolean(entity && publicEntity) && (
         contextType === 'guide' ? canonicalEntityId === 'guide:' + contextSlug
         : contextType === 'document' ? canonicalEntityId === 'document:' + contextSlug
         : contextType === 'calendar' ? entity!.kind === 'event' && entity!.recordId === contextSlug
@@ -82,8 +87,10 @@ export const actions: Actions = {
           path = '/map';
         }
       } else if (contextType === 'calendar') {
-        title = publicEntity!.name;
-        path = '/calendar?' + new URLSearchParams({ event: entity!.recordId });
+        title = calendarDay
+          ? (contextSlug === 'dates-to-be-announced' ? 'Events with dates to be announced' : formatCalendarDay(contextSlug.slice(4)))
+          : publicEntity!.name;
+        path = calendarDay ? '/calendar' : '/calendar?' + new URLSearchParams({ event: entity!.recordId });
       } else {
         title = (await loadArticleBySlug(contextSlug, platform?.env))?.data.title;
         path = `/guides/${contextSlug}`;
@@ -112,7 +119,7 @@ ${values.message}`;
       return fail(400, { error: 'Verification could not be completed. Please try again.', values });
     }
     try {
-      await createContribution(parsed.data, platform?.env, canonicalEntityId);
+      await createContribution(parsed.data, platform?.env, calendarDay ? undefined : canonicalEntityId);
     } catch {
       return fail(503, { error: 'Your contribution could not be saved. Please try again.', values });
     }
