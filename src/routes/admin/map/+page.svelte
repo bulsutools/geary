@@ -1,13 +1,12 @@
 <script lang="ts">
-  import DirectoryRelationships from '#lib/components/DirectoryRelationships.svelte';
   import { getContext, onMount, tick } from 'svelte';
-  import { Dialog, DropdownMenu, Select, Tabs } from 'bits-ui';
+  import { Dialog, DropdownMenu } from 'bits-ui';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import { page } from '$app/state';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
-  import type { CampusLocation, LocationCategory } from '#lib/map-types';
-  import { DEFAULT_MAP_VIEWBOX, groupLocationsByFloor, type ViewBoxRect } from '#lib/map-search';
+  import type { CampusCollege, CampusLocation, LocationCategory } from '#lib/map-types';
+  import { DEFAULT_MAP_VIEWBOX, getCollegeShortLabel, getLocationType, groupLocationsByFloor, type ViewBoxRect } from '#lib/map-search';
   import {
     clientPointToSvg,
     computeCentroid,
@@ -42,6 +41,7 @@
     key: string;
     name: string;
     target: NonNullable<Selection>;
+    type: FeatureType;
     detail?: string;
   }
   type CreationTool = Exclude<ToolMode, 'select'>;
@@ -83,10 +83,6 @@
   let tool = $state<ToolMode>('select');
   let selection = $state<Selection>(null);
   let directoryQuery = $state('');
-  let featureType = $state<FeatureType>('buildings');
-  let featureList = $state<HTMLDivElement>();
-  let featureScrollTop = 0;
-  let returnFeatureKey: string | undefined;
   let searchFromInspector = $state(false);
   let pendingShape = $state<PendingShape | null>(null);
   let createTarget = $state<'building' | 'park'>('building');
@@ -161,23 +157,43 @@
     dragBasePoints = pendingParsed.points.map((p) => ({ ...p }));
   }
 
-  const inspectorTabStyle = 'cursor-pointer border-b-2 border-transparent px-2.5 py-2 text-sm font-medium text-ink-secondary hover:text-ink-primary data-[state=active]:border-brand-crimson data-[state=active]:text-brand-crimson';
   const inspectorButton = 'inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-border-subtle px-2.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-50';
   const inspectorField = 'min-w-0 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm';
-  let buildingTab = $state('locations');
+  type BuildingDetailField = 'name' | 'shortLabel' | 'floors' | 'summary';
+  let editingDetail = $state<BuildingDetailField | null>(null);
+  let detailBefore = '';
+  let collegesOpen = $state(false);
+  let collegeTrigger: HTMLButtonElement | undefined;
+  let collegeMode = $state<'list' | 'edit' | 'add'>('list');
+  let colAbbr = $state('');
+  const inlineEditTrigger = 'group -mx-1 inline-flex max-w-full cursor-text items-center gap-1 rounded-md px-1 text-left transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-brand-crimson';
+  const inlinePencil = 'size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100';
+  const pencilPath = 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.623l4.353-1.32a2 2 0 0 0 .83-.5zM15 5l4 4';
+
+  function startDetailEdit(field: BuildingDetailField) {
+    detailBefore = { name: stagedName, shortLabel: stagedShortLabel, floors: stagedFloors, summary: stagedSummary }[field];
+    editingDetail = field;
+  }
+
+  function detailEditKeys(event: KeyboardEvent, multiline = false) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (editingDetail === 'name') stagedName = detailBefore;
+      else if (editingDetail === 'shortLabel') stagedShortLabel = detailBefore;
+      else if (editingDetail === 'floors') stagedFloors = detailBefore;
+      else if (editingDetail === 'summary') stagedSummary = detailBefore;
+      editingDetail = null;
+    } else if (event.key === 'Enter' && !multiline) {
+      event.preventDefault();
+      editingDetail = null;
+    }
+  }
   let locationOpen = $state(false);
   let locationSaving = $state(false);
   let locationError = $state('');
   let locationTrigger: HTMLButtonElement | undefined;
   let addLocationButton = $state<HTMLButtonElement>();
   let buildingContentRefreshes = 0;
-
-  const selectedEntityId = $derived.by(() => {
-    if (selection?.type === 'building') return 'building:' + selection.id;
-    if (selection?.type === 'park' && selectedPark?.id) return 'park:' + selectedPark.id;
-    if (selection?.type === 'gate' && selectedGate?.id && selectedGate.id > 0) return 'gate:' + selectedGate.id;
-    return undefined;
-  });
 
   // Locations & colleges forms
   let locId = $state('');
@@ -544,60 +560,42 @@
     key: `gate:${marker.id ?? index}`,
     name: marker.name,
     target: { type: 'gate', index },
+    type: marker.kind === 'building-entrance' ? 'entrances' : 'gates',
   })));
   const featureRows = $derived<Record<FeatureType, FeatureRow[]>>({
     buildings: visibleBuildings.map((building) => ({
       key: building.id,
       name: building.name,
       target: { type: 'building', id: building.id },
+      type: 'buildings',
       detail: `${building.locations.length} ${building.locations.length === 1 ? 'location' : 'locations'}`,
     })),
     parks: visibleParks.map((park, index) => ({
       key: `park:${park.id ?? index}`,
       name: park.name,
       target: { type: 'park', index },
+      type: 'parks',
     })),
     gates: markerRows.filter((_, index) => visibleGates[index]?.kind !== 'building-entrance'),
     entrances: markerRows.filter((_, index) => visibleGates[index]?.kind === 'building-entrance'),
     walkways: [
       ...stagedPaths.map((_, index): FeatureRow => ({
-        key: `main:${index}`, name: `Main Campus Walkway #${index + 1}`, target: { type: 'path', group: 'main', index },
+        key: `main:${index}`, name: `Main Campus Walkway #${index + 1}`, target: { type: 'path', group: 'main', index }, type: 'walkways',
       })),
       ...stagedCampus2Paths.map((_, index): FeatureRow => ({
-        key: `campus2:${index}`, name: `Campus 2 Walkway #${index + 1}`, target: { type: 'path', group: 'campus2', index },
+        key: `campus2:${index}`, name: `Campus 2 Walkway #${index + 1}`, target: { type: 'path', group: 'campus2', index }, type: 'walkways',
       })),
     ],
   });
-  const searchLabel = $derived(`Search ${featureTypes[featureType].search}`);
+  const searchLabel = 'Search map features';
   const filteredFeatures = $derived.by(() => {
     const query = directoryQuery.trim().toLowerCase();
-    return featureRows[featureType].filter(({ name, target }) =>
+    return featureTypeOptions.flatMap((type) => featureRows[type]).filter(({ name, target }) =>
       !query || name.toLowerCase().includes(query) || (target.type === 'building' && target.id.toLowerCase().includes(query)),
     );
   });
 
-  $effect(() => {
-    const list = featureList;
-    if (!list) return;
-    list.scrollTop = featureScrollTop;
-    if (returnFeatureKey) {
-      const row = Array.from(list.querySelectorAll<HTMLButtonElement>('[data-feature-key]'))
-        .find((button) => button.dataset.featureKey === returnFeatureKey);
-      returnFeatureKey = undefined;
-      row?.focus({ preventScroll: true });
-    }
-  });
-
-  function resetFeatureScroll() {
-    featureScrollTop = 0;
-    if (featureList) featureList.scrollTop = 0;
-  }
-
   function openFeature(row: FeatureRow) {
-    if (featureList) {
-      featureScrollTop = featureList.scrollTop;
-      returnFeatureKey = row.key;
-    }
     searchFromInspector = false;
     const target = row.target;
     switch (target.type) {
@@ -657,7 +655,8 @@
     if (!b) return;
     pendingShape = null;
     selection = { type: 'building', id: b.id };
-    buildingTab = 'locations';
+    editingDetail = null;
+    collegesOpen = false;
     locationOpen = false;
     locationTrigger = undefined;
     stagedName = b.name;
@@ -746,10 +745,26 @@
     locNotes = loc.notes ?? '';
   }
 
+  function selectCollege(college?: CampusCollege) {
+    const match = college?.name.match(/\(([^)]+)\)\s*$/);
+    colId = college?.id ?? '';
+    colName = match ? college!.name.slice(0, match.index).trim() : (college?.name ?? '');
+    colAbbr = match?.[1]?.trim() ?? '';
+    colKeywords = (college?.keywords ?? []).join(', ');
+    collegeMode = college ? 'edit' : 'add';
+  }
+
+  function openCollegeEditor(college: CampusCollege | undefined, trigger: HTMLButtonElement) {
+    collegeTrigger = trigger;
+    selectCollege(college);
+    collegesOpen = true;
+  }
+
   function resetCollege() {
     colId = '';
     colName = '';
     colKeywords = '';
+    colAbbr = '';
   }
 
   async function refreshBuildingContents(update: (options: { reset: boolean }) => Promise<void>) {
@@ -1079,17 +1094,16 @@
   }
 </script>
 
-{#snippet inspectorHeader(name: string, kind: string, remove?: () => void, type?: FeatureType)}
-  <div class="shrink-0 space-y-1 px-3 py-2 sm:px-4">
-    <div class="flex items-center justify-between gap-2">
-      <button type="button" class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-brand-crimson"
-        onclick={() => { commitActiveEditsToMap(); selection = null; }}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
-        Back to features
-      </button>
+{#snippet inspectorHeader(name: string, kind: string, remove?: () => void, type?: FeatureType, meta?: string)}
+  <div class="flex shrink-0 items-start justify-between gap-2 px-4 pt-3.5 pb-3">
+    <div class="min-w-0">
+      <h2 class="break-words font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl">{name}</h2>
+      {#if meta || (type && type !== 'walkways')}<p class="mt-0.5 text-xs text-ink-secondary">{meta ?? kind}</p>{/if}
+    </div>
+    <div class="flex shrink-0 items-center gap-1">
       {#if remove}
         <DropdownMenu.Root>
-          <DropdownMenu.Trigger type="button" aria-label={`More ${kind} actions`} class={inspectorButton}>
+          <DropdownMenu.Trigger type="button" aria-label={`More ${kind} actions`} class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
@@ -1104,63 +1118,21 @@
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       {/if}
-    </div>
-    <div class="flex items-start gap-2">
-      {#if type === 'gates' || type === 'entrances'}
-        <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0">
-          <circle cx="12" cy="12" r={type === 'entrances' ? 5 : 7} fill={type === 'entrances' ? '#2563eb' : 'var(--color-brand-gold)'} />
+      <button type="button" aria-label="Back to features" title="Back to features"
+        class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
+        onclick={() => { commitActiveEditsToMap(); selection = null; }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" />
         </svg>
-      {:else if type}
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 size-4 shrink-0 text-ink-secondary"><path d={featureTypes[type].icon} /></svg>
-      {/if}
-      <div class="min-w-0">
-        <h2 class="break-words font-heading text-base font-bold text-ink-primary">{name}</h2>
-        {#if type && type !== 'walkways'}<p class="text-xs capitalize text-ink-secondary">{kind}</p>{/if}
-      </div>
+      </button>
     </div>
   </div>
 {/snippet}
 
-{#snippet positionFields(label: string, xName: string, yName: string, hint?: string)}
-  <section class="space-y-2">
-    <h3 class="text-sm font-semibold">{label}</h3>
-    {#if hint}<p class="text-xs text-ink-secondary">{hint}</p>{/if}
-    <div class="grid grid-cols-2 gap-3">
-      <label class="grid min-w-0 gap-1 text-sm">X
-        <input name={xName} type="number" step="0.1" bind:value={stagedX} required class={inspectorField} />
-      </label>
-      <label class="grid min-w-0 gap-1 text-sm">Y
-        <input name={yName} type="number" step="0.1" bind:value={stagedY} required class={inspectorField} />
-      </label>
-    </div>
-  </section>
-{/snippet}
-
-{#snippet shapeFields()}
-  <section class="space-y-2">
-    <h3 class="text-sm font-semibold">Outline</h3>
-    <p class="text-xs text-ink-secondary">Drag the handles on the map to edit the outline.</p>
-    <div class="flex flex-wrap gap-2">
-      <button type="button" class={inspectorButton} disabled={!undoStack.length} onclick={undo}>Undo shape edit</button>
-      <button type="button" class={inspectorButton} disabled={!redoStack.length} onclick={redo}>Redo shape edit</button>
-    </div>
-    <details class="border-t border-border-subtle pt-2">
-      <summary class="cursor-pointer py-1 text-sm font-medium">Advanced</summary>
-      <label class="mt-2 grid gap-1 text-sm">SVG path
-        <textarea name="svgPath" rows={3} value={stagedPath} required class={inspectorField + ' font-mono text-xs'}
-          oninput={(event) => {
-            stagedPath = event.currentTarget.value;
-            updateSelectedPath(stagedPath);
-          }}></textarea>
-      </label>
-    </details>
-  </section>
-{/snippet}
-
 {#snippet featureButton(row: FeatureRow)}
-  <button type="button" data-feature-key={row.key} onclick={() => openFeature(row)}
+  <button type="button" onclick={() => openFeature(row)}
     class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 text-ink-muted"><path d={featureTypes[featureType].icon} /></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 text-ink-muted"><path d={featureTypes[row.type].icon} /></svg>
     <span class="min-w-0 grow break-words">{row.name}</span>
     {#if row.detail}<span class="shrink-0 text-xs font-normal tabular-nums text-ink-secondary">{row.detail}</span>{/if}
   </button>
@@ -1231,7 +1203,7 @@
     <input type="hidden" name="payloadJson" value={universalPayload} />
   </form>
 
-  {#if form?.error && !locationOpen}
+  {#if form?.error && !locationOpen && !collegesOpen}
     <p role="alert" class="shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2 text-sm text-brand-crimson">
       {form.error}
     </p>
@@ -1244,16 +1216,16 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
           <input type="search" bind:value={directoryQuery} disabled={Boolean(pendingShape)} aria-label={searchLabel} placeholder={searchLabel + '…'}
             onfocus={() => { if (selection) searchFromInspector = true; }}
-            oninput={() => { if (selection) searchFromInspector = true; resetFeatureScroll(); }}
+            oninput={() => { if (selection) searchFromInspector = true; }}
             onkeydown={(event) => { if (event.key === 'Escape') searchFromInspector = false; }}
             class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-60" />
         </div>
-        {#if selection && searchFromInspector && directoryQuery.trim()}
+        {#if directoryQuery.trim() && (!selection || searchFromInspector)}
           <div aria-label="Matching map features" class="max-h-40 overflow-y-auto border-t border-border-subtle p-1">
             {#each filteredFeatures as row (row.key)}
               {@render featureButton(row)}
             {:else}
-              <p class="px-3 py-2 text-sm text-ink-secondary">No matching {featureTypes[featureType].search}.</p>
+              <p class="px-3 py-2 text-sm text-ink-secondary">No matching map features.</p>
             {/each}
           </div>
         {/if}
@@ -1391,121 +1363,164 @@
         </section>
       {:else if selection?.type === 'building' && selectedBuilding}
         {@const building = selectedBuilding}
-        {@const { floorGroups } = groupLocationsByFloor(building.locations)}
-        <Tabs.Root bind:value={buildingTab} class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
-          <div class="shrink-0 border-b border-border-subtle">
-            {@render inspectorHeader(stagedName.trim() || building.name, 'building', () => {
-              deletedBuildingIds = [...deletedBuildingIds, building.id];
-            })}
-            <Tabs.List aria-label="Building inspector" class="flex flex-wrap px-3 sm:px-4">
-              <Tabs.Trigger value="locations" class={inspectorTabStyle}>Locations</Tabs.Trigger>
-              <Tabs.Trigger value="details" class={inspectorTabStyle}>Details</Tabs.Trigger>
-              <Tabs.Trigger value="geometry" class={inspectorTabStyle}>Geometry</Tabs.Trigger>
-            </Tabs.List>
+        {@const locations = groupLocationsByFloor(building.locations).floorGroups.flatMap((group) => group.locations)}
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
+          <div class="min-h-0 shrink overflow-y-auto overscroll-contain border-b border-border-subtle">
+
+            <div class="flex items-start justify-between gap-2 px-4 pt-3.5 pb-3">
+              <div class="min-w-0 flex-1">
+                <h2 class="font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl">
+                  {#if editingDetail === 'name'}
+                    <input aria-label="Building name" bind:value={stagedName} required
+                      {@attach (node: HTMLInputElement) => node.focus()}
+                      onblur={() => { if (editingDetail === 'name') editingDetail = null; }}
+                      onkeydown={(event) => detailEditKeys(event)}
+                      class="-mx-1 w-[calc(100%+0.5rem)] rounded-md border border-border-strong bg-canvas-paper px-1 font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl" />
+                  {:else}
+                    <button type="button" title="Edit building name" onclick={() => startDetailEdit('name')} class="{inlineEditTrigger} break-words">
+                      {stagedName.trim() || building.name}
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
+                    </button>
+                  {/if}
+                </h2>
+                <p class="mt-0.5 text-xs text-ink-secondary">{building.locations.length} {building.locations.length === 1 ? 'location' : 'locations'}</p>
+                <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
+                  {#if editingDetail === 'shortLabel'}
+                    <input aria-label="Short label" bind:value={stagedShortLabel} required
+                      {@attach (node: HTMLInputElement) => node.focus()}
+                      onblur={() => { if (editingDetail === 'shortLabel') editingDetail = null; }}
+                      onkeydown={(event) => detailEditKeys(event)}
+                      class="w-24 rounded-md border border-border-strong bg-canvas-paper px-1.5 py-0.5 text-xs" />
+                  {:else}
+                    <button type="button" aria-label="Short label" title="Edit short label" onclick={() => startDetailEdit('shortLabel')} class="{inlineEditTrigger} font-medium">
+                      {stagedShortLabel.trim() || 'Add short label'}
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
+                    </button>
+                  {/if}
+                  <span aria-hidden="true">·</span>
+                  {#if editingDetail === 'floors'}
+                    <input aria-label="Floors" type="number" min="1" value={stagedFloors} oninput={(event) => (stagedFloors = event.currentTarget.value)}
+                      {@attach (node: HTMLInputElement) => node.focus()}
+                      onblur={() => { if (editingDetail === 'floors') editingDetail = null; }}
+                      onkeydown={(event) => detailEditKeys(event)}
+                      class="w-16 rounded-md border border-border-strong bg-canvas-paper px-1.5 py-0.5 text-xs" />
+                  {:else}
+                    <button type="button" aria-label="Floors" title="Edit floors" onclick={() => startDetailEdit('floors')} class={inlineEditTrigger}>
+                      {stagedFloors.trim() ? stagedFloors.trim() + (stagedFloors.trim() === '1' ? ' floor' : ' floors') : 'Add floors'}
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
+                    </button>
+                  {/if}
+                </div>
+                {#if editingDetail === 'summary'}
+                  <textarea aria-label="Summary (optional)" rows={2} bind:value={stagedSummary}
+                    {@attach (node: HTMLTextAreaElement) => node.focus()}
+                    onblur={() => { if (editingDetail === 'summary') editingDetail = null; }}
+                    onkeydown={(event) => detailEditKeys(event, true)}
+                    class="mt-1 -mx-1 block w-[calc(100%+0.5rem)] rounded-md border border-border-strong bg-canvas-paper px-1 py-0.5 text-xs leading-relaxed"></textarea>
+                {:else}
+                  {@const summary = stagedSummary.trim()}
+                  {@const showSummary = summary !== '' && summary !== (stagedName.trim() || building.name)}
+                  <button type="button" title="Edit summary" onclick={() => startDetailEdit('summary')}
+                    class="{inlineEditTrigger} mt-1 text-xs leading-relaxed {showSummary ? 'text-ink-secondary' : 'text-ink-muted italic'}">
+                    {showSummary ? summary : 'Add description…'}
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
+                  </button>
+                {/if}
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {#if building.colleges?.length}
+                    <ul aria-label="Colleges in this building" class="flex flex-wrap gap-1.5">
+                      {#each building.colleges as college (college.id)}
+                        <li title={college.name} class="rounded-full border border-brand-crimson/20 bg-brand-crimson-wash text-xs font-semibold tracking-wide text-brand-crimson">
+                          <button type="button" aria-label="Edit colleges ({college.name})" aria-haspopup="dialog" onclick={(event) => openCollegeEditor(college, event.currentTarget)} class="cursor-pointer rounded-full px-2.5 py-0.5 focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                            {getCollegeShortLabel(college)}
+                          </button>
+                        </li>
+                      {/each}
+                    </ul>
+                  {/if}
+                  <button type="button" aria-label="Add college" title="Add college" aria-haspopup="dialog" onclick={(event) => openCollegeEditor(undefined, event.currentTarget)}
+                    class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-strong text-ink-secondary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-3.5" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                  </button>
+                </div>
+                <label class="mt-2 flex items-center gap-2 text-xs text-ink-secondary">
+                  <input type="checkbox" name="interactive" bind:checked={stagedInteractive} class="size-4 accent-brand-crimson" />
+                  Interactive on public map
+                </label>
+              </div>
+              <div class="flex shrink-0 items-center gap-1">
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger type="button" aria-label="More building actions" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="size-4"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content align="end" sideOffset={5} class="geary-popover z-50 rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
+                      <DropdownMenu.Item class="cursor-pointer rounded-lg px-3 py-2 text-sm text-brand-crimson data-highlighted:bg-brand-crimson-wash"
+                        onSelect={() => {
+                          if (!window.confirm('Delete “' + (stagedName.trim() || building.name) + '”?')) return;
+                          deletedBuildingIds = [...deletedBuildingIds, building.id];
+                          selection = null;
+                        }}>Delete building</DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+                <button type="button" aria-label="Back to features" title="Back to features"
+                  class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
+                  onclick={() => { commitActiveEditsToMap(); selection = null; }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
-
-          <Tabs.Content value="locations" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs font-medium text-ink-secondary">{building.locations.length} {building.locations.length === 1 ? 'location' : 'locations'}</p>
-              <button type="button" class={inspectorButton} bind:this={addLocationButton} onclick={(event) => openLocationEditor(undefined, event.currentTarget)}>Add location</button>
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold">Locations</h3>
+              <button type="button" aria-label="Add location" title="Add location" bind:this={addLocationButton} onclick={(event) => openLocationEditor(undefined, event.currentTarget)}
+                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
             </div>
-            {#each floorGroups as group (group.floor)}
-              <section>
-                <h3 class="border-b border-border-subtle pb-1.5 text-xs font-semibold text-ink-secondary">{group.floor}</h3>
-                <ul class="divide-y divide-border-subtle">
-                  {#each group.locations as loc (loc.id)}
-                    <li class="flex items-center justify-between gap-2 py-2">
-                      <div class="min-w-0 break-words">
-                        <p class="text-sm font-medium">{loc.name}</p>
-                        <p class="text-xs text-ink-secondary">{data.categoryLabels[loc.category]}</p>
-                      </div>
-                      <div class="flex shrink-0 items-center gap-2">
-                        <button type="button" aria-label={`Edit ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-semibold text-ink-secondary hover:text-brand-crimson" onclick={(event) => openLocationEditor(loc, event.currentTarget)}>Edit</button>
-                        <form method="POST" action="?/deleteLocation" use:enhance={({ cancel }) => {
-                          if (!window.confirm(`Delete “${loc.name}”?`)) return cancel();
-                          return async ({ update }) => refreshBuildingContents(update);
-                        }}>
-                          <input type="hidden" name="buildingId" value={building.id} />
-                          <input type="hidden" name="locationId" value={loc.id} />
-                          <button type="submit" aria-label={`Delete ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline">Delete</button>
-                        </form>
-                      </div>
-                    </li>
-                  {/each}
-                </ul>
-              </section>
-            {:else}
-              <p class="text-sm text-ink-secondary">No locations yet.</p>
-            {/each}
-          </Tabs.Content>
-
-          <Tabs.Content value="details" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
-            <div class="grid grid-cols-2 gap-3">
-              <label class="col-span-2 grid gap-1 text-sm">Name
-                <input name="name" bind:value={stagedName} required class={inspectorField} />
-              </label>
-              <label class="grid min-w-0 gap-1 text-sm">Short label
-                <input name="shortLabel" bind:value={stagedShortLabel} required class={inspectorField} />
-              </label>
-              <label class="grid min-w-0 gap-1 text-sm">Floors
-                <input name="floors" type="number" min="1" value={stagedFloors} oninput={(event) => (stagedFloors = event.currentTarget.value)} class={inspectorField} />
-              </label>
-              <label class="col-span-2 grid gap-1 text-sm">Summary (optional)
-                <textarea name="summary" rows={2} bind:value={stagedSummary} class={inspectorField}></textarea>
-              </label>
-              <label class="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" name="interactive" bind:checked={stagedInteractive} class="size-4 accent-brand-crimson" />
-                Interactive on public map
-              </label>
-            </div>
-            <section class="space-y-2 border-t border-border-subtle pt-3">
-              <h3 class="text-sm font-semibold">Colleges ({building.colleges?.length ?? 0})</h3>
-              <ul class="divide-y divide-border-subtle">
-                {#each building.colleges ?? [] as col (col.id)}
-                  <li class="flex items-center justify-between gap-2 py-2 text-sm">
-                    <span class="min-w-0 break-words">{col.name}</span>
-                    <form method="POST" action="?/deleteCollege" use:enhance={() => async ({ update }) => refreshBuildingContents(update)}>
-                      <input type="hidden" name="buildingId" value={building.id} />
-                      <input type="hidden" name="collegeId" value={col.id} />
-                      <button type="submit" aria-label={`Remove ${col.name}`} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</button>
-                    </form>
+            {#if locations.length}
+              <ul class="space-y-2">
+                {#each locations as loc (loc.id)}
+                  {@const floorLabel = loc.floor?.trim()}
+                  <li class="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-canvas-paper p-3">
+                    <div class="min-w-0 break-words">
+                      <p class="text-sm font-semibold text-ink-primary">{loc.name}</p>
+                      <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-ink-secondary">
+                        <span class="inline-flex items-center gap-1">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>
+                          {getLocationType(loc)}
+                        </span>
+                        {#if floorLabel}
+                          <span class="inline-flex items-center gap-1">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18" /><path d="m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18" /></svg>
+                            {floorLabel}
+                          </span>
+                        {/if}
+                      </p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <button type="button" aria-label={`Edit ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-semibold text-ink-secondary hover:text-brand-crimson" onclick={(event) => openLocationEditor(loc, event.currentTarget)}>Edit</button>
+                      <form method="POST" action="?/deleteLocation" use:enhance={({ cancel }) => {
+                        if (!window.confirm(`Delete “${loc.name}”?`)) return cancel();
+                        return async ({ update }) => refreshBuildingContents(update);
+                      }}>
+                        <input type="hidden" name="buildingId" value={building.id} />
+                        <input type="hidden" name="locationId" value={loc.id} />
+                        <button type="submit" aria-label={`Delete ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline">Delete</button>
+                      </form>
+                    </div>
                   </li>
                 {/each}
               </ul>
-              <form method="POST" action="?/saveCollege" use:enhance={() => async ({ update, result }) => {
-                await refreshBuildingContents(update);
-                if (result.type === 'success') resetCollege();
-              }} class="grid gap-2">
-                <input type="hidden" name="buildingId" value={building.id} />
-                <input type="hidden" name="collegeId" value={colId} />
-                <label class="grid gap-1 text-xs">College name
-                  <input name="name" bind:value={colName} required class={inspectorField} />
-                </label>
-                <label class="grid gap-1 text-xs">Keywords (comma-separated)
-                  <input name="keywords" bind:value={colKeywords} class={inspectorField} />
-                </label>
-                <button type="submit" class={inspectorButton + ' justify-self-start'}>Add college</button>
-              </form>
-            </section>
-          </Tabs.Content>
-
-          <Tabs.Content value="geometry" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
-            <section class="space-y-2">
-              <h3 class="text-sm font-semibold">Label position</h3>
-              <div class="grid grid-cols-2 gap-3">
-                <label class="grid min-w-0 gap-1 text-sm">Label X
-                  <input name="centerX" type="number" step="0.1" bind:value={stagedX} required class={inspectorField} />
-                </label>
-                <label class="grid min-w-0 gap-1 text-sm">Label Y
-                  <input name="centerY" type="number" step="0.1" bind:value={stagedY} required class={inspectorField} />
-                </label>
-              </div>
-            </section>
-            <div class="border-t border-border-subtle pt-3">
-              {@render shapeFields()}
-            </div>
-          </Tabs.Content>
-        </Tabs.Root>
+            {:else}
+              <p class="text-sm text-ink-secondary">No locations yet.</p>
+            {/if}
+          </div>
+        </section>
 
         <Dialog.Root open={locationOpen} onOpenChange={(open) => { if (!locationSaving) locationOpen = open; }}>
           <Dialog.Portal>
@@ -1553,11 +1568,66 @@
                   <button type="submit" disabled={locationSaving} class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{locationSaving ? 'Saving…' : 'Save location'}</button>
                 </div>
               </form>
-              {#if locId}
-                <p class="mt-3 text-sm text-ink-secondary">
-                  <a class="font-medium text-brand-crimson hover:underline" href={'/admin/review/map_location/' + encodeURIComponent(building.id + '::' + locId)}>Manage verification</a>
-                </p>
-                <DirectoryRelationships entityId={'location:' + building.id + '::' + locId} />
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+        <Dialog.Root open={collegesOpen} onOpenChange={(open) => (collegesOpen = open)}>
+          <Dialog.Portal>
+            <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
+            <Dialog.Content aria-describedby={undefined} class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border-subtle bg-surface-card p-4 shadow-xl sm:p-5"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                if (collegeTrigger?.isConnected) collegeTrigger.focus({ preventScroll: true });
+              }}>
+              <div class="mb-4 flex items-start justify-between gap-2">
+                <Dialog.Title class="font-heading text-lg font-bold">{collegeMode === 'list' ? 'Colleges' : collegeMode === 'edit' ? 'Edit college' : 'Add college'}</Dialog.Title>
+                <Dialog.Close type="button" aria-label="Close" title="Close"
+                  class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" /></svg>
+                </Dialog.Close>
+              </div>
+              {#if form?.error}<p role="alert" class="mb-3 rounded-lg bg-brand-crimson-wash p-2 text-sm text-brand-crimson">{form.error}</p>{/if}
+              {#if collegeMode === 'list'}
+                {#if building.colleges?.length}
+                  <ul class="divide-y divide-border-subtle">
+                    {#each building.colleges as col (col.id)}
+                      <li>
+                        <button type="button" onclick={() => selectCollege(col)} class="flex min-h-10 w-full cursor-pointer items-center rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson">{col.name}</button>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="text-sm text-ink-secondary">No colleges yet.</p>
+                {/if}
+              {:else}
+              <form method="POST" action="?/saveCollege" use:enhance={() => async ({ update, result }) => {
+                await refreshBuildingContents(update);
+                if (result.type === 'success') {
+                  resetCollege();
+                  collegesOpen = false;
+                }
+              }} class="grid gap-3">
+                <input type="hidden" name="buildingId" value={building.id} />
+                <input type="hidden" name="collegeId" value={colId} />
+                <input type="hidden" name="name" value={colAbbr.trim() ? `${colName.trim()} (${colAbbr.trim()})` : colName.trim()} />
+                <label class="grid gap-1 text-sm">College name
+                  <input bind:value={colName} required class={inspectorField} {@attach (node: HTMLInputElement) => node.focus()} />
+                </label>
+                <label class="grid gap-1 text-sm">Abbreviation (optional)
+                  <input bind:value={colAbbr} placeholder="e.g. CLaw" class={inspectorField} />
+                </label>
+                <label class="grid gap-1 text-sm">Keywords (comma-separated)
+                  <input name="keywords" bind:value={colKeywords} class={inspectorField} />
+                </label>
+                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-3">
+                  {#if collegeMode === 'edit'}
+                    <button type="submit" formaction="?/deleteCollege" formnovalidate aria-label={`Delete ${colName}`} class="mr-auto cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline"
+                      onclick={(event) => { if (!window.confirm(`Delete “${colName}”?`)) event.preventDefault(); }}>Delete</button>
+                  {/if}
+                  <Dialog.Close type="button" class={inspectorButton}>Cancel</Dialog.Close>
+                  <button type="submit" class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white">{collegeMode === 'edit' ? 'Save college' : 'Add college'}</button>
+                </div>
+              </form>
               {/if}
             </Dialog.Content>
           </Dialog.Portal>
@@ -1572,10 +1642,6 @@
             <label class="grid gap-1 text-sm">Name
               <input name="name" bind:value={stagedName} required class={inspectorField} />
             </label>
-            {@render positionFields('Center', 'centerX', 'centerY')}
-            <div class="border-t border-border-subtle pt-3">
-              {@render shapeFields()}
-            </div>
           </div>
         </section>
       {:else if selection?.type === 'gate' && selectedGate}
@@ -1596,7 +1662,6 @@
             <label class="grid gap-1 text-sm">Name
               <input name="name" bind:value={stagedName} required class={inspectorField} />
             </label>
-            {@render positionFields('Marker position', 'x', 'y', 'Drag the marker on the map or enter exact coordinates.')}
           </div>
         </section>
       {:else if selection?.type === 'path'}
@@ -1610,48 +1675,16 @@
               stagedPaths = stagedPaths.filter((_, i) => i !== pathIdx);
             }
           }, 'walkways')}
-          <div class="min-h-0 overflow-y-auto overscroll-contain border-t border-border-subtle p-3 sm:p-4">
-            {@render shapeFields()}
-          </div>
         </section>
-      {/if}
-      {#if selectedEntityId && !pendingShape}
-        <div class="max-h-64 shrink-0 overflow-y-auto bg-surface-card px-3 pb-3">
-          <DirectoryRelationships entityId={selectedEntityId} />
-        </div>
       {/if}
       </aside>
       {:else}
         <aside aria-label="Map editor details" class="pointer-events-auto flex min-h-0 max-h-[42vh] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md lg:max-h-[min(28rem,100%)]">
-          <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 py-2.5">
-            <span id="map-feature-type-label" class="text-xs font-semibold text-ink-secondary">Feature type</span>
-            <Select.Root type="single" bind:value={featureType} onValueChange={() => { directoryQuery = ''; searchFromInspector = false; resetFeatureScroll(); }}>
-              <Select.Trigger aria-labelledby="map-feature-type-label" class="flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-border-subtle px-2.5 text-left text-sm font-semibold text-ink-primary hover:bg-surface-subtle">
-                {featureTypes[featureType].label}
-                <span class="text-xs font-normal tabular-nums text-ink-secondary">{featureRows[featureType].length}</span>
-                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="size-4 shrink-0"><path d="m5 7.5 5 5 5-5" /></svg>
-              </Select.Trigger>
-              <Select.Portal>
-                <Select.Content align="end" sideOffset={5} class="geary-popover z-50 min-w-[var(--bits-select-anchor-width)] rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
-                  {#each featureTypeOptions as type (type)}
-                    <Select.Item value={type} label={featureTypes[type].label} class="flex min-h-10 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle data-selected:font-semibold">
-                      {featureTypes[type].label}
-                      <span class="text-xs tabular-nums text-ink-secondary">{featureRows[type].length}</span>
-                    </Select.Item>
-                  {/each}
-                </Select.Content>
-              </Select.Portal>
-            </Select.Root>
-          </div>
-          <div role="region" aria-label="Map features" bind:this={featureList} onscroll={(event) => (featureScrollTop = event.currentTarget.scrollTop)}
-            class="min-h-0 overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
-            {#each filteredFeatures as row (row.key)}
-              {@render featureButton(row)}
-            {:else}
-              <p class="px-3 py-3 text-sm text-ink-secondary">
-                {directoryQuery.trim() ? `No matching ${featureTypes[featureType].search}.` : `No ${featureTypes[featureType].search} yet.`}
-              </p>
-            {/each}
+          <div class="px-3 py-2.5">
+            <p class="font-heading text-sm font-bold text-ink-primary lg:text-base">Main Campus</p>
+            <p class="mt-0.5 text-xs text-ink-secondary">
+              Select any building on the map to see the locations inside.
+            </p>
           </div>
         </aside>
       {/if}

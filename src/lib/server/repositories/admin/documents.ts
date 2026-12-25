@@ -43,7 +43,6 @@ export async function upsertDocument(
     additionalNotesMarkdown: parsed.additionalNotesMarkdown ?? null,
     sourcesJson: JSON.stringify(parsed.sources ?? []),
     updatedDate: parsed.updatedDate,
-    verifiedBy: parsed.verifiedBy ?? null,
     legacyArticleSlug: parsed.legacyArticleSlug ?? null,
   };
 
@@ -65,22 +64,6 @@ export async function upsertDocument(
   return parsed;
 }
 
-export async function verifyDocumentToday(
-  slug: string,
-  actorLogin: string,
-  runtimeEnv?: AdminRuntimeEnv,
-) {
-  const db = await getDb(runtimeEnv);
-  await ensureDocumentsSeeded(db);
-  const rows = await db.select().from(documents).where(eq(documents.slug, slug)).limit(1);
-  if (rows.length === 0) {
-    throw new Error(`Document "${slug}" not found`);
-  }
-
-  const { verifyResource } = await import('./verification');
-  const verifiedAt = await verifyResource('document', slug, actorLogin, runtimeEnv, { verifiedBy: rows[0].verifiedBy });
-  return verifiedAt.slice(0, 10);
-}
 
 export async function deleteDocument(
   slug: string,

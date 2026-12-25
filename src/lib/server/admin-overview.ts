@@ -9,7 +9,6 @@ import {
 } from '#lib/server/db/schema';
 import { listAdminOverviewActivity } from '#lib/server/repositories/admin';
 import { listUnresolvedLegacyRelationships } from '#lib/server/directories/relationships';
-import { loadResourceHealth } from '#lib/server/resource-health';
 import { logServerError } from '#lib/server/log';
 
 async function available<T>(read: Promise<T>, module: string): Promise<T | null> {
@@ -21,17 +20,16 @@ async function available<T>(read: Promise<T>, module: string): Promise<T | null>
   }
 }
 
-export async function loadOverviewContent(env: DbEnv | undefined, now: Date) {
+export async function loadOverviewContent(env: DbEnv | undefined) {
   const db = await getDb(env);
-  const [guides, docs, collections, health] = await Promise.all([
+  const [guides, docs, collections] = await Promise.all([
     db.select({ slug: articles.slug, title: articles.title }).from(articles),
     db.select({ slug: documents.slug, title: documents.name }).from(documents),
     db.select({ slug: directoryCollections.slug, title: directoryCollections.title }).from(directoryCollections),
-    loadResourceHealth(env, now),
   ]);
 
   return {
-    health,
+    counts: { guides: guides.length, documents: docs.length },
     titles: {
       article: new Map(guides.map((row) => [row.slug, row.title])),
       document: new Map(docs.map((row) => [row.slug, row.title])),
@@ -56,7 +54,7 @@ export async function loadAdminWorkspaceOverview(env: DbEnv | undefined, isAdmin
   const today = overviewDate(now);
   const db = await getDb(env);
   const [content, inventory, eventRows, inbox, integrations, logs] = await Promise.all([
-    available(loadOverviewContent(env, now), 'freshness'),
+    available(loadOverviewContent(env), 'content'),
     available(db.get<{ directoryEntries: number; locations: number }>(sql`select
       (select count(*) from ${directoryRecords} join ${directoryCollections}
        on ${directoryCollections.slug} = ${directoryRecords.directorySlug}
@@ -91,26 +89,12 @@ export async function loadAdminWorkspaceOverview(env: DbEnv | undefined, isAdmin
     return { id: log.id, title: title ?? log.summary, domain: domain.label, href, action: log.action, actor: log.actorLogin, date: log.createdAt };
   }) ?? null;
 
-  const health = content?.health;
   return {
     isAdmin,
     today,
-    health: health ? {
-      average: health.average,
-      scored: health.scored,
-      unverified: health.unverified,
-      static: health.static,
-      approaching: health.approaching,
-      overdue: health.overdue,
-      critical: health.critical,
-      outdated: health.outdated,
-      expired: health.expired,
-      flagged: health.flagged,
-      byType: health.byType,
-    } : null,
     inventory: {
-      guides: content ? health?.byType.find((row) => row.type === 'guide')?.total ?? null : null,
-      documents: content ? health?.byType.find((row) => row.type === 'document')?.total ?? null : null,
+      guides: content?.counts.guides ?? null,
+      documents: content?.counts.documents ?? null,
       directoryEntries: inventory?.directoryEntries ?? null,
       locations: inventory?.locations ?? null,
       events: eventRows?.length ?? null,

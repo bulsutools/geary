@@ -3,15 +3,10 @@ import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { DirectorySlug, DirectorySource } from '#lib/directory-schema';
-import { clearResourceVerification, loadResourceReview, verifyResource } from '#lib/server/repositories/admin/verification';
-import { handleConfigureReviewAction, handleFlagReviewAction, handleResolveFlagAction } from '#lib/server/review-actions';
 import {
   deleteDirectoryRecord,
-  getArticleVerifierName,
-  resolveArticleVerification,
   updateDirectoryCollection,
   saveDirectoryTableRecord,
-  verifyDirectoryToday,
 } from '#lib/server/repositories/admin';
 import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories';
 import { directoryColumnsSchema } from '#lib/directory-columns';
@@ -24,7 +19,7 @@ function collectionSaveError(err: unknown, fallback: string) {
   return fail(400, { error: err instanceof Error ? err.message : fallback });
 }
 
-export const load: PageServerLoad = async ({ params, locals, platform, url }) => {
+export const load: PageServerLoad = async ({ params, platform, url }) => {
   if (params.slug === 'university-documents') {
     const record = url.searchParams.get('record');
     const document = record ? await loadDocumentBySlugFromDb(record, platform?.env) : undefined;
@@ -38,17 +33,11 @@ export const load: PageServerLoad = async ({ params, locals, platform, url }) =>
   }
   const renamed = renamedDirectorySlug(params.slug);
   if (renamed) redirect(301, `/admin/directories/${renamed}${renamedDirectorySearch(params.slug, url)}`);
-  const [directory, verifierName, review] = await Promise.all([
-    loadDirectoryBySlugFromDb(params.slug, platform?.env, true),
-    getArticleVerifierName(locals.adminUser!, platform?.env),
-    loadResourceReview('directory', params.slug, platform?.env),
-  ]);
+  const directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env, true);
   if (!directory) error(404, 'Directory not found');
 
   return {
     directory,
-    verifierName,
-    review,
   };
 };
 
@@ -59,20 +48,9 @@ export const actions: Actions = {
     const description = String(form.get('description') ?? '');
     const updatedDate = String(form.get('updatedDate') ?? '');
     const sourcesRaw = String(form.get('sourcesJson') ?? '[]');
-    const verificationAction = String(form.get('verificationAction') ?? 'unchanged');
 
     try {
       const sources = JSON.parse(sourcesRaw) as DirectorySource[];
-      const resolved = await resolveArticleVerification(
-        verificationAction,
-        locals.adminUser!,
-        platform?.env,
-      );
-      let verifiedBy: string | null | undefined = resolved;
-      if (verifiedBy === undefined) {
-        const existing = await loadDirectoryBySlugFromDb(params.slug, platform?.env, true);
-        verifiedBy = existing?.verifiedBy ?? null;
-      }
 
       await updateDirectoryCollection(
         {
@@ -80,7 +58,6 @@ export const actions: Actions = {
           title,
           description,
           updatedDate,
-          verifiedBy,
           sources,
           icon: String(form.get('icon') ?? ''),
           notes: form.has('notes') ? String(form.get('notes') ?? '') : undefined,
@@ -89,11 +66,6 @@ export const actions: Actions = {
         locals.adminUser!.githubLogin,
         platform?.env,
       );
-      if (verificationAction === 'verify') {
-        await verifyResource('directory', params.slug, locals.adminUser!.githubLogin, platform?.env, { verifiedBy: verifiedBy ?? null });
-      } else if (verificationAction === 'remove' || verificationAction === 'clear') {
-        await clearResourceVerification('directory', params.slug, locals.adminUser!.githubLogin, platform?.env);
-      }
       return { savedCollection: true };
     } catch (err) {
       return collectionSaveError(err, 'Failed to update directory collection.');
@@ -110,27 +82,6 @@ export const actions: Actions = {
       return collectionSaveError(err, 'Failed to update directory columns.');
     }
   },
-
-  verifyToday: async ({ params, locals, platform }) => {
-    try {
-      await verifyDirectoryToday(
-        params.slug as DirectorySlug,
-        locals.adminUser!.githubLogin,
-        platform?.env,
-      );
-      return { savedCollection: true };
-    } catch (err) {
-      return fail(400, {
-        error: err instanceof Error ? err.message : 'Failed to verify directory.',
-      });
-    }
-  },
-  configureReview: async ({ params, request, locals, platform }) =>
-    handleConfigureReviewAction('directory', params.slug, await request.formData(), locals.adminUser!, platform?.env),
-  flagReview: async ({ params, request, locals, platform }) =>
-    handleFlagReviewAction('directory', params.slug, await request.formData(), locals.adminUser!, platform?.env),
-  resolveFlag: async ({ request, locals, platform }) =>
-    handleResolveFlagAction(await request.formData(), locals.adminUser!, platform?.env),
 
   saveRecord: async ({ request, params, locals, platform }) => {
     const form = await request.formData();

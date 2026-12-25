@@ -126,12 +126,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Requires attention' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Freshness totals' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Information inventory' })).toBeVisible();
-    await page.getByRole('link', { name: 'Open the maintenance queue' }).click();
-    await expect(page).toHaveURL(/\/admin\/health/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Resource Health' })).toBeVisible();
-    await page.goto('/admin', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Create', exact: true }).press('Enter');
     await page.getByRole('menuitem', { name: 'Document', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/documents\/new$/);
@@ -178,30 +173,32 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(sidebar.getByRole('link', { name: 'Campus Map' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
     const canvas = page.getByRole('region', { name: 'Campus map canvas' });
-    const search = page.getByRole('searchbox', { name: 'Search buildings' });
+    const search = page.getByRole('searchbox', { name: 'Search map features' });
+    const inspector = page.getByRole('complementary', { name: 'Map editor details' });
+    await expect(inspector.getByText('Main Campus', { exact: true })).toBeVisible();
+    await expect(inspector.getByText('Select any building on the map to see the locations inside.')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Feature type' })).toHaveCount(0);
+    const matches = page.locator('[aria-label="Matching map features"]');
     const canvasBounds = await canvas.boundingBox();
     const searchBounds = await search.boundingBox();
     expect(searchBounds!.x).toBeGreaterThan(canvasBounds!.x);
     expect(searchBounds!.x).toBeLessThan(canvasBounds!.x + canvasBounds!.width);
     await search.fill('Pimentel');
-    await page.getByRole('complementary', { name: 'Map editor details' }).getByRole('button', { name: /Pimentel Hall/ }).click();
-    const inspector = page.getByRole('complementary', { name: 'Map editor details' });
+    await matches.getByRole('button', { name: /Pimentel Hall/ }).click();
     await expect(inspector.getByRole('heading', { name: 'Pimentel Hall' })).toBeVisible();
-    await expect(inspector.getByRole('tab', { name: 'Locations' })).toHaveAttribute('aria-selected', 'true');
-    await inspector.getByRole('tab', { name: 'Details' }).click();
+    await expect(inspector.getByRole('button', { name: 'Add location' })).toBeVisible();
+    await inspector.getByRole('button', { name: 'Short label' }).click();
     const shortLabel = inspector.getByRole('textbox', { name: 'Short label' });
     const originalLabel = await shortLabel.inputValue();
     const floors = inspector.getByRole('spinbutton', { name: 'Floors' });
+    await inspector.getByRole('button', { name: 'Floors' }).click();
     const originalFloors = await floors.inputValue();
+    await floors.press('Enter');
+    await inspector.getByRole('button', { name: 'Short label' }).click();
     await shortLabel.fill('Pimentel draft');
-    await inspector.getByRole('tab', { name: 'Geometry' }).click();
-    await expect(inspector.getByRole('spinbutton', { name: 'Label X' })).toBeVisible();
-    await expect(inspector.getByRole('textbox', { name: 'SVG path' })).toBeHidden();
-    await inspector.getByText('Advanced', { exact: true }).click();
-    await expect(inspector.getByRole('textbox', { name: 'SVG path' })).toBeVisible();
     await inspector.getByRole('button', { name: 'Back to features' }).click();
-    await inspector.getByRole('button', { name: /Pimentel Hall/ }).click();
-    await expect(inspector.getByRole('tab', { name: 'Locations' })).toHaveAttribute('aria-selected', 'true');
+    await matches.getByRole('button', { name: /Pimentel Hall/ }).click();
+    await expect(inspector.getByRole('button', { name: 'Short label' })).toBeVisible();
 
     const locationName = `Test map location ${Date.now()}`;
     await page.setViewportSize({ width: 375, height: 812 });
@@ -212,7 +209,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await addLocation.getByRole('textbox', { name: 'Floor', exact: true }).fill('Test floor');
     await addLocation.getByRole('button', { name: 'Save location' }).click();
     await expect(addLocation).toBeHidden();
-    await expect(inspector.getByRole('heading', { name: 'Test floor' })).toBeVisible();
+    await expect(inspector.getByText('Test floor', { exact: true })).toBeVisible();
     const editLocation = inspector.getByRole('button', { name: `Edit ${locationName}` });
     await editLocation.click();
     const editDialog = page.getByRole('dialog', { name: 'Edit location' });
@@ -223,62 +220,51 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await inspector.getByRole('button', { name: `Delete ${locationName}` }).click();
     await expect(editLocation).toHaveCount(0);
     await inspector.getByRole('button', { name: 'Back to features' }).click();
-    await inspector.getByRole('button', { name: /Pimentel Hall/ }).click();
-    await inspector.getByRole('tab', { name: 'Details' }).click();
+    await matches.getByRole('button', { name: /Pimentel Hall/ }).click();
+    await inspector.getByRole('button', { name: 'Short label' }).click();
     await expect(shortLabel).toHaveValue('Pimentel draft');
+    await shortLabel.press('Enter');
+    await inspector.getByRole('button', { name: 'Floors' }).click();
     await floors.fill('8');
+    await floors.press('Enter');
+    await inspector.getByRole('button', { name: 'Short label' }).click();
     await shortLabel.fill(originalLabel);
+    await shortLabel.press('Enter');
     await inspector.getByRole('button', { name: 'Back to features' }).click();
-    await inspector.getByRole('button', { name: /Pimentel Hall/ }).click();
-    await inspector.getByRole('tab', { name: 'Details' }).click();
+    await matches.getByRole('button', { name: /Pimentel Hall/ }).click();
+    await inspector.getByRole('button', { name: 'Floors' }).click();
     await expect(floors).toHaveValue('8');
     await floors.fill(originalFloors);
     await inspector.getByRole('button', { name: 'Back to features' }).click();
     await expect(search).toHaveValue('Pimentel');
+    await expect(inspector.getByText('Main Campus', { exact: true })).toBeVisible();
+    await expect(inspector.getByText('Select any building on the map to see the locations inside.')).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
 
-    const type = page.getByRole('combobox', { name: 'Feature type' });
-    await type.click();
-    await page.getByRole('option', { name: /^Walkways/ }).click();
-    const walkwaySearch = page.getByRole('searchbox', { name: 'Search walkways' });
-    await walkwaySearch.fill('Campus');
-    const features = page.getByRole('region', { name: 'Map features' });
-    const walkway = features.getByRole('button', { name: /Walkway/ }).last();
+    await search.fill('Walkway');
+    const walkway = matches.getByRole('button', { name: /Walkway/ }).last();
     await walkway.scrollIntoViewIfNeeded();
-    const scrollTop = await features.evaluate((element) => element.scrollTop);
-    expect(scrollTop).toBeGreaterThan(0);
     await walkway.click();
     await expect(page.getByRole('heading', { name: /Walkway #/ })).toBeVisible();
-    await expect(inspector.getByRole('textbox', { name: 'SVG path' })).toBeHidden();
-    await inspector.getByText('Advanced', { exact: true }).click();
-    await expect(inspector.getByRole('textbox', { name: 'SVG path' })).toBeVisible();
     await inspector.getByRole('button', { name: 'Back to features' }).click();
-    await expect(type).toContainText('Walkways');
-    await expect(walkwaySearch).toHaveValue('Campus');
-    await expect.poll(() => features.evaluate((element) => element.scrollTop)).toBeCloseTo(scrollTop, 0);
-    await expect(walkway).toBeFocused();
+    await expect(search).toHaveValue('Walkway');
+    await expect(inspector.getByText('Main Campus', { exact: true })).toBeVisible();
 
     await page.setViewportSize({ width: 375, height: 812 });
     await expect(sidebar).toBeHidden();
-    await expect(walkwaySearch).toBeVisible();
+    await expect(search).toBeVisible();
     const mobileCanvasBounds = await canvas.boundingBox();
-    const mobileSearchBounds = await walkwaySearch.boundingBox();
+    const mobileSearchBounds = await search.boundingBox();
     expect(mobileSearchBounds!.x).toBeGreaterThan(mobileCanvasBounds!.x);
     expect(mobileSearchBounds!.x + mobileSearchBounds!.width).toBeLessThanOrEqual(mobileCanvasBounds!.x + mobileCanvasBounds!.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await type.click();
-    await page.getByRole('option', { name: /^Parks/ }).click();
-    await features.getByRole('button').first().click();
-    await expect(inspector.getByRole('heading', { name: 'Center' })).toBeVisible();
+    await search.fill('Park');
+    await matches.getByRole('button').first().click();
     await expect(inspector.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
-    await expect(inspector.getByRole('textbox', { name: 'SVG path' })).toBeHidden();
     await inspector.getByRole('button', { name: 'Back to features' }).click();
-    await type.click();
-    await page.getByRole('option', { name: /^Gates/ }).click();
-    await features.getByRole('button').first().click();
-    await expect(inspector.getByRole('heading', { name: 'Marker position' })).toBeVisible();
-    await expect(inspector.getByRole('spinbutton', { name: 'X', exact: true })).toBeVisible();
-    await expect(inspector.getByText('Advanced')).toHaveCount(0);
+    await search.fill('Gate');
+    await matches.getByRole('button').first().click();
+    await expect(inspector.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Admin navigation', exact: true }).click();
     const mobileNav = page.getByRole('navigation', { name: 'Admin mobile navigation' });
     await expect(mobileNav).toBeVisible();
@@ -342,9 +328,10 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto('/admin/map');
       const canvas = page.getByRole('application', { name: 'Interactive campus map editor' });
-      const showEntrances = async () => {
-        await page.getByRole('combobox', { name: 'Feature type' }).click();
-        await page.getByRole('option', { name: /^Building entrances/ }).click();
+      const selectEntrance = async () => {
+        const search = page.getByRole('searchbox', { name: 'Search map features' });
+        await search.fill(name);
+        await page.locator('[aria-label="Matching map features"]').getByRole('button', { name, exact: true }).click();
       };
       const placeEntrance = async (entranceName = name) => {
         const tools = page.getByRole('toolbar', { name: 'Map editing tools' });
@@ -368,32 +355,41 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await placeEntrance();
       expect(await findEntrance()).toBeUndefined();
       const inspector = page.getByRole('complementary', { name: 'Map editor details' });
-      const x = inspector.getByRole('spinbutton', { name: 'X', exact: true });
+      const marker = page.getByRole('button', { name: `Select building entrance ${name}` });
+      const dragMarker = async (dx: number) => {
+        const box = await marker.boundingBox();
+        const cx = box!.x + box!.width / 2;
+        const cy = box!.y + box!.height / 2;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        await page.mouse.move(cx + dx, cy, { steps: 5 });
+        await page.mouse.up();
+      };
       await expect(inspector.getByRole('heading', { name, exact: true })).toBeVisible();
       await expect(inspector.getByText('building entrance', { exact: true })).toBeVisible();
-      await x.fill('123');
-      await x.press('Enter');
+      const initialCx = Number(await marker.locator('circle').getAttribute('cx'));
+      await dragMarker(-40);
+      const stagedCx = Number(await marker.locator('circle').getAttribute('cx'));
+      expect(stagedCx).not.toBe(initialCx);
       expect(await findEntrance()).toBeUndefined();
       await placeEntrance(`${name} second`);
       await inspector.getByRole('button', { name: 'More building entrance actions' }).click();
       page.once('dialog', (dialog) => dialog.accept());
       await page.getByRole('menuitem', { name: 'Delete building entrance' }).click();
       await expect(page.getByRole('button', { name: `Select building entrance ${name} second` })).toHaveCount(0);
-      await showEntrances();
-      await page.getByRole('button', { name, exact: true }).click();
-      await expect(x).toHaveValue('123');
+      await selectEntrance();
+      expect(Number(await marker.locator('circle').getAttribute('cx'))).toBe(stagedCx);
       await saveChanges.click();
       await expect.poll(async () => (await findEntrance())?.kind).toBe('building-entrance');
       entranceId = (await findEntrance())!.id;
-      expect((await findEntrance())?.x).toBe(123);
+      const savedX = (await findEntrance())!.x;
+      expect(savedX).toBe(stagedCx);
       await page.reload();
-      const marker = page.getByRole('button', { name: `Select building entrance ${name}` });
       await expect(marker.locator('circle')).toHaveAttribute('r', '4');
-      await showEntrances();
-      await page.getByRole('button', { name, exact: true }).click();
-      await x.fill('456');
+      await selectEntrance();
+      await dragMarker(40);
       await saveChanges.click();
-      await expect.poll(async () => (await findEntrance())?.x).toBe(456);
+      await expect.poll(async () => (await findEntrance())?.x).not.toBe(savedX);
       expect((await findEntrance())?.kind).toBe('building-entrance');
       await page.goto('/map');
       const publicEntrance = page.locator(`svg g[data-gate-name="${name}"]`);
@@ -407,26 +403,25 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     }
   });
 
-  test('an admin can preview, publish, and remove article verification', async ({ page, request, baseURL }) => {
+  test('an admin can edit article details and sources', async ({ page, request, baseURL }) => {
     const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
     await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
-    const title = `Verification Test ${Date.now()}`;
+    const title = 'Details Test ' + Date.now();
     const created = await request.post('/admin/articles/new', {
-      headers: { Accept: 'text/html', Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` },
-      form: { title, category: 'academics', body: 'A verification test.' },
+      headers: { Accept: 'text/html', Origin: baseURL!, Cookie: SESSION_COOKIE + '=' + token },
+      form: { title, category: 'academics', body: 'A details test.' },
       maxRedirects: 0,
     });
-    expect(created.status(), `URL: ${created.url()} body: ${(await created.text()).slice(0, 1200)}`).toBe(303);
+    expect(created.status()).toBe(303);
     const location = created.headers().location;
     expect(location).toBeTruthy();
     const slug = location.split('/').pop()!.split('?')[0];
     try {
-      await page.goto(`/admin/articles/${slug}`);
+      await page.goto('/admin/articles/' + slug);
       const detailsButton = page.getByRole('button', { name: 'Details', exact: true });
-      const reviewButton = page.getByRole('button', { name: 'Review', exact: true });
       const toolbar = page.getByRole('toolbar', { name: 'Formatting toolbar' });
       await expect(toolbar.getByRole('button', { name: 'Insert Geary resource' })).toBeVisible();
-      await expect(toolbar.getByRole('button', { name: /^(Details|Review)$/ })).toHaveCount(0);
+      await expect(toolbar.getByRole('button', { name: 'Details', exact: true })).toHaveCount(0);
       await detailsButton.click();
       const details = page.getByRole('dialog', { name: 'Details' });
       await expect(details.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
@@ -434,42 +429,15 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await details.getByRole('textbox', { name: 'Source 1 label' }).fill('Editor test source');
       await details.getByRole('textbox', { name: 'Source 1 URL' }).fill('https://example.com/source');
       await details.getByRole('button', { name: 'Done' }).click();
-      await reviewButton.click();
-      const review = page.getByRole('dialog', { name: 'Review' });
-      const toggle = review.getByRole('checkbox', { name: 'Show your verification on the article' });
-      await expect(toggle).not.toBeChecked();
-      const preview = review.getByText(/^Verified by /);
-      await expect(preview).toBeVisible();
-      const verifierText = await preview.innerText();
-      await toggle.check();
-      await expect(review.getByRole('button', { name: 'Verify without editing' })).toBeDisabled();
-      await review.getByRole('combobox', { name: 'Article Type' }).selectOption('evergreen');
-      await review.getByRole('button', { name: 'Done' }).click();
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
-      await page.goto(`/guides/${slug}`);
-      await expect(page.getByText(/^Last verified \d{4}-\d{2}-\d{2}$/)).toBeVisible();
-      await expect(page.getByText(verifierText, { exact: true })).toHaveCount(0);
+      await page.goto('/guides/' + slug);
       await expect(page.getByRole('link', { name: 'Editor test source' })).toHaveAttribute('href', 'https://example.com/source');
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(`/admin/articles/${slug}`);
+      await page.goto('/admin/articles/' + slug);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-      await reviewButton.click();
-      await expect(review.getByRole('combobox', { name: 'Article Type' })).toHaveValue('evergreen');
-      const confirmed = page.waitForResponse((response) => response.url().endsWith('?/verify') && response.request().method() === 'POST');
-      await review.getByRole('button', { name: 'Verify without editing' }).click();
-      expect((await confirmed).ok()).toBeTruthy();
-      await expect(review).toBeHidden();
-      await reviewButton.click();
-      await toggle.uncheck();
-      await review.getByRole('button', { name: 'Done' }).click();
-      await page.getByRole('button', { name: 'Save changes' }).click();
-      await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
-      await page.goto(`/guides/${slug}`);
-      await expect(page.getByText(/^Last verified \d{4}-\d{2}-\d{2}$/)).toHaveCount(0);
-      await expect(page.getByText(verifierText, { exact: true })).toHaveCount(0);
     } finally {
-      await request.post('/admin/articles?/delete', { headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` }, form: { slug } });
+      await request.post('/admin/articles?/delete', { headers: { Origin: baseURL!, Cookie: SESSION_COOKIE + '=' + token }, form: { slug } });
     }
   });
 
@@ -479,7 +447,6 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
   }) => {
     const protectedGetPaths = [
       '/admin',
-      '/admin/health',
       '/admin/articles',
       '/admin/articles/new',
       '/admin/calendar',
@@ -505,10 +472,6 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       {
         path: '/admin/users?/save',
         form: { githubLogin: 'attacker', role: 'admin' },
-      },
-      {
-        path: '/admin/health?/verify',
-        form: { resourceType: 'guide', resourceId: 'blocked' },
       },
     ];
 

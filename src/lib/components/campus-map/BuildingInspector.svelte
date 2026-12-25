@@ -60,7 +60,7 @@
   }: Props = $props();
 
   let detailsOpen = $state(false);
-  let details = $state<{ title: string; description: string; notes?: string; lastVerifiedAt?: string | null; verifiedBy?: string | null; verificationStatus?: string | null; validUntil?: string | null; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
+  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
   let contributionOpen = $state(false);
   let contributionContext = $state<{ slug: string; title: string; entityId: string }>();
@@ -470,10 +470,6 @@
                     title: loc.name,
                     description: [building.name, getLocationType(loc), floorLabel].filter(Boolean).join(' · '),
                     notes: loc.notes,
-                    lastVerifiedAt: loc.lastVerifiedAt,
-                    verifiedBy: loc.verifiedBy,
-                    verificationStatus: loc.verificationStatus,
-                    validUntil: loc.validUntil,
                     links: [...contactLinks(loc.phone, loc.emails), ...mapLocationLinks(loc.links)],
                     buildingId: building.id,
                     locationId: loc.id,
@@ -546,7 +542,6 @@
       </section>
     {/if}
     {#if activeDetails.notes}<p class="mt-3 text-sm text-ink-secondary">{activeDetails.notes}</p>{/if}
-    {#if activeDetails.lastVerifiedAt}<p class="mt-2 text-xs text-ink-secondary">Last verified {activeDetails.lastVerifiedAt.slice(0, 10)}</p>{/if}
     {#if contacts.length > 0}
       <section class="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm" aria-label="Contact">
         <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-secondary">Contact</h3>

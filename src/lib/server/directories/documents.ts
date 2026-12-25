@@ -56,16 +56,9 @@ function hydrateDocument(row: typeof documents.$inferSelect, compileMarkdown = t
     ...(row.additionalNotesMarkdown ? { additionalNotesMarkdown: row.additionalNotesMarkdown } : {}),
     sources: parseJson(row.sourcesJson, []),
     updatedDate: row.updatedDate,
-    ...(row.verifiedBy ? { verifiedBy: row.verifiedBy } : {}),
     ...(row.legacyArticleSlug ? { legacyArticleSlug: row.legacyArticleSlug } : {}),
   };
   Object.assign(doc, {
-    lastVerifiedAt: row.lastVerifiedAt,
-    reviewIntervalDays: row.reviewIntervalDays,
-    volatility: row.volatility,
-    verificationSource: row.verificationSource,
-    verificationStatus: row.verificationStatus,
-    validUntil: row.validUntil,
   });
   return compileMarkdown ? compileDocumentRecord(doc) : doc;
 }
@@ -97,7 +90,6 @@ export async function ensureDocumentsSeeded(db: GearyDb): Promise<void> {
             additionalNotesMarkdown: doc.additionalNotesMarkdown ?? null,
             sourcesJson: JSON.stringify(doc.sources ?? []),
             updatedDate: doc.updatedDate,
-            verifiedBy: doc.verifiedBy ?? null,
             legacyArticleSlug: doc.legacyArticleSlug ?? null,
           })
           .onConflictDoNothing();

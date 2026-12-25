@@ -9,15 +9,13 @@
   interface Props {
     mode: 'create' | 'edit';
     document: DocumentFrontmatter;
-    verifierName: string | null;
     offices: DocumentOfficeOption[];
     saveAction?: string;
-    verifyAction?: string;
     errorMessage?: string | null;
     savedMessage?: string | null;
   }
 
-  const { mode, document: initialDoc, offices, verifierName, errorMessage = null, savedMessage = null, saveAction = '?/save', verifyAction = '?/verifyToday' }: Props = $props();
+  const { mode, document: initialDoc, offices, errorMessage = null, savedMessage = null, saveAction = '?/save' }: Props = $props();
 
   const init = untrack(() => initialDoc);
   let slug = $state(init.slug);
@@ -50,7 +48,6 @@
   );
   let additionalNotesMarkdown = $state(init.additionalNotesMarkdown ?? '');
 
-  let verifiedToggle = $state(Boolean(init.verifiedBy));
 
   const payloadJson = $derived(
     JSON.stringify({
@@ -124,12 +121,6 @@
     }),
   );
 
-  const verificationAction = $derived.by(() => {
-    const hadVerification = Boolean(initialDoc.verifiedBy);
-    if (verifiedToggle && !hadVerification) return 'verify';
-    if (!verifiedToggle && hadVerification) return 'clear';
-    return 'unchanged';
-  });
   function changeIssuingOffice(office: DocumentOfficeOption | undefined) {
     issuingOfficeChanged = true;
     issuingOfficeId = office?.id;
@@ -186,7 +177,6 @@
 
 <form id={docFormId} method="POST" action={saveAction} use:enhance={() => async ({ update }) => update({ reset: false })} class="flex min-h-0 flex-1 flex-col">
   <input type="hidden" name="payloadJson" value={payloadJson} />
-  <input type="hidden" name="verificationAction" value={verificationAction} />
 
   {#if errorMessage}
     <p role="alert" class="mt-3 shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2 text-sm text-brand-crimson">
@@ -250,23 +240,6 @@
               class="rounded border border-border-subtle bg-surface-card px-2 py-1 text-xs text-ink-primary"
             />
           </label>
-          {#if mode === 'edit'}
-            <button
-              type="submit"
-              formaction={verifyAction}
-              class="cursor-pointer rounded-md border border-brand-crimson/40 bg-brand-crimson-wash px-2.5 py-1 text-[11px] font-semibold text-brand-crimson hover:bg-brand-crimson-solid hover:text-white transition-colors"
-            >
-              Verify without editing
-            </button>
-          {/if}
-          {#if verifierName}
-            <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-secondary">
-              <input type="checkbox" bind:checked={verifiedToggle} class="h-3.5 w-3.5 accent-brand-crimson" />
-              <span>Verified by <strong class="text-ink-primary">{verifierName}</strong></span>
-            </label>
-          {:else}
-            <a href="/admin/account" class="text-[11px] text-brand-crimson hover:underline">Add name to verify</a>
-          {/if}
         </div>
       </header>
 

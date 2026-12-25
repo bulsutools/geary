@@ -18,17 +18,10 @@
   const pending = $derived(data.contributions?.filter((row) => row.status !== 'resolved') ?? []);
   const pendingCount = $derived(pending.reduce((sum, item) => sum + item.count, 0));
   const oldestPending = $derived(pending.flatMap((item) => item.oldest ? [item.oldest] : []).sort()[0]);
-  const attention = $derived([
-    ...(data.health?.overdue ? [{ label: 'Resources with overdue reviews', count: data.health.overdue, href: '/admin/health?status=overdue' }] : []),
-    ...(data.health?.critical ? [{ label: 'Critically stale resources', count: data.health.critical, href: '/admin/health?status=critical' }] : []),
-    ...(data.health?.flagged ? [{ label: 'Flagged resources awaiting investigation', count: data.health.flagged, href: '/admin/health?status=flagged' }] : []),
-    ...(data.health?.outdated ? [{ label: 'Confirmed outdated resources', count: data.health.outdated, href: '/admin/health?status=outdated' }] : []),
-    ...(data.health?.expired ? [{ label: 'Expired resources', count: data.health.expired, href: '/admin/health?status=expired' }] : []),
-    ...(data.integrations?.unresolved ? [{
-      label: 'Unresolved legacy relationships', count: data.integrations.unresolved,
-      href: '/admin/directories#unresolved-relationships',
-    }] : []),
-  ]);
+  const attention = $derived(data.integrations?.unresolved ? [{
+    label: 'Unresolved legacy relationships', count: data.integrations.unresolved,
+    href: '/admin/directories#unresolved-relationships',
+  }] : []);
   const createActions = [
     { label: 'Student guide', href: '/admin/articles/new' },
     { label: 'Document', href: '/admin/documents/new' },
@@ -82,7 +75,7 @@
             {/each}
           </ul>
         {/if}
-        {#if !attention.length && !pendingCount && data.contributions && data.health && data.integrations}
+        {#if !attention.length && !pendingCount && data.contributions && data.integrations}
           <p class="text-sm text-ink-secondary">Nothing needs attention right now.</p>
         {/if}
         {#if data.contributions}
@@ -101,7 +94,7 @@
             </ul>
           </div>
         {/if}
-        {#if !data.contributions || !data.health || !data.integrations}
+        {#if !data.contributions || !data.integrations}
           <p class="mt-2 text-sm text-ink-secondary">Some attention counts are unavailable.</p>
         {/if}
         {#if oldestPending}
@@ -109,34 +102,6 @@
         {/if}
       </OverviewPanel>
 
-      <OverviewPanel title="Resource Health" description="Average freshness includes verified resources with a time-based review interval. Static and unverified resources are counted separately. Scores show review urgency, not accuracy.">
-        {#if data.health}
-          <div class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <strong class="font-heading text-2xl font-bold text-ink-primary">{data.health.average == null ? '—' : Math.round(data.health.average)}</strong>
-            <span class="text-sm text-ink-secondary">
-              {data.health.scored ? `Average freshness across ${number.format(data.health.scored)} verified records` : 'No scored records yet'}
-            </span>
-          </div>
-          <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-secondary" aria-label="Freshness totals">
-            <li>Approaching review <strong class="text-ink-primary">{data.health.approaching}</strong></li>
-            <li>Overdue <strong class="text-ink-primary">{data.health.overdue}</strong></li>
-            <li>Critical <strong class="text-ink-primary">{data.health.critical}</strong></li>
-            <li>Unverified <strong class="text-ink-primary">{data.health.unverified}</strong></li>
-            <li>Flagged <strong class="text-ink-primary">{data.health.flagged}</strong></li>
-          </ul>
-          <ul class="divide-y divide-border-subtle border-y border-border-subtle">
-            {#each data.health.byType as item (item.type)}
-              <li class="flex items-center justify-between gap-3 py-3 text-sm">
-                <a href={'/admin/health?type=' + item.type} class={recordLink}>{item.label}</a>
-                <span class="text-xs text-ink-secondary">{item.average == null ? 'No scored records' : Math.round(item.average) + ' average'} · {item.overdue} overdue</span>
-              </li>
-            {/each}
-          </ul>
-          <p class="mt-3 text-sm"><a href="/admin/health" class={recordLink}>Open the maintenance queue</a></p>
-        {:else}
-          <p class="text-sm text-ink-secondary">Resource health is unavailable.</p>
-        {/if}
-      </OverviewPanel>
 
       <OverviewPanel title={data.isAdmin ? 'Recent activity' : 'Recent content changes'} description="Times shown in Philippine time.">
         {#if data.activity?.length}

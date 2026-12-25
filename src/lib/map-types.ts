@@ -25,10 +25,6 @@ export interface CampusLocation {
   keywords?: string[];
   notes?: string;
   articleSlug?: string;
-  lastVerifiedAt?: string | null;
-  verifiedBy?: string | null;
-  verificationStatus?: string | null;
-  validUntil?: string | null;
   phone?: string;
   emails?: string[];
   links?: { kind?: string; label: string; url: string }[];

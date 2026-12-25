@@ -17,15 +17,9 @@ Local verification covered four-, five-, and six-week months, overlapping and cr
 
 Explore embedding approved interactive components, such as checklists or calculators, within Markdown articles. Define an authoring format that works with the Milkdown editor, renders accessible components in Geary’s style, and preserves article security. Consider how existing stored article HTML would be updated to support the format.
 
-### Official verification
-
-Explore a way for people from BulSU, reputable figures, or student councils to verify information in articles, academic calendar events, and campus map locations. Show verification in a way that helps readers understand who verified information and what was reviewed. Decide the verification process and how it stays current during planning.
 
 ## Shipped
 
-### Content freshness indicator (shipped)
-
-Dynamic freshness indicator on `/articles/[slug]` (`Current`, `Check soon`, `Needs update` based on `updatedDate`, category, and fee/deadline claims) plus `/admin/articles` freshness filtering and one-click `Verify` action (`src/lib/freshness.ts`).
 
 ### Geary API (shipped)
 

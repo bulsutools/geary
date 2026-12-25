@@ -38,7 +38,7 @@ This REST connection is enabled only in development. Deployments continue to use
 
 `mcp/` contains an optional Cloudflare Worker that exposes the handbook to MCP clients (Claude, Cursor, Codex) over Streamable HTTP JSON-RPC. It is read-only, unauthenticated, and serves only the public `/corpus.json` build artifact — no auth, no state, no site runtime.
 
-**Tools:** `search_articles(query, category?)`, `get_article(slug)` (verbatim source Markdown), `list_categories()`, `get_freshness()` (oldest `updatedDate` per category).
+**Tools:** `search_articles(query, category?)`, `get_article(slug)` (verbatim source Markdown), `list_categories()`.
 
 **Deploy** (from `mcp/`):
 

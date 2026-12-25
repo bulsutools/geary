@@ -22,12 +22,6 @@ export interface CalendarEvent {
   subjectToPresidentialChange?: boolean;
   lifecycle?: 'active' | 'cancelled' | 'archived';
   academicCycle?: string;
-  lastVerifiedAt?: string | null;
-  verifiedBy?: string | null;
-  verificationStatus?: string | null;
-  validUntil?: string | null;
-  volatility?: string | null;
-  reviewIntervalDays?: number | null;
 }
 
 export const ACADEMIC_CALENDAR_META = {

@@ -119,9 +119,9 @@ Place search and creation actions in the first toolbar and filters or sorting be
 
 ### Admin Overview
 
-Put outstanding work and freshness before routine counts. Use a roughly two-to-one split at wide widths, with work, health and activity given room to scan. Keep secondary summaries compact and allow modules to stack on narrower screens. Link actionable counts to the corresponding management view and distinguish unavailable data from zero.
+Put outstanding work before routine counts. Use a roughly two-to-one split at wide widths, with work and activity given room to scan. Keep secondary summaries compact and allow modules to stack on narrower screens. Link actionable counts to the corresponding management view and distinguish unavailable data from zero.
 
-Resource Health covers Student Guides, Documents, directory collections, calendar events, and map locations. Freshness is verification recency against each resource's review interval. Averages exclude static and unverified resources, and those counts are reported separately. Confirmed outdated, expired, superseded, and disputed states stay separate from time-based review classes. Public pages show a last verified date, and a verifier name only when that date is recorded. They reserve notices for confirmed reliability problems or consequential pages without a recorded verification. Inventory counts describe each domain separately and have no combined total. Use retained audit entries, current contribution statuses and dated active events. Omit historical freshness, source-link health and search analytics without tracked data.
+Inventory counts describe each domain separately and have no combined total. Use retained audit entries, current contribution statuses and dated active events.
 
 ### Guide reading and sources
 

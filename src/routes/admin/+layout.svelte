@@ -40,9 +40,9 @@
       pathname === '/admin/map',
   );
   const managementPaths = [
-    '/admin', '/admin/health', '/admin/articles', '/admin/documents', '/admin/directories', '/admin/contributions', '/admin/users',
+    '/admin', '/admin/articles', '/admin/documents', '/admin/directories', '/admin/contributions', '/admin/users',
   ];
-  const isManagementPage = $derived(managementPaths.includes(pathname) || pathname.startsWith('/admin/review/'));
+  const isManagementPage = $derived(managementPaths.includes(pathname));
   const isLockedViewport = $derived(isSplitWorkspace);
   const isContributionsWorkspace = $derived(/^\/admin\/contributions(?:\/|$)/.test(pathname));
   let mobileNavigationOpen = $state(false);
@@ -53,7 +53,6 @@
   const navLinks = $derived.by(() => {
     const items = [
       { label: 'Overview', href: '/admin', icon: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' },
-      { label: 'Resource Health', href: '/admin/health', icon: 'M12 3v18 M5 10h14 M7 16h10' },
       { label: 'Student Guides', href: '/admin/articles', icon: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7' },
       { label: 'Documents', href: '/admin/documents', icon: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v4a2 2 0 0 0 2 2h4 M9 13h6 M9 17h6' },
       { label: 'Directories', href: '/admin/directories', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' },

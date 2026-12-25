@@ -1,9 +1,7 @@
 <script lang="ts">
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
-  import MetadataChips from '#lib/components/MetadataChips.svelte';
   import ShareControls from '#lib/components/ShareControls.svelte';
   import type { DocumentCategoryMeta } from '#lib/document-schema';
-  import type { PublicVerificationChip } from '#lib/freshness';
 
   interface Props {
     name: string;
@@ -12,12 +10,9 @@
     formattedDate: string;
     pageUrl: string;
     onSuggest?: (event: MouseEvent) => void;
-    lastVerifiedAt?: string | null;
-    chip: PublicVerificationChip;
-    verifiedBy?: string;
   }
 
-  const { name, shortDescription, categoryMeta, formattedDate, lastVerifiedAt = null, chip, verifiedBy, pageUrl, onSuggest }: Props = $props();
+  const { name, shortDescription, categoryMeta, formattedDate, pageUrl, onSuggest }: Props = $props();
 </script>
 
 <header class="border-b border-border-subtle pb-6">
@@ -45,7 +40,6 @@
     <p class="text-xs font-medium text-ink-secondary">
       Last Updated: {formattedDate}
     </p>
-    <MetadataChips {lastVerifiedAt} {verifiedBy} {formattedDate} />
     </div>
     <ShareControls title={name} articleUrl={pageUrl} kind="document" />
   </div>

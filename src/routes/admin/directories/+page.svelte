@@ -1,29 +1,24 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { untrack } from 'svelte';
-  import { parseFreshnessFilter } from '#lib/freshness';
-  import { FRESHNESS_FILTER_OPTIONS, freshnessSortValue, matchesFreshnessFilter } from '#lib/admin-freshness';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
-  import FreshnessIndicator from '#lib/components/admin/FreshnessIndicator.svelte';
   import { control, primaryAction, recordLink } from '#lib/components/admin/management-styles';
   import type { PageProps } from './$types';
 
   const { data }: PageProps = $props();
   let query = $state('');
-  let freshnessFilter = $state(untrack(() => parseFreshnessFilter(page.url.searchParams.get('freshness'))));
-  const filtersActive = $derived(Boolean(query.trim()) || freshnessFilter !== 'all');
-  let sort = $state<'title' | 'updated' | 'freshness'>('title');
+  const filtersActive = $derived(Boolean(query.trim()));
+  let sort = $state<'title' | 'updated'>('title');
   let pageIndex = $state(0);
 
   const directories = $derived.by(() => {
     const search = query.trim().toLowerCase();
     return data.directories
-      .filter((dir) => matchesFreshnessFilter(dir.freshness, freshnessFilter) &&
+      .filter((dir) =>
         [dir.title, dir.slug, dir.description].some((value) => value.toLowerCase().includes(search)))
       .sort((a, b) => {
         if (sort === 'updated') return b.updatedDate.localeCompare(a.updatedDate);
-        if (sort === 'freshness') return freshnessSortValue(a.freshness) - freshnessSortValue(b.freshness);
         return a.title.localeCompare(b.title);
       });
   });
@@ -31,7 +26,6 @@
   const firstPage = () => (pageIndex = 0);
   function clearSearch() {
     query = '';
-    freshnessFilter = 'all';
     firstPage();
   }
 </script>
@@ -42,15 +36,9 @@
       <a href="/admin/directories/new" class={primaryAction}>New directory</a>
     {/snippet}
     {#snippet filters()}
-      <select bind:value={freshnessFilter} onchange={firstPage} aria-label="Filter by freshness" class={control}>
-        {#each FRESHNESS_FILTER_OPTIONS as option (option.value)}
-          <option value={option.value}>{option.label}</option>
-        {/each}
-      </select>
       <select bind:value={sort} onchange={firstPage} class={control} aria-label="Sort directories">
         <option value="title">Sort: Name (A–Z)</option>
         <option value="updated">Sort: Recently updated</option>
-        <option value="freshness">Sort: Least fresh first</option>
       </select>
     {/snippet}
   </ManagementToolbar>
@@ -59,7 +47,7 @@
     label="Directory collections"
     rows={directories}
     rowKey={(dir) => dir.slug}
-    columns={['Collection', 'Records', 'Freshness', 'Updated']}
+    columns={['Collection', 'Records', 'Updated']}
     empty="No directory collections yet."
     noResults={filtersActive && data.directories.length > 0}
     bind:pageIndex
@@ -70,7 +58,6 @@
         {#if dir.description}<p class="mt-0.5 max-w-prose text-xs text-ink-secondary">{dir.description}</p>{/if}
       </td>
       <td class="tabular-nums text-ink-secondary">{dir.recordCount}</td>
-      <td><FreshnessIndicator freshness={dir.freshness} /></td>
       <td class="whitespace-nowrap text-ink-secondary">{dir.updatedDate}</td>
     {/snippet}
   </ManagementTable>

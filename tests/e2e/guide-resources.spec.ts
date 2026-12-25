@@ -177,7 +177,6 @@ test('directory columns and entry values can be edited and rendered with icon li
   const directoryDetails = page.getByRole('region', { name: 'Directory details' });
   await expect(directoryDetails.getByRole('group', { name: 'Display' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Sources' }).getByRole('textbox', { name: 'Source name' })).toHaveValue('Fixture');
-  await expect(page.getByRole('region', { name: 'Review', exact: true }).getByRole('button', { name: 'Verify without editing' })).toBeVisible();
   await directoryDetails.getByRole('textbox', { name: 'Directory notes (optional)' }).fill('A settings draft');
   await page.getByRole('tab', { name: 'Columns' }).click();
   const columnsBounds = (await page.locator('form[action="?/saveColumns"]').boundingBox())!;
@@ -269,14 +268,15 @@ test('former campus map directory redirects to standalone map and map edits pers
   await page.goto('/admin/directories/campus-map-directory?record=flores-hall');
   await expect(page).toHaveURL(/\/admin\/map\?building=flores-hall$/);
   const inspector = page.getByRole('complementary', { name: 'Map editor details' });
-  await inspector.getByRole('tab', { name: 'Geometry' }).click();
-  await inspector.getByRole('spinbutton', { name: 'Label X' }).fill('234.5');
+  await inspector.getByRole('button', { name: 'Short label' }).click();
+  await inspector.getByRole('textbox', { name: 'Short label' }).fill('Flores Test');
+  await inspector.getByRole('textbox', { name: 'Short label' }).press('Enter');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
   const mapResponse = await page.request.get('/api/v1/map');
   const map = await mapResponse.json();
   const building = map.buildings.find((item: { id: string }) => item.id === 'flores-hall');
-  expect(building.center.x).toBe(234.5);
+  expect(building.shortLabel).toBe('Flores Test');
 });
 
 test('former university documents directory redirects to standalone documents', async ({ page, baseURL }) => {

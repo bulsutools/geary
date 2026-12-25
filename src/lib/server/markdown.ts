@@ -6,7 +6,6 @@ import { Marked, type Tokens } from 'marked';
 import { getCategoryBySlug } from '../../data/categories.ts';
 import { getArticlePreview, type ArticleLike } from '../articles.ts';
 import { articleSchema, type ArticleFrontmatter } from '../content-schema.ts';
-import type { FreshnessMode } from '../freshness.ts';
 import type { SearchIndexItem } from '../search.ts';
 
 export interface ParsedArticle extends ArticleLike {
@@ -14,15 +13,6 @@ export interface ParsedArticle extends ArticleLike {
   slug: string;
   body: string;
   data: ArticleFrontmatter;
-  freshnessMode?: FreshnessMode;
-  verifiedBy?: string;
-  lastVerifiedAt?: string | null;
-  reviewIntervalDays?: number | null;
-  volatility?: string | null;
-  verificationSource?: string | null;
-  verificationStatus?: string | null;
-  validUntil?: string | null;
-  categoryDefaultFreshnessMode?: FreshnessMode;
   html: string;
   headings: MarkdownHeading[];
   preview: string;

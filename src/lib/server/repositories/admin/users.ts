@@ -356,27 +356,7 @@ export async function getAccountProfile(
   };
 }
 
-export async function getArticleVerifierName(
-  actor: { githubLogin: string; role: 'admin' | 'editor' },
-  runtimeEnv?: AdminRuntimeEnv,
-): Promise<string | null> {
-  const profile = await getAccountProfile(actor, runtimeEnv);
-  const name = [profile.firstName.trim(), profile.lastName.trim()].filter(Boolean).join(' ');
-  return name || (actor.role === 'admin' ? `@${actor.githubLogin}` : null);
-}
 
-export async function resolveArticleVerification(
-  action: string,
-  actor: { githubLogin: string; role: 'admin' | 'editor' },
-  runtimeEnv?: AdminRuntimeEnv,
-): Promise<string | null | undefined> {
-  if (action === 'unchanged') return undefined;
-  if (action === 'remove' || action === 'clear') return null;
-  if (action !== 'verify') throw new Error('Invalid verification action.');
-  const name = await getArticleVerifierName(actor, runtimeEnv);
-  if (!name) throw new Error('Add your name in Account settings before verifying an article.');
-  return name;
-}
 
 export async function updateAccountProfile(
   actor: { githubLogin: string; role: 'admin' | 'editor' },

@@ -8,7 +8,6 @@
 
 import {
   getArticle,
-  getFreshness,
   listCategories,
   searchArticles,
   type Corpus,
@@ -93,19 +92,12 @@ const TOOL_DEFINITIONS = (categorySlugs: string[]) => [
       'List the 7 Geary categories as a tree of subcategories with their article slugs and titles, for content discovery.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
-  {
-    name: 'get_freshness',
-    description:
-      'Get the oldest updatedDate per category so agents can warn users about potentially stale handbook information.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  },
 ];
 
 const KNOWN_TOOLS = new Set([
   'search_articles',
   'get_article',
   'list_categories',
-  'get_freshness',
 ]);
 
 function callTool(name: string, args: Record<string, unknown>, corpus: Corpus) {
@@ -156,8 +148,6 @@ function callTool(name: string, args: Record<string, unknown>, corpus: Corpus) {
     }
     case 'list_categories':
       return toolResult({ categories: listCategories(corpus) });
-    case 'get_freshness':
-      return toolResult({ freshness: getFreshness(corpus) });
     default:
       return toolError(`Unknown tool "${name}".`);
   }

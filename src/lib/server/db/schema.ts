@@ -22,13 +22,6 @@ export const calendarEvents = sqliteTable('calendar_events', {
     .notNull()
     .default(false),
   sortOrder: integer('sort_order').notNull(),
-  verifiedBy: text('verified_by'),
-  lastVerifiedAt: text('last_verified_at'),
-  reviewIntervalDays: integer('review_interval_days'),
-  volatility: text('volatility'),
-  verificationSource: text('verification_source'),
-  verificationStatus: text('verification_status').notNull().default('unverified'),
-  validUntil: text('valid_until'),
 }, (table) => [
   index('calendar_events_lifecycle').on(table.lifecycle),
 ]);
@@ -110,13 +103,6 @@ export const mapLocations = sqliteTable('map_locations', {
   emailsJson: text('emails_json').notNull().default('[]'),
   linksJson: text('links_json').notNull().default('[]'),
   sortOrder: integer('sort_order').notNull(),
-  verifiedBy: text('verified_by'),
-  lastVerifiedAt: text('last_verified_at'),
-  reviewIntervalDays: integer('review_interval_days'),
-  volatility: text('volatility'),
-  verificationSource: text('verification_source'),
-  verificationStatus: text('verification_status').notNull().default('unverified'),
-  validUntil: text('valid_until'),
 }, (table) => [
   index('map_locations_building_id').on(table.buildingId),
 ]);
@@ -130,14 +116,6 @@ export const articles = sqliteTable('articles', {
   source: text('source'),
   sourceUrl: text('source_url'),
   sourcesJson: text('sources_json'),
-  freshnessMode: text('freshness_mode'),
-  verifiedBy: text('verified_by'),
-  lastVerifiedAt: text('last_verified_at'),
-  reviewIntervalDays: integer('review_interval_days'),
-  volatility: text('volatility'),
-  verificationSource: text('verification_source'),
-  verificationStatus: text('verification_status').notNull().default('unverified'),
-  validUntil: text('valid_until'),
   body: text('body').notNull(),
   html: text('html').notNull(),
   headingsJson: text('headings_json').notNull(),
@@ -162,13 +140,6 @@ export const documents = sqliteTable('documents', {
   additionalNotesMarkdown: text('additional_notes_markdown'),
   sourcesJson: text('sources_json').notNull(),
   updatedDate: text('updated_date').notNull(),
-  verifiedBy: text('verified_by'),
-  lastVerifiedAt: text('last_verified_at'),
-  reviewIntervalDays: integer('review_interval_days'),
-  volatility: text('volatility'),
-  verificationSource: text('verification_source'),
-  verificationStatus: text('verification_status').notNull().default('unverified'),
-  validUntil: text('valid_until'),
   legacyArticleSlug: text('legacy_article_slug'),
 }, (table) => [
   index('documents_legacy_article_slug').on(table.legacyArticleSlug),
@@ -185,13 +156,6 @@ export const directoryCollections = sqliteTable('directory_collections', {
   icon: text('icon').notNull(),
   legacyArticleSlug: text('legacy_article_slug'),
   updatedDate: text('updated_date').notNull(),
-  verifiedBy: text('verified_by'),
-  lastVerifiedAt: text('last_verified_at'),
-  reviewIntervalDays: integer('review_interval_days'),
-  volatility: text('volatility'),
-  verificationSource: text('verification_source'),
-  verificationStatus: text('verification_status').notNull().default('unverified'),
-  validUntil: text('valid_until'),
   sourcesJson: text('sources_json').notNull(),
 }, (table) => [
   index('directory_collections_legacy_article_slug').on(table.legacyArticleSlug),
@@ -209,11 +173,6 @@ export const directoryRecords = sqliteTable('directory_records', {
   index('directory_records_directory_slug').on(table.directorySlug),
 ]);
 
-export const categorySettings = sqliteTable('category_settings', {
-  slug: text('slug').primaryKey(),
-  defaultFreshnessMode: text('default_freshness_mode').notNull().default('auto'),
-  updatedAt: text('updated_at').notNull(),
-});
 
 export const adminUsers = sqliteTable('admin_users', {
   githubLogin: text('github_login').primaryKey(),
@@ -361,36 +320,7 @@ export const acreIndexState = sqliteTable('acre_index_state', {
   check('acre_index_status', sql`${table.status} in ('ok','failed')`),
 ]);
 
-export const verificationHistory = sqliteTable('verification_history', {
-  id: text('id').primaryKey(),
-  resourceType: text('resource_type').notNull(),
-  resourceId: text('resource_id').notNull(),
-  verifiedAt: text('verified_at').notNull(),
-  verifiedBy: text('verified_by'),
-  verificationSource: text('verification_source'),
-  note: text('note'),
-  actorLogin: text('actor_login').notNull(),
-}, (table) => [
-  index('verification_history_resource').on(table.resourceType, table.resourceId),
-]);
 
-export const reviewFlags = sqliteTable('review_flags', {
-  id: text('id').primaryKey(),
-  resourceType: text('resource_type').notNull(),
-  resourceId: text('resource_id').notNull(),
-  trigger: text('trigger').notNull(),
-  note: text('note'),
-  status: text('status').notNull().default('open'),
-  createdAt: text('created_at').notNull(),
-  createdBy: text('created_by'),
-  resolvedAt: text('resolved_at'),
-  resolvedBy: text('resolved_by'),
-}, (table) => [
-  index('review_flags_resource').on(table.resourceType, table.resourceId),
-  index('review_flags_status').on(table.status),
-  check('review_flags_status', sql`${table.status} in ('open','resolved')`),
-  check('review_flags_trigger', sql`${table.trigger} in ('reported-inaccuracy','source-change','superseding-policy','expiration','dependency-change','source-unavailable')`),
-]);
 
 export const seedState = sqliteTable('cross_feature_state', {
   id: text('id').primaryKey(),

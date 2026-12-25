@@ -1,21 +1,7 @@
 import { expect, test } from 'bun:test';
-import { overviewDate, summarizeFreshness, upcomingOverviewEvents } from '../../src/lib/admin-overview';
+import { overviewDate, upcomingOverviewEvents } from '../../src/lib/admin-overview';
 import type { CalendarEvent } from '../../src/lib/calendar-types';
 
-test('overview freshness scores verified records and excludes unverified and static ones', () => {
-  const summary = summarizeFreshness([
-    { lastVerifiedAt: '2026-12-22T00:00:00.000Z', volatility: 'low' },
-    { lastVerifiedAt: '2026-10-01T00:00:00.000Z', volatility: 'moderate' },
-    { lastVerifiedAt: '2026-01-01T00:00:00.000Z', volatility: 'high' },
-    { volatility: 'low' },
-    { lastVerifiedAt: '2026-12-22T00:00:00.000Z', volatility: 'static' },
-  ], new Date('2026-12-22T00:00:00Z'));
-  expect(summary.eligible).toBe(3);
-  expect(summary.unverified).toBe(1);
-  expect(summary.fresh).toBe(1);
-  expect(summary.upcoming).toBe(1);
-  expect(summary.reviewRequired).toBe(1);
-});
 
 test('overview uses Philippine dates and previews the nearest dated active events', () => {
   const today = overviewDate(new Date('2026-12-21T16:00:00Z'));
