@@ -34,15 +34,16 @@
 
   let showBack = $state(false);
   let contributionOpen = $state(false);
-  let contributionEvent = $state<CalendarEvent | null>(null);
+  let contributionContext = $state<{ slug: string; title: string; entityId?: string } | null>(null);
   let contributionTrigger: HTMLElement | undefined = $state();
-  async function openContribution(selected: CalendarEvent) {
-    contributionEvent = selected;
+  async function openContribution(context: { slug: string; title: string; entityId?: string }) {
+    contributionContext = context;
     contributionTrigger = returnFocus();
     open = false;
     await tick();
     contributionOpen = true;
   }
+  const eventContext = (selected: CalendarEvent) => ({ slug: selected.id, title: selected.title, entityId: 'event:' + selected.id });
   const title = $derived(event?.title ?? (date ? formatCalendarDay(date) : 'Events with dates to be announced'));
   const count = $derived(events.length);
   const eventDates = $derived(event ? parseEventDateSpans(event) : undefined);
@@ -90,7 +91,7 @@
     {:else if turnstileSiteKey !== undefined}
       {@const selected = event}
       <div class="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
-        <button type="button" class={actionClass + ' gap-1.5'} onclick={() => void openContribution(selected)}>
+        <button type="button" class={actionClass + ' gap-1.5'} onclick={() => void openContribution(eventContext(selected))}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
           Suggest an edit
         </button>
@@ -121,14 +122,22 @@
         <button type="button" class={actionClass + ' bg-brand-crimson-solid text-white hover:bg-brand-crimson-solid hover:opacity-90'} onclick={() => void handoff((trigger) => onAdd?.(date, trigger))}>Add event</button>
       </div>
     {/if}
+    {#if !onEdit && !onDelete && turnstileSiteKey !== undefined}
+      <div class="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+        <button type="button" class={actionClass + ' gap-1.5'} onclick={() => void openContribution({ slug: date ? 'day:' + date : 'dates-to-be-announced', title })}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
+          Suggest an edit
+        </button>
+      </div>
+    {/if}
   {/if}
 </CalendarOverlay>
 
-{#if contributionEvent && turnstileSiteKey !== undefined}
-  {#key contributionEvent.id}
+{#if contributionContext && turnstileSiteKey !== undefined}
+  {#key contributionContext.slug}
     <ContributionDialog
       bind:open={contributionOpen}
-      context={{ type: 'calendar', slug: contributionEvent.id, title: contributionEvent.title, entityId: 'event:' + contributionEvent.id }}
+      context={{ type: 'calendar', ...contributionContext }}
       siteKey={turnstileSiteKey}
       returnFocus={contributionTrigger}
     />

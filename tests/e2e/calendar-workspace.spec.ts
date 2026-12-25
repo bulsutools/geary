@@ -78,6 +78,7 @@ test('mobile uses the same grid with swipe navigation and modal event details', 
     const summary = page.getByRole('dialog', { name: 'Friday, December 25, 2026' });
     await expect(summary).toBeVisible();
     expect(Math.round((await summary.boundingBox())!.width)).toBe(320);
+    await expect(summary.getByRole('button', { name: 'Suggest an edit', exact: true })).toBeVisible();
     await summary.getByRole('button', { name: /Christmas Day/ }).tap();
     const details = page.getByRole('dialog', { name: /^Christmas Day/ });
     await expect(details).toBeVisible();

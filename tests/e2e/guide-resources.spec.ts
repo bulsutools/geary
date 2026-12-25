@@ -98,6 +98,7 @@ test('document offices are selected from the directory and link to matching map 
   expect(process.env.TURSO_DATABASE_URL).toMatch(/^file:/);
   const { createClient } = await import('@libsql/client');
   const db = createClient({ url: process.env.TURSO_DATABASE_URL! });
+  await db.execute('PRAGMA busy_timeout = 5000;');
   await db.execute({
     sql: 'INSERT OR IGNORE INTO map_locations (id, building_id, name, floor, category, keywords_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
     args: ['flores-hall::office-of-the-student-affairs-and-services', 'flores-hall', 'Office of the Student Affairs and Services (OSAS)', '2nd Floor', 'student-services', '[]', 999],

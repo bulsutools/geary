@@ -11,4 +11,5 @@ console.log('Rebuilding ACRE index...');
 const { rebuildAcreIndex } = await import('../src/lib/server/directories/acre');
 await rebuildAcreIndex();
 console.log('Done.');
+db.$client.close();
 process.exit(0);
