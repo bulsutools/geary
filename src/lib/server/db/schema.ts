@@ -1,4 +1,4 @@
-import { check, index, uniqueIndex, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {check, index, uniqueIndex, integer, real, sqliteTable, text, primaryKey } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 export const calendarMeta = sqliteTable('calendar_meta', {
@@ -31,6 +31,7 @@ export const mapConfig = sqliteTable('map_config', {
   showCampus2: integer('show_campus_2', { mode: 'boolean' }).notNull().default(true),
   viewBox: text('view_box').notNull(),
   perimeterPath: text('perimeter_path').notNull(),
+  labelsJson: text('labels_json').notNull().default('[]'),
   pathsJson: text('paths_json').notNull(),
   campus2PathsJson: text('campus_2_paths_json').notNull(),
 });
@@ -325,3 +326,13 @@ export const acreIndexState = sqliteTable('acre_index_state', {
 export const seedState = sqliteTable('cross_feature_state', {
   id: text('id').primaryKey(),
 });
+
+export const resourceCategories = sqliteTable('resource_categories', {
+  domain: text('domain').notNull(),
+  slug: text('slug').notNull(),
+  title: text('title').notNull(),
+  icon: text('icon').notNull().default('document'),
+  sortOrder: integer('sort_order').notNull().default(0),
+}, (table) => [
+  primaryKey({ columns: [table.domain, table.slug] }),
+]);

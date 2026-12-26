@@ -1,23 +1,38 @@
 <script lang="ts">
-  import { page } from '$app/state';
-  import { untrack } from 'svelte';
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
   import RowActions from '#lib/components/admin/RowActions.svelte';
-  import { control, primaryAction, secondaryAction, recordLink } from '#lib/components/admin/management-styles';
+  import { formatAdminDate, primaryAction, secondaryAction, recordLink } from '#lib/components/admin/management-styles';
   import { enhance } from '$app/forms';
-  import { Dialog, Popover } from 'bits-ui';
-  import { CATEGORY_ICON_PATHS, CATEGORY_ICONS, type CategoryIcon } from '../../../data/categories';
+  import { Button, Dialog, Popover } from 'bits-ui';
+  import { CATEGORY_ICON_PATHS, CATEGORY_ICONS, formatCategoryTitle, type CategoryIcon } from '../../../data/categories';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
   let query = $state('');
   let categoryFilter = $state('all');
-  let sortBy = $state<'title' | 'updated'>('title');
-  let sortDir = $state<'asc' | 'desc'>('asc');
   let pageIndex = $state(0);
   const filtersActive = $derived(Boolean(query.trim()) || categoryFilter !== 'all');
   const firstPage = () => (pageIndex = 0);
+
+  function toTitleCase(value: string): string {
+    return value
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  }
+
+  function displayCategoryTitle(slug: string, rawTitle?: string): string {
+    const base = rawTitle?.trim() || formatCategoryTitle(slug);
+    return toTitleCase(base) || formatCategoryTitle(slug);
+  }
+
+  const categoryTitleBySlug = $derived(
+    new Map(data.categories.map((cat) => [cat.slug, displayCategoryTitle(cat.slug, cat.title)])),
+  );
 
   function clearFilters() {
     query = '';
@@ -29,6 +44,9 @@
   let categoryNotice = $state<string | null>(null);
   let categoryIconDrafts = $state<Record<string, CategoryIcon>>({});
   let openIconPicker = $state<string | null>(null);
+  let addingCategory = $state(false);
+  let newCategoryTitle = $state('');
+  let newCategoryIcon = $state<CategoryIcon>('document');
 
   $effect(() => {
     const next: Record<string, CategoryIcon> = {};
@@ -43,20 +61,16 @@
     const list = data.articles.filter((a) => {
       if (categoryFilter !== 'all' && a.category !== categoryFilter) return false;
       if (!q) return true;
+      const catTitle = (categoryTitleBySlug.get(a.category) ?? formatCategoryTitle(a.category)).toLowerCase();
       return (
         a.title.toLowerCase().includes(q) ||
         a.slug.toLowerCase().includes(q) ||
-        a.category.toLowerCase().includes(q)
+        a.category.toLowerCase().includes(q) ||
+        catTitle.includes(q)
       );
     });
 
-    const dir = sortDir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => {
-      if (sortBy === 'updated') {
-        return a.updatedDate.localeCompare(b.updatedDate) * dir || a.title.localeCompare(b.title);
-      }
-      return a.title.localeCompare(b.title) * dir;
-    });
+    return [...list].sort((a, b) => a.title.localeCompare(b.title));
   });
 </script>
 
@@ -67,29 +81,17 @@
 
   <ManagementToolbar bind:query searchLabel="Search student guides" onSearch={firstPage} onReset={filtersActive ? clearFilters : undefined}>
     {#snippet actions()}
-      <button type="button" class={secondaryAction} onclick={() => {
+      <Button.Root type="button" class={secondaryAction} onclick={() => {
         categoryNotice = null;
+        addingCategory = false;
         categoriesModalOpen = true;
-      }}>Edit categories</button>
+      }}>Edit categories</Button.Root>
       <a href="/admin/articles/new" class={primaryAction}>New article</a>
     {/snippet}
 
     {#snippet filters()}
-      <select bind:value={categoryFilter} onchange={firstPage} aria-label="Filter by category" class={control}>
-        <option value="all">All categories</option>
-        {#each data.categories as cat (cat.slug)}
-          <option value={cat.slug}>{cat.title}</option>
-        {/each}
-      </select>
-      <select bind:value={sortBy} onchange={firstPage} aria-label="Sort articles by" class={control}>
-        <option value="title">Sort: Title</option>
-        <option value="updated">Sort: Updated</option>
-      </select>
-      <button type="button" aria-label={sortDir === 'asc' ? 'Sort descending' : 'Sort ascending'}
-        class="size-11 cursor-pointer rounded-lg border border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-subtle"
-        onclick={() => { sortDir = sortDir === 'asc' ? 'desc' : 'asc'; firstPage(); }}>
-        {sortDir === 'asc' ? '↑' : '↓'}
-      </button>
+      <AdminSelect bind:value={categoryFilter} label="Filter by category" onChange={firstPage}
+        options={{ all: 'All categories', ...Object.fromEntries(data.categories.map((cat) => [cat.slug, displayCategoryTitle(cat.slug, cat.title)])) }} />
     {/snippet}
   </ManagementToolbar>
 
@@ -97,19 +99,28 @@
     label="Student guides"
     rows={filtered}
     rowKey={(article) => article.slug}
-    columns={['Title', 'Category', 'Updated', { label: 'Actions', class: 'w-20 text-right' }]}
+    columns={[
+      { label: 'Title', sortBy: (article) => article.title },
+      { label: 'Category', sortBy: (article) => categoryTitleBySlug.get(article.category) ?? formatCategoryTitle(article.category) },
+      { label: 'Updated', sortBy: (article) => article.updatedDate },
+      { label: 'Actions', class: 'w-20 text-right' },
+    ]}
     empty="No student guides yet."
     noResults={filtersActive && data.articles.length > 0}
+    initialSortColumn={0}
+    initialSortDir="asc"
     bind:pageIndex
   >
     {#snippet cells(article)}
       {@const href = `/admin/articles/${article.slug}`}
+      {@const categoryLabel = categoryTitleBySlug.get(article.category) ?? formatCategoryTitle(article.category)}
       <td class="min-w-64">
         <a {href} class={recordLink}>{article.title}</a>
-        <p class="mt-0.5 max-w-52 truncate text-xs text-ink-muted sm:max-w-80" title={`/guides/${article.slug}`}>/guides/{article.slug}</p>
       </td>
-      <td class="text-ink-secondary">{article.category}</td>
-      <td class="whitespace-nowrap text-ink-secondary">{article.updatedDate}</td>
+      <td class="text-ink-secondary">{categoryLabel}</td>
+      <td class="whitespace-nowrap text-ink-secondary">
+        <time datetime={article.updatedDate} title={article.updatedDate}>{formatAdminDate(article.updatedDate)}</time>
+      </td>
       <td class="text-right">
         <RowActions label={article.title} editHref={href} action="?/delete" fields={{ slug: article.slug }} confirmation="Delete this student guide?" />
       </td>
@@ -119,21 +130,114 @@
 
 <Dialog.Root bind:open={categoriesModalOpen}>
   <Dialog.Portal>
-    <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
-    <Dialog.Content class="fixed left-1/2 top-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
+    <Dialog.Overlay class="geary-backdrop fixed inset-0 z-50 bg-black/50" />
+    <Dialog.Content class="geary-popover fixed left-1/2 top-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
       <div class="flex items-center justify-between gap-3">
         <Dialog.Title class="font-heading text-lg font-bold text-ink-primary">
           Edit Categories
         </Dialog.Title>
-        <Dialog.Close type="button" aria-label="Close" class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink-primary">
-          ✕
-        </Dialog.Close>
+        <div class="flex items-center gap-2">
+          <Button.Root
+            type="button"
+            onclick={() => {
+              addingCategory = !addingCategory;
+              newCategoryTitle = '';
+              newCategoryIcon = 'document';
+            }}
+            class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border-strong bg-surface-card px-2.5 text-xs font-semibold text-ink-primary hover:bg-surface-subtle"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-3.5"><path d="M10 4v12M4 10h12" /></svg>
+            Add category
+          </Button.Root>
+          <Dialog.Close type="button" aria-label="Close" class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink-primary">
+            ✕
+          </Dialog.Close>
+        </div>
       </div>
 
       {#if categoryNotice}
         <p class="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
           {categoryNotice}
         </p>
+      {/if}
+
+      {#if addingCategory}
+        <form
+          method="POST"
+          action="?/addCategory"
+          use:enhance={() => {
+            return async ({ result, update }) => {
+              await update();
+              if (result.type === 'success') {
+                categoryNotice = `Added category "${toTitleCase(newCategoryTitle)}".`;
+                newCategoryTitle = '';
+                newCategoryIcon = 'document';
+                addingCategory = false;
+              }
+            };
+          }}
+          class="mt-4 grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-brand-crimson/40 bg-brand-crimson-wash/30 p-2.5"
+        >
+          <input type="hidden" name="icon" value={newCategoryIcon} />
+          <Popover.Root
+            open={openIconPicker === '__new__'}
+            onOpenChange={(open) => {
+              openIconPicker = open ? '__new__' : null;
+            }}
+          >
+            <Popover.Trigger
+              type="button"
+              aria-label="Choose icon for new category"
+              title={newCategoryIcon}
+              class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-strong bg-brand-crimson-wash text-brand-crimson hover:border-brand-crimson"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5">
+                <path d={CATEGORY_ICON_PATHS[newCategoryIcon]} />
+              </svg>
+            </Popover.Trigger>
+            <Popover.Content
+              align="start"
+              sideOffset={6}
+              class="geary-popover z-[60] grid w-52 grid-cols-5 gap-1.5 rounded-xl border border-border-subtle bg-surface-card p-2 shadow-xl"
+            >
+              {#each CATEGORY_ICONS as iconOption (iconOption)}
+                <Button.Root
+                  type="button"
+                  title={iconOption}
+                  aria-label={iconOption}
+                  onclick={() => {
+                    newCategoryIcon = iconOption;
+                    openIconPicker = null;
+                  }}
+                  class={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+                    newCategoryIcon === iconOption
+                      ? 'border-brand-crimson bg-brand-crimson-wash text-brand-crimson'
+                      : 'border-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'
+                  }`}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5">
+                    <path d={CATEGORY_ICON_PATHS[iconOption]} />
+                  </svg>
+                </Button.Root>
+              {/each}
+            </Popover.Content>
+          </Popover.Root>
+          <input
+            type="text"
+            name="title"
+            bind:value={newCategoryTitle}
+            placeholder="New category name"
+            required
+            aria-label="New category name"
+            class="h-9 min-w-0 w-full rounded-lg border border-border-strong bg-surface-card px-2.5 text-sm text-ink-primary"
+          />
+          <Button.Root
+            type="submit"
+            class="h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-95"
+          >
+            Add
+          </Button.Root>
+        </form>
       {/if}
 
       <div class="mt-4 min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
@@ -147,6 +251,7 @@
           </div>
           {#each data.categories as cat (cat.slug)}
             {@const currentIcon = categoryIconDrafts[cat.slug] ?? cat.icon}
+            {@const titleCaseName = displayCategoryTitle(cat.slug, cat.title)}
             <form
               method="POST"
               action="?/saveCategory"
@@ -154,7 +259,7 @@
                 return async ({ result, update }) => {
                   await update();
                   if (result.type === 'success') {
-                    categoryNotice = `Saved category "${cat.slug}".`;
+                    categoryNotice = `Saved category "${titleCaseName}".`;
                   }
                 };
               }}
@@ -170,7 +275,7 @@
               >
                 <Popover.Trigger
                   type="button"
-                  aria-label={`Choose icon for ${cat.title}`}
+                  aria-label={`Choose icon for ${titleCaseName}`}
                   title={currentIcon}
                   class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-strong bg-brand-crimson-wash text-brand-crimson hover:border-brand-crimson"
                 >
@@ -184,7 +289,7 @@
                   class="geary-popover z-[60] grid w-52 grid-cols-5 gap-1.5 rounded-xl border border-border-subtle bg-surface-card p-2 shadow-xl"
                 >
                   {#each CATEGORY_ICONS as iconOption (iconOption)}
-                    <button
+                    <Button.Root
                       type="button"
                       title={iconOption}
                       aria-label={iconOption}
@@ -201,24 +306,24 @@
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5">
                         <path d={CATEGORY_ICON_PATHS[iconOption]} />
                       </svg>
-                    </button>
+                    </Button.Root>
                   {/each}
                 </Popover.Content>
               </Popover.Root>
               <input
                 type="text"
-                name="nextSlug"
-                value={cat.slug}
+                name="nextTitle"
+                value={titleCaseName}
                 required
-                aria-label={`Category slug for ${cat.title}`}
+                aria-label={`Category name for ${titleCaseName}`}
                 class="h-9 min-w-0 w-full rounded-lg border border-border-strong bg-surface-card px-2.5 text-sm text-ink-primary"
               />
-              <button
+              <Button.Root
                 type="submit"
                 class="h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-95"
               >
                 Save
-              </button>
+              </Button.Root>
             </form>
           {/each}
         {/if}

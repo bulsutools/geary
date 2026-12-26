@@ -17,6 +17,7 @@ import {
   type DirectorySource,
 } from '#lib/directory-schema';
 import { CATEGORY_ICONS, type CategoryIcon } from '../../../../data/categories';
+import { isRetiredStandaloneDirectorySlug, renamedDirectorySlug } from '#lib/directory-collections';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import { directoryCollections, directoryRecords } from '#lib/server/db/schema';
@@ -31,6 +32,10 @@ export async function createDirectoryCollection(
     description: string;
     icon: CategoryIcon;
     sources: DirectorySource[];
+    columns?: DirectoryColumn[];
+    notes?: string;
+    showEntryDetails?: boolean;
+    updatedDate?: string;
   },
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
@@ -40,6 +45,9 @@ export async function createDirectoryCollection(
   const description = input.description.trim();
   if (!slugPattern.test(slug)) {
     throw new Error('Slug must use lowercase letters, numbers, and hyphens only.');
+  }
+  if (slug === 'new' || slug === 'university-documents' || isRetiredStandaloneDirectorySlug(slug) || renamedDirectorySlug(slug)) {
+    throw new Error('This slug is reserved. Choose a different URL slug.');
   }
   if (!title || !description) {
     throw new Error('Title and description are required.');
@@ -66,8 +74,10 @@ export async function createDirectoryCollection(
       title,
       description,
       icon,
-      columnsJson: JSON.stringify(defaultColumns),
-      updatedDate: today,
+      columnsJson: JSON.stringify(directoryColumnsSchema.parse(input.columns ?? defaultColumns)),
+      notes: z.string().trim().max(6000).parse(input.notes ?? '') || null,
+      showEntryDetails: input.showEntryDetails ?? false,
+      updatedDate: input.updatedDate && /^\d{4}-\d{2}-\d{2}$/.test(input.updatedDate) ? input.updatedDate : today,
       sourcesJson: JSON.stringify(sources),
     });
   });

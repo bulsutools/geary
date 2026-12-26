@@ -260,6 +260,20 @@
       "when": 1798120800000,
       "tag": "0036_remove_freshness_and_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1798124400000,
+      "tag": "0037_resource_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1798128000000,
+      "tag": "0038_map_labels",
+      "breakpoints": true
     }
   ]
 }

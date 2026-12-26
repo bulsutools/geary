@@ -8,7 +8,7 @@ import { buildBreadcrumbJsonLd } from '#lib/seo';
 import { requestOrigin } from '#lib/seo-runtime';
 import { getDb } from '#lib/server/db';
 import { logServerError } from '#lib/server/log';
-import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
+import { loadDocumentBySlugFromDb, loadDocumentCategories } from '#lib/server/repositories/documents';
 import { loadDocumentOffices } from '#lib/server/document-offices';
 import { savedOfficeMapHref } from '#lib/document-map-links';
 import { collectDocumentReferenceHrefs } from '#lib/document-reference-hrefs';
@@ -24,12 +24,14 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     offices: Awaited<ReturnType<typeof loadDocumentOffices>>['offices'];
     buildings: Awaited<ReturnType<typeof loadDocumentOffices>>['buildings'];
     related: Awaited<ReturnType<typeof loadPublicRelationshipsForEntity>>;
+    documentCategories: Awaited<ReturnType<typeof loadDocumentCategories>>;
   };
   try {
     const db = await getDb(platform?.env);
-    const [doc, { offices, buildings }] = await Promise.all([
+    const [doc, { offices, buildings }, documentCategories] = await Promise.all([
       loadDocumentBySlugFromDb(params.slug, platform?.env, db),
       loadDocumentOffices(platform?.env, db),
+      loadDocumentCategories(platform?.env, db),
     ]);
     const indexed = doc
       ? await loadPublicRelationshipsForEntity('document:' + doc.slug, platform?.env, db).catch((err) => {
@@ -48,19 +50,19 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
           return [];
         })
       : [];
-    loaded = { doc, offices, buildings, related: mergeRelatedActions(indexed, linked) };
+    loaded = { doc, offices, buildings, related: mergeRelatedActions(indexed, linked), documentCategories };
   } catch (err) {
     logServerError(err, { scope: 'documents.detail.load', route: url.pathname });
     error(503, 'This document is temporarily unavailable. Please try again shortly.');
   }
-  const { doc, offices, buildings, related } = loaded;
+  const { doc, offices, buildings, related, documentCategories } = loaded;
   if (!doc) {
     error(404, 'Document not found');
   }
 
   const baseOrigin = requestOrigin(url);
   const documentUrl = new URL(`/documents/${doc.slug}`, baseOrigin).href;
-  const categoryMeta = getDocumentCategoryMeta(doc.category);
+  const categoryMeta = getDocumentCategoryMeta(doc.category, documentCategories);
   const updatedDate = new Date(doc.updatedDate);
   function locationParts(text: string, officeId?: string, legacyHref?: string) {
     const office = offices.find(({ id }) => id === officeId);

@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   return {
     cardResources: await loadGuideCardResources(article.html, platform?.env).catch(() => []),
     saved: url.searchParams.get('saved') === '1',
-    categories: dynamicCategories.map((c) => c.slug),
+    categories: dynamicCategories.map((c) => ({ slug: c.slug, title: c.title })),
     article: {
       slug: article.slug,
       title: article.data.title,
@@ -59,3 +59,4 @@ export const actions: Actions = {
     }
   },
 };
+

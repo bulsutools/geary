@@ -6,6 +6,8 @@ import { directoryEntities, directoryRelationships } from '#lib/server/db/schema
 
 type WriteDb = Pick<GearyDb, 'select' | 'insert' | 'delete' | 'update'>;
 
+export const pendingAcreRebuild = 'acre-rebuild-pending';
+
 export function resourceEntityId(href: string) {
   const ref = contextualTarget(href);
   return ref && entityIdFor(ref);

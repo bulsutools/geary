@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import { Dialog } from 'bits-ui';
   import AdminResourcePicker from '#lib/components/AdminResourcePicker.svelte';
   import { domainLabels, type Domain, type GearyResource } from '#lib/geary-resources';
@@ -287,9 +288,8 @@
           <Dialog.Title class="font-heading text-lg font-bold">Insert Geary resource</Dialog.Title>
           <Dialog.Description class="text-sm text-ink-secondary">Choose a Geary resource. The card will appear below the current block.</Dialog.Description>
           <label class="grid gap-1 text-sm">Resource type
-            <select class="rounded-lg border border-border-strong bg-canvas-paper px-3 py-2" bind:value={domain} onchange={resetDestination}>
-              {#each Object.entries(domainLabels) as [value, name] (value)}<option {value}>{name}</option>{/each}
-            </select>
+            <AdminSelect label="Resource type" bind:value={domain} options={domainLabels} onChange={resetDestination}
+              class="rounded-lg border border-border-strong bg-canvas-paper px-3 py-2" />
           </label>
           {#key domain}
             <AdminResourcePicker resources={destinations} {domain} value={resourceId} {loading} {failed}

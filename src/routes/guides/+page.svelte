@@ -11,7 +11,7 @@
     const param = page.url.searchParams.get('category');
     return param && data.categories.some((category) => category.slug === param)
       ? param
-      : (data.categories[0]?.slug ?? '');
+      : 'all';
   });
 
   let activeCategory = $state(untrack(() => initialCategory));
@@ -69,6 +69,18 @@
       Browse practical guides to enrollment, academics, scholarships, and student life at BulSU.
     </p>
     <div role="group" aria-label="Filter student guides by category" class="mt-6 flex min-w-0 items-center gap-2 max-md:overflow-x-auto max-md:py-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:flex-wrap md:justify-center">
+      <button
+        type="button"
+        aria-pressed={activeCategory === 'all'}
+        onclick={() => (activeCategory = 'all')}
+        class={`cursor-pointer whitespace-nowrap rounded-full max-md:shrink-0 border px-4 py-1.5 text-sm font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+          activeCategory === 'all'
+            ? 'border-brand-crimson-solid bg-brand-crimson-solid text-white'
+            : 'border-border-subtle bg-surface-card text-ink-primary hover:border-brand-crimson'
+        }`}
+      >
+        All Guides
+      </button>
       {#each data.categories as category (category.slug)}
         <button
           type="button"

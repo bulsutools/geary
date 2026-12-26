@@ -1,17 +1,22 @@
 <script lang="ts">
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import { getContext, onMount, tick } from 'svelte';
-  import { Dialog, DropdownMenu } from 'bits-ui';
+  import { Button, Dialog, DropdownMenu } from 'bits-ui';
+  import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import { page } from '$app/state';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
-  import type { CampusCollege, CampusLocation, LocationCategory } from '#lib/map-types';
+  import type { CampusCollege, CampusLabel, CampusLocation, LocationCategory } from '#lib/map-types';
   import { DEFAULT_MAP_VIEWBOX, getCollegeShortLabel, getLocationType, groupLocationsByFloor, type ViewBoxRect } from '#lib/map-search';
   import {
     clientPointToSvg,
     computeCentroid,
+    estimateDominantAngle,
     parseEditableVertices,
+    parseMultiSubpathPolygons,
     rectToSvgPath,
+    serializeMultiSubpathPolygons,
     serializeVertices,
     translateSvgPath,
     type MapPoint,
@@ -21,9 +26,10 @@
   const registerWorkspaceActions = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
   onMount(() => registerWorkspaceActions(mapSaveControls));
 
-  type ToolMode = 'select' | 'rect' | 'polygon' | 'path' | 'gate' | 'building-entrance';
+  type ToolMode = 'label' | 'select' | 'rect' | 'polygon' | 'path' | 'gate' | 'building-entrance';
   type Selection =
     | { type: 'building'; id: string }
+    | { type: 'label'; index: number; placement: number }
     | { type: 'park'; index: number }
     | { type: 'gate'; index: number }
     | { type: 'path'; group: 'main' | 'campus2'; index: number }
@@ -34,6 +40,7 @@
     parks: { label: 'Parks', search: 'parks', icon: 'M12 22v-5M12 2l-5 7h3l-5 7h14l-5-7h3z' },
     gates: { label: 'Gates', search: 'gates', icon: 'M3 21V5h4v16m10 0V5h4v16M7 8h10M7 17h10M12 8v9' },
     entrances: { label: 'Building entrances', search: 'entrances', icon: 'M13 4h6v16h-6M4 12h11m-4-4 4 4-4 4' },
+    labels: { label: 'Labels', search: 'labels', icon: 'M4 7V4h16v3M12 4v16M8 20h8' },
     walkways: { label: 'Walkways', search: 'walkways', icon: 'M4 20c10 0 3-16 13-16m-7 16c10 0 3-16 11-16' },
   } as const;
   type FeatureType = keyof typeof featureTypes;
@@ -46,15 +53,15 @@
   }
   type CreationTool = Exclude<ToolMode, 'select'>;
   const drawingTools = [
-    { id: 'rect', label: 'Rectangle', activeLabel: 'Draw rectangle' },
-    { id: 'polygon', label: 'Polygon', activeLabel: 'Draw polygon' },
-    { id: 'path', label: 'Walkway', activeLabel: 'Draw walkway' },
+    { id: 'rect', label: 'Rectangle', activeLabel: 'Draw rectangle', icon: 'M4 6h16v12H4z' },
+    { id: 'polygon', label: 'Polygon', activeLabel: 'Draw polygon', icon: 'M12 3 21 9l-3.5 11h-11L3 9z' },
+    { id: 'path', label: 'Walkway', activeLabel: 'Draw walkway', icon: 'M4 20c10 0 3-16 13-16m-7 16c10 0 3-16 11-16' },
   ] as const;
   const markerTools = [
-    { id: 'gate', label: 'Gate', activeLabel: 'Add gate' },
-    { id: 'building-entrance', label: 'Building entrance', activeLabel: 'Add building entrance' },
+    { id: 'label', label: 'Label', activeLabel: 'Add label', icon: featureTypes.labels.icon },
+    { id: 'gate', label: 'Gate', activeLabel: 'Add gate', icon: 'M3 21V5h4v16m10 0V5h4v16M7 8h10M7 17h10M12 8v9' },
+    { id: 'building-entrance', label: 'Building entrance', activeLabel: 'Add building entrance', icon: 'M13 4h6v16h-6M4 12h11m-4-4 4 4-4 4' },
   ] as const;
-  type ToolOption = { id: CreationTool; label: string; activeLabel: string };
   const toolButton = 'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-45';
   const activeTool = 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson';
   const inactiveTool = 'border-border-subtle bg-canvas-paper text-ink-secondary hover:border-brand-crimson hover:text-ink-primary';
@@ -71,6 +78,7 @@
     svgPath: string;
     centerX: number;
     centerY: number;
+    labelTransform?: { scale: number; rotation: number };
   }
 
   const { data, form }: PageProps = $props();
@@ -92,6 +100,10 @@
   let stagedX = $state(0);
   let stagedY = $state(0);
   let stagedName = $state('');
+  let labelScale = $state(1);
+  let labelRotation = $state(0);
+  let labelBounds = $state<{ x: number; y: number; width: number; height: number; unit: number }>();
+  let dragStartDistance = 0;
   let stagedShortLabel = $state('');
   let stagedInteractive = $state(true);
   let stagedFloors = $state('');
@@ -115,8 +127,12 @@
     | 'center'
     | 'move-shape'
     | 'pending-move'
+    | 'label-scale'
+    | 'label-rotate'
     | 'pending-scale'
     | 'pending-rotate'
+    | 'selected-rotate'
+    | 'selected-scale'
     | 'pending-vertex'
     | 'pending-gate'
     | null
@@ -130,8 +146,10 @@
   let dragRotateCenter = $state<MapPoint | null>(null);
   let dragStartAngle = $state(0);
   let pendingRotation = $state(0);
+  let selectedRotation = $state(0);
   let dragBaseRotation = $state(0);
   let dragBaseLocalPoints = $state<MapPoint[]>([]);
+  let dragBaseRings = $state<MapPoint[][]>([]);
 
   function rotatePoint(p: MapPoint, center: MapPoint, angle: number): MapPoint {
     const cos = Math.cos(angle);
@@ -157,6 +175,20 @@
     dragBasePoints = pendingParsed.points.map((p) => ({ ...p }));
   }
 
+  function startSelectedRotate(e: PointerEvent) {
+    if (!selectedPolygons || !selectedBounds) return;
+    e.stopPropagation();
+    const pt = clientPointToSvg(viewport.svgEl ?? null, e.clientX, e.clientY);
+    if (!pt) return;
+    const center = { x: selectedBounds.cx, y: selectedBounds.cy };
+    dragKind = 'selected-rotate';
+    dragRotateCenter = center;
+    dragStartAngle = Math.atan2(pt.y - center.y, pt.x - center.x);
+    dragBaseRotation = selectedRotation;
+    dragBaseRings = selectedPolygons.map((ring) => ring.map((p) => ({ ...p })));
+    dragSnapshot = geometrySnapshot();
+  }
+
   const inspectorButton = 'inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-border-subtle px-2.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-50';
   const inspectorField = 'min-w-0 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm';
   type BuildingDetailField = 'name' | 'shortLabel' | 'floors' | 'summary';
@@ -173,6 +205,9 @@
   function startDetailEdit(field: BuildingDetailField) {
     detailBefore = { name: stagedName, shortLabel: stagedShortLabel, floors: stagedFloors, summary: stagedSummary }[field];
     editingDetail = field;
+    if (field === 'name' && selection?.type === 'label') {
+      void tick().then(() => document.querySelector<HTMLInputElement>('input[aria-label="Label name"]')?.select());
+    }
   }
 
   function detailEditKeys(event: KeyboardEvent, multiline = false) {
@@ -192,7 +227,7 @@
   let locationSaving = $state(false);
   let locationError = $state('');
   let locationTrigger: HTMLButtonElement | undefined;
-  let addLocationButton = $state<HTMLButtonElement>();
+  let addLocationButton = $state<HTMLElement | null>(null);
   let buildingContentRefreshes = 0;
 
   // Locations & colleges forms
@@ -215,7 +250,27 @@
   let newFloors = $state('');
   let newSummary = $state('');
 
+  function resetPendingDraft() {
+    newId = '';
+    newName = '';
+    newShortLabel = '';
+    newInteractive = true;
+    newFloors = '';
+    newSummary = '';
+  }
+
+  function discardPendingShape() {
+    pendingShape = null;
+    resetPendingDraft();
+  }
+
+  const handlePendingSubmit = () => async ({ update, result }: { update: (opts?: { reset?: boolean }) => Promise<void>; result: { type: string } }) => {
+    await update({ reset: false });
+    if (result.type === 'success') discardPendingShape();
+  };
+
   let deletedBuildingIds = $state<string[]>([]);
+  let stagedLabels = $state<CampusLabel[]>([]);
   let deletedParkIds = $state<number[]>([]);
   let deletedGateIds = $state<number[]>([]);
   let newEntrances = $state<Array<{ id: number; name: string; x: number; y: number; kind: 'building-entrance' }>>([]);
@@ -241,8 +296,9 @@
   let gateEdits = $state<Record<number, { name: string; x: number; y: number }>>({});
 
   $effect(() => {
-    const { paths, campus2Paths } = data;
+    const { paths, campus2Paths, labels } = data;
     if (buildingContentRefreshes) return;
+    stagedLabels = [...labels];
     stagedPaths = [...paths];
     stagedCampus2Paths = [...campus2Paths];
     deletedBuildingIds = [];
@@ -316,6 +372,25 @@
       ? visibleBuildings.find((b) => b.id === sel.id) ?? null
       : null;
   });
+  const selectedLabel = $derived(selection?.type === 'label' ? stagedLabels[selection.index] : undefined);
+  const currentLabels = $derived.by(() => {
+    const sel = selection;
+    if (sel?.type !== 'label' || !selectedLabel) return stagedLabels;
+    return stagedLabels.map((label, index) => index !== sel.index ? label : {
+      ...label,
+      name: stagedName.trim() || label.name,
+      placements: label.placements.map((point, i) =>
+        i === sel.placement ? {
+          ...point,
+          x: stagedX,
+          y: stagedY,
+          rotation: labelRotation,
+          ...(labelScale !== 1 || point.scale !== undefined ? { scale: labelScale } : {}),
+        } : point),
+    });
+  });
+  const labelsDirty = $derived(JSON.stringify(currentLabels) !== JSON.stringify(data.labels));
+
   const selectedPark = $derived.by(() => {
     const sel = selection;
     return sel?.type === 'park' ? visibleParks[sel.index] ?? null : null;
@@ -328,6 +403,30 @@
   const editablePath = $derived(
     selection && selection.type !== 'gate' ? parseEditableVertices(stagedPath) : null,
   );
+
+  const selectedPolygons = $derived(
+    selection && (selection.type === 'building' || selection.type === 'park')
+      ? parseMultiSubpathPolygons(stagedPath)
+      : null,
+  );
+
+  const selectedBounds = $derived.by(() => {
+    const outer = selectedPolygons?.[0];
+    if (!outer || outer.length === 0) return null;
+    const center = computeCentroid(outer);
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const p of outer) {
+      const lp = rotatePoint(p, center, -selectedRotation);
+      if (lp.x < minX) minX = lp.x;
+      if (lp.y < minY) minY = lp.y;
+      if (lp.x > maxX) maxX = lp.x;
+      if (lp.y > maxY) maxY = lp.y;
+    }
+    return { minX, minY, maxX, maxY, cx: center.x, cy: center.y };
+  });
 
   const pendingParsed = $derived(
     pendingShape?.kind === 'closed' && pendingShape.svgPath
@@ -364,22 +463,43 @@
     ];
   });
 
-  const pendingTransformHandles = $derived.by(() => {
-    if (!pendingBounds) return [] as Array<{ id: TransformHandle; x: number; y: number; cursor: string }>;
-    const { minX, minY, maxX, maxY } = pendingBounds;
+  function startSelectedScale(e: PointerEvent, handle: TransformHandle) {
+    if (!selectedPolygons || !selectedBounds) return;
+    e.stopPropagation();
+    const center = { x: selectedBounds.cx, y: selectedBounds.cy };
+    dragKind = 'selected-scale';
+    dragHandle = handle;
+    dragRotateCenter = center;
+    dragBaseRotation = selectedRotation;
+    dragBaseBounds = { minX: selectedBounds.minX, minY: selectedBounds.minY, maxX: selectedBounds.maxX, maxY: selectedBounds.maxY };
+    dragBaseRings = selectedPolygons.map((ring) => ring.map((p) => rotatePoint(p, center, -selectedRotation)));
+    dragSnapshot = geometrySnapshot();
+  }
+
+  function transformHandlesForBounds(bounds: { minX: number; minY: number; maxX: number; maxY: number }) {
+    const { minX, minY, maxX, maxY } = bounds;
     const midX = (minX + maxX) / 2;
     const midY = (minY + maxY) / 2;
-    const handles: Array<{ id: TransformHandle; x: number; y: number; cursor: string }> = [
-      { id: 'nw', x: minX, y: minY, cursor: 'cursor-nwse-resize' },
-      { id: 'n', x: midX, y: minY, cursor: 'cursor-ns-resize' },
-      { id: 'ne', x: maxX, y: minY, cursor: 'cursor-nesw-resize' },
-      { id: 'e', x: maxX, y: midY, cursor: 'cursor-ew-resize' },
-      { id: 'se', x: maxX, y: maxY, cursor: 'cursor-nwse-resize' },
-      { id: 's', x: midX, y: maxY, cursor: 'cursor-ns-resize' },
-      { id: 'sw', x: minX, y: maxY, cursor: 'cursor-nesw-resize' },
-      { id: 'w', x: minX, y: midY, cursor: 'cursor-ew-resize' },
+    return [
+      { id: 'nw' as TransformHandle, x: minX, y: minY, cursor: 'cursor-nwse-resize' },
+      { id: 'n' as TransformHandle, x: midX, y: minY, cursor: 'cursor-ns-resize' },
+      { id: 'ne' as TransformHandle, x: maxX, y: minY, cursor: 'cursor-nesw-resize' },
+      { id: 'e' as TransformHandle, x: maxX, y: midY, cursor: 'cursor-ew-resize' },
+      { id: 'se' as TransformHandle, x: maxX, y: maxY, cursor: 'cursor-nwse-resize' },
+      { id: 's' as TransformHandle, x: midX, y: maxY, cursor: 'cursor-ns-resize' },
+      { id: 'sw' as TransformHandle, x: minX, y: maxY, cursor: 'cursor-nesw-resize' },
+      { id: 'w' as TransformHandle, x: minX, y: midY, cursor: 'cursor-ew-resize' },
     ];
-    return handles;
+  }
+
+  const pendingTransformHandles = $derived.by(() => {
+    if (!pendingBounds) return [] as Array<{ id: TransformHandle; x: number; y: number; cursor: string }>;
+    return transformHandlesForBounds(pendingBounds);
+  });
+
+  const selectedTransformHandles = $derived.by(() => {
+    if (!selectedBounds) return [] as Array<{ id: TransformHandle; x: number; y: number; cursor: string }>;
+    return transformHandlesForBounds(selectedBounds);
   });
 
   function isNearPolygonStart(pt: MapPoint): boolean {
@@ -391,7 +511,9 @@
   function commitActiveEditsToMap() {
     const sel = selection;
     if (!sel) return;
-    if (sel.type === 'building') {
+    if (sel.type === 'label') {
+      stagedLabels = currentLabels;
+    } else if (sel.type === 'building') {
       const orig = data.buildings.find((b) => b.id === sel.id);
       if (!orig) return;
       const floors = stagedFloors.trim() ? Number(stagedFloors.trim()) : null;
@@ -473,6 +595,7 @@
   });
 
   const isStagedDirty = $derived(
+    labelsDirty ||
     isPathsDirty ||
       isCampus2PathsDirty ||
       isCurrentDirty ||
@@ -530,6 +653,7 @@
         .filter(([id]) => Number(id) > 0 && !deletedGateIds.includes(Number(id)))
         .map(([id, g]) => ({ id: Number(id), ...g })),
       deletedGateIds,
+      ...(labelsDirty ? { labels: currentLabels } : {}),
       ...(isPathsDirty ? { paths: stagedPaths } : {}),
       ...(isCampus2PathsDirty ? { campus2Paths: stagedCampus2Paths } : {}),
     });
@@ -540,7 +664,10 @@
     formEl?.requestSubmit();
   }
 
+  useUnsavedChangesGuard(() => isStagedDirty || Boolean(pendingShape));
+
   function discardStagedChanges() {
+    stagedLabels = [...data.labels];
     stagedPaths = [...data.paths];
     stagedCampus2Paths = [...data.campus2Paths];
     deletedBuildingIds = [];
@@ -578,6 +705,10 @@
     })),
     gates: markerRows.filter((_, index) => visibleGates[index]?.kind !== 'building-entrance'),
     entrances: markerRows.filter((_, index) => visibleGates[index]?.kind === 'building-entrance'),
+    labels: stagedLabels.map((label, index) => ({
+      key: `label:${label.id}`, name: label.name,
+      target: { type: 'label', index, placement: 0 }, type: 'labels',
+    })),
     walkways: [
       ...stagedPaths.map((_, index): FeatureRow => ({
         key: `main:${index}`, name: `Main Campus Walkway #${index + 1}`, target: { type: 'path', group: 'main', index }, type: 'walkways',
@@ -600,6 +731,7 @@
     const target = row.target;
     switch (target.type) {
       case 'building': selectBuilding(target.id); break;
+      case 'label': selectLabel(target.index, target.placement); break;
       case 'park': selectPark(target.index); break;
       case 'gate': selectGate(target.index); break;
       case 'path': selectPath(target.index, target.group); break;
@@ -607,6 +739,7 @@
   }
 
   function clearHistory() {
+    selectedRotation = 0;
     undoStack = [];
     redoStack = [];
   }
@@ -626,7 +759,45 @@
     }
   }
 
+  function geometrySnapshot(): HistorySnapshot {
+    return {
+      svgPath: stagedPath,
+      centerX: stagedX,
+      centerY: stagedY,
+      ...(selectedLabel ? { labelTransform: { scale: labelScale, rotation: labelRotation } } : {}),
+    };
+  }
+
+  $effect(() => {
+    const svg = viewport.svgEl;
+    if (!svg || tool !== 'select' || selection?.type !== 'label' || !currentLabels[selection.index]?.name) {
+      labelBounds = undefined;
+      return;
+    }
+    const text = svg.querySelector<SVGTextElement>('[data-active-label]');
+    if (!text || !svg.clientWidth || !svg.clientHeight) return;
+    const { x, y, width, height } = text.getBBox();
+    const unit = Math.max(viewport.viewBox.width / svg.clientWidth, viewport.viewBox.height / svg.clientHeight);
+    labelBounds = { x, y, width, height, unit };
+  });
+
+  function startLabelTransform(event: PointerEvent, kind: 'label-scale' | 'label-rotate') {
+    if (event.button !== 0) return;
+    const point = clientPointToSvg(viewport.svgEl ?? null, event.clientX, event.clientY);
+    if (!point) return;
+    event.stopPropagation();
+    viewport.svgEl?.setPointerCapture(event.pointerId);
+    dragSnapshot = geometrySnapshot();
+    dragKind = kind;
+    dragStartAngle = Math.atan2(point.y - stagedY, point.x - stagedX);
+    dragStartDistance = Math.hypot(point.x - stagedX, point.y - stagedY);
+  }
+
   function applySnapshot(snap: HistorySnapshot) {
+    if (snap.labelTransform) {
+      labelScale = snap.labelTransform.scale;
+      labelRotation = snap.labelTransform.rotation;
+    }
     stagedPath = snap.svgPath;
     stagedX = snap.centerX;
     stagedY = snap.centerY;
@@ -636,7 +807,7 @@
   function undo() {
     const prev = undoStack[undoStack.length - 1];
     if (!prev) return;
-    redoStack = [...redoStack, { svgPath: stagedPath, centerX: stagedX, centerY: stagedY }];
+    redoStack = [...redoStack, geometrySnapshot()];
     undoStack = undoStack.slice(0, -1);
     applySnapshot(prev);
   }
@@ -644,7 +815,7 @@
   function redo() {
     const next = redoStack[redoStack.length - 1];
     if (!next) return;
-    undoStack = [...undoStack, { svgPath: stagedPath, centerX: stagedX, centerY: stagedY }];
+    undoStack = [...undoStack, geometrySnapshot()];
     redoStack = redoStack.slice(0, -1);
     applySnapshot(next);
   }
@@ -670,6 +841,8 @@
     resetLocation();
     resetCollege();
     clearHistory();
+    const rings = parseMultiSubpathPolygons(b.svgPath);
+    if (rings?.[0]) selectedRotation = estimateDominantAngle(rings[0]);
   }
 
   function selectPark(index: number) {
@@ -682,6 +855,25 @@
     stagedPath = p.svgPath;
     stagedX = p.center.x;
     stagedY = p.center.y;
+    clearHistory();
+    const rings = parseMultiSubpathPolygons(p.svgPath);
+    if (rings?.[0]) selectedRotation = estimateDominantAngle(rings[0]);
+  }
+
+  function selectLabel(index: number, placement = 0) {
+    commitActiveEditsToMap();
+    const label = stagedLabels[index];
+    const point = label?.placements[placement];
+    if (!label || !point) return;
+    pendingShape = null;
+    editingDetail = null;
+    selection = { type: 'label', index, placement };
+    stagedName = label.name;
+    labelScale = point.scale ?? 1;
+    labelRotation = point.rotation;
+    stagedPath = '';
+    stagedX = point.x;
+    stagedY = point.y;
     clearHistory();
   }
 
@@ -828,7 +1020,7 @@
     event.stopPropagation();
     dragKind = 'move-shape';
     dragOrigin = pt;
-    dragSnapshot = { svgPath: stagedPath, centerX: stagedX, centerY: stagedY };
+    dragSnapshot = geometrySnapshot();
   }
 
   function handleCanvasPointerDown(event: PointerEvent) {
@@ -849,6 +1041,7 @@
       polyPoints = [...polyPoints, pt];
       return;
     }
+    if (tool === 'label') return;
     if (tool === 'gate' || tool === 'building-entrance') {
       commitActiveEditsToMap();
       selection = null;
@@ -860,9 +1053,38 @@
     viewport.handlePointerDown(event);
   }
 
+  function placeLabel(event: MouseEvent) {
+    if (tool !== 'label') return;
+    event.stopPropagation();
+    const pt = clientPointToSvg(viewport.svgEl ?? null, event.clientX, event.clientY);
+    if (!pt) return;
+    stagedLabels.push({ id: crypto.randomUUID(), name: 'New label', placements: [{ x: pt.x, y: pt.y, rotation: 0 }] });
+    tool = 'select';
+    selectLabel(stagedLabels.length - 1);
+    startDetailEdit('name');
+  }
+
   function handleCanvasPointerMove(event: PointerEvent) {
     const pt = clientPointToSvg(viewport.svgEl ?? null, event.clientX, event.clientY);
     if (pt) cursorPoint = pt;
+
+    if (pt && dragSnapshot?.labelTransform) {
+      const dx = pt.x - stagedX;
+      const dy = pt.y - stagedY;
+      if (dragKind === 'label-scale' && dragStartDistance > 0) {
+        const scale = dragSnapshot.labelTransform.scale * Math.hypot(dx, dy) / dragStartDistance;
+        labelScale = Math.max(0.25, Math.min(4, Math.round(scale * 100) / 100));
+        return;
+      }
+      if (dragKind === 'label-rotate') {
+        const delta = (Math.atan2(dy, dx) - dragStartAngle) * 180 / Math.PI;
+        const degrees = dragSnapshot.labelTransform.rotation + delta;
+        const snapped = event.shiftKey ? Math.round(degrees / 15) * 15 : degrees;
+        const normalized = snapped - 360 * Math.round(snapped / 360);
+        labelRotation = Math.round(normalized * 10) / 10;
+        return;
+      }
+    }
 
     if (dragKind === 'vertex' && pt && editablePath && dragVertexIdx >= 0) {
       const updated = editablePath.points.map((p, i) => (i === dragVertexIdx ? pt : p));
@@ -978,6 +1200,72 @@
       return;
     }
 
+    if (dragKind === 'selected-scale' && pt && dragBaseBounds && dragHandle && dragRotateCenter && dragBaseRings.length > 0) {
+      const localPt = rotatePoint(pt, dragRotateCenter, -dragBaseRotation);
+      const b = dragBaseBounds;
+      let nextMinX = b.minX;
+      let nextMaxX = b.maxX;
+      let nextMinY = b.minY;
+      let nextMaxY = b.maxY;
+      if (dragHandle.includes('w')) nextMinX = Math.min(localPt.x, b.maxX - 4);
+      if (dragHandle.includes('e')) nextMaxX = Math.max(localPt.x, b.minX + 4);
+      if (dragHandle.includes('n')) nextMinY = Math.min(localPt.y, b.maxY - 4);
+      if (dragHandle.includes('s')) nextMaxY = Math.max(localPt.y, b.minY + 4);
+
+      const oldW = Math.max(b.maxX - b.minX, 1);
+      const oldH = Math.max(b.maxY - b.minY, 1);
+      let newW = nextMaxX - nextMinX;
+      let newH = nextMaxY - nextMinY;
+      if (event.shiftKey && (dragHandle.length === 2)) {
+        const ratio = Math.max(newW / oldW, newH / oldH);
+        newW = oldW * ratio;
+        newH = oldH * ratio;
+        if (dragHandle.includes('w')) nextMinX = b.maxX - newW;
+        else nextMaxX = b.minX + newW;
+        if (dragHandle.includes('n')) nextMinY = b.maxY - newH;
+        else nextMaxY = b.minY + newH;
+      }
+
+      const scaledRings = dragBaseRings.map((ring) =>
+        ring.map((p) => {
+          const sx = nextMinX + ((p.x - b.minX) / oldW) * newW;
+          const sy = nextMinY + ((p.y - b.minY) / oldH) * newH;
+          const world = rotatePoint({ x: sx, y: sy }, dragRotateCenter!, dragBaseRotation);
+          return { x: Math.round(world.x * 10) / 10, y: Math.round(world.y * 10) / 10 };
+        }),
+      );
+      const center = computeCentroid(scaledRings[0]!);
+      stagedPath = serializeMultiSubpathPolygons(scaledRings);
+      stagedX = center.x;
+      stagedY = center.y;
+      updateSelectedPath(stagedPath);
+      return;
+    }
+
+    if (dragKind === 'selected-rotate' && pt && dragRotateCenter && dragBaseRings.length > 0) {
+      let delta = Math.atan2(pt.y - dragRotateCenter.y, pt.x - dragRotateCenter.x) - dragStartAngle;
+      if (event.shiftKey) {
+        const snap = Math.PI / 12; // 15 deg increments
+        delta = Math.round(delta / snap) * snap;
+      }
+      selectedRotation = dragBaseRotation + delta;
+      const rotatedRings = dragBaseRings.map((ring) =>
+        ring.map((p) => {
+          const world = rotatePoint(p, dragRotateCenter!, delta);
+          return {
+            x: Math.round(world.x * 10) / 10,
+            y: Math.round(world.y * 10) / 10,
+          };
+        }),
+      );
+      const center = computeCentroid(rotatedRings[0]!);
+      stagedPath = serializeMultiSubpathPolygons(rotatedRings);
+      stagedX = center.x;
+      stagedY = center.y;
+      updateSelectedPath(stagedPath);
+      return;
+    }
+
     if (
       dragKind === 'pending-rotate' &&
       pt &&
@@ -1035,7 +1323,9 @@
         dragSnapshot &&
         (dragSnapshot.svgPath !== stagedPath ||
           dragSnapshot.centerX !== stagedX ||
-          dragSnapshot.centerY !== stagedY)
+          dragSnapshot.centerY !== stagedY ||
+          (dragSnapshot.labelTransform && (dragSnapshot.labelTransform.scale !== labelScale ||
+            dragSnapshot.labelTransform.rotation !== labelRotation)))
       ) {
         pushSnapshot(dragSnapshot);
       }
@@ -1077,7 +1367,7 @@
       x: Math.round(((a.x + b.x) / 2) * 10) / 10,
       y: Math.round(((a.y + b.y) / 2) * 10) / 10,
     };
-    pushSnapshot({ svgPath: stagedPath, centerX: stagedX, centerY: stagedY });
+    pushSnapshot(geometrySnapshot());
     const nextPts = [...pts.slice(0, index + 1), mid, ...pts.slice(index + 1)];
     stagedPath = serializeVertices(nextPts, editablePath.closed);
     updateSelectedPath(stagedPath);
@@ -1087,18 +1377,42 @@
     if (!editablePath) return;
     const minPts = editablePath.closed ? 3 : 2;
     if (editablePath.points.length <= minPts) return;
-    pushSnapshot({ svgPath: stagedPath, centerX: stagedX, centerY: stagedY });
+    pushSnapshot(geometrySnapshot());
     const nextPts = editablePath.points.filter((_, i) => i !== index);
     stagedPath = serializeVertices(nextPts, editablePath.closed);
     updateSelectedPath(stagedPath);
   }
 </script>
 
-{#snippet inspectorHeader(name: string, kind: string, remove?: () => void, type?: FeatureType, meta?: string)}
+{#snippet inspectorHeader(name: string, kind: string, remove?: () => void, type?: FeatureType, meta?: string, editableName = false)}
   <div class="flex shrink-0 items-start justify-between gap-2 px-4 pt-3.5 pb-3">
-    <div class="min-w-0">
-      <h2 class="break-words font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl">{name}</h2>
-      {#if meta || (type && type !== 'walkways')}<p class="mt-0.5 text-xs text-ink-secondary">{meta ?? kind}</p>{/if}
+    <div class="min-w-0 grow">
+      {#if editableName && editingDetail === 'name'}
+        <input
+          aria-label={`${kind} name`}
+          bind:value={stagedName}
+          maxlength={kind === 'Label' ? 120 : undefined}
+          required
+          class="w-full rounded-md border border-brand-crimson bg-canvas-paper px-2 py-0.5 font-heading text-lg font-bold leading-snug text-ink-primary focus:outline-none lg:text-xl"
+          onblur={() => (editingDetail = null)}
+          onkeydown={(event) => detailEditKeys(event)}
+        />
+      {:else if editableName}
+        <h2 class="break-words font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl">
+          <Button.Root
+            type="button"
+            onclick={() => startDetailEdit('name')}
+            title={`Edit ${kind.toLowerCase()} name`}
+            class={inlineEditTrigger}
+          >
+            <span class="min-w-0 break-words">{name}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
+          </Button.Root>
+        </h2>
+      {:else}
+        <h2 class="break-words font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl">{name}</h2>
+      {/if}
+      {#if meta || type}<p class="mt-0.5 text-xs text-ink-secondary">{meta ?? kind}</p>{/if}
     </div>
     <div class="flex shrink-0 items-center gap-1">
       {#if remove}
@@ -1118,88 +1432,112 @@
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       {/if}
-      <button type="button" aria-label="Back to features" title="Back to features"
+      <Button.Root type="button" aria-label="Back to features" title="Back to features"
         class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
         onclick={() => { commitActiveEditsToMap(); selection = null; }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" />
         </svg>
-      </button>
+      </Button.Root>
     </div>
   </div>
 {/snippet}
 
 {#snippet featureButton(row: FeatureRow)}
-  <button type="button" onclick={() => openFeature(row)}
+  <Button.Root type="button" onclick={() => openFeature(row)}
     class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink-primary hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 text-ink-muted"><path d={featureTypes[row.type].icon} /></svg>
     <span class="min-w-0 grow break-words">{row.name}</span>
     {#if row.detail}<span class="shrink-0 text-xs font-normal tabular-nums text-ink-secondary">{row.detail}</span>{/if}
-  </button>
+  </Button.Root>
 {/snippet}
 
 
-{#snippet toolMenu(label: string, icon: string, options: readonly ToolOption[])}
-  {@const active = options.find(({ id }) => id === tool)}
-  <DropdownMenu.Root>
-    <DropdownMenu.Trigger type="button" class={`${toolButton} ${active ? activeTool : inactiveTool}`}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d={icon} /></svg>
-      <span>{active?.activeLabel ?? label}</span>
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="size-3 shrink-0"><path d="m5 7.5 5 5 5-5" /></svg>
-    </DropdownMenu.Trigger>
-    <DropdownMenu.Portal>
-      <DropdownMenu.Content align="start" sideOffset={5} class="geary-popover z-50 min-w-[var(--bits-dropdown-menu-anchor-width)] rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
-        <DropdownMenu.RadioGroup value={tool} onValueChange={(value) => {
-          const option = options.find(({ id }) => id === value);
-          if (option) setTool(option.id);
-        }}>
-          {#each options as option (option.id)}
-            <DropdownMenu.RadioItem value={option.id} class="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm text-ink-primary data-highlighted:bg-surface-subtle">
-              {option.label}
-              {#if tool === option.id}
-                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="size-4 text-brand-crimson"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>
-              {/if}
-            </DropdownMenu.RadioItem>
-          {/each}
-        </DropdownMenu.RadioGroup>
-      </DropdownMenu.Content>
-    </DropdownMenu.Portal>
-  </DropdownMenu.Root>
-{/snippet}
 
 {#snippet mapSaveControls()}
-  <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+  <div class="hidden w-full flex-wrap items-center gap-2 md:flex lg:w-auto">
     <span role="status" class={`mr-auto inline-flex lg:mr-0 items-center justify-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${
       isStagedDirty || pendingShape ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-canvas-paper text-ink-secondary'
     }`}>
       <span aria-hidden="true" class={`size-1.5 rounded-full ${isStagedDirty || pendingShape ? 'bg-brand-crimson' : 'bg-emerald-600 [.dark_&]:bg-emerald-400'}`}></span>
       {pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
     </span>
-    <button type="button" onclick={discardStagedChanges} disabled={!isStagedDirty} class={`${toolButton} ${inactiveTool} min-h-11`}>Discard</button>
-    <button type="button" onclick={saveStagedChanges} disabled={!isStagedDirty || pendingShape?.kind === 'building-entrance'}
-      class="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-50">Save changes</button>
+    <Button.Root type="button" onclick={discardStagedChanges} disabled={!isStagedDirty} class={`${toolButton} ${inactiveTool} min-h-11`}>Discard</Button.Root>
+    <Button.Root type="button" onclick={saveStagedChanges} disabled={!isStagedDirty || pendingShape?.kind === 'building-entrance'}
+      class="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-50">Save changes</Button.Root>
   </div>
 {/snippet}
 
-<div class="flex min-h-0 flex-1 flex-col gap-3">
+<div class="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-surface-card p-8 text-center md:hidden">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-10 text-ink-muted">
+    <path d="M9 18l-6 3V6l6-3m0 15 6 3m-6-18 6 3m0 15 6-3V3l-6 3m0 15V6" />
+  </svg>
+  <p class="font-heading text-base font-bold text-ink-primary">Campus map editor is not available on mobile.</p>
+  <p class="max-w-xs text-sm text-ink-secondary">Open this page on a tablet or desktop screen to edit campus map features.</p>
+</div>
+
+<div class="hidden min-h-0 flex-1 flex-col gap-3 md:flex">
     <div role="toolbar" aria-label="Map editing tools" class="flex flex-wrap items-center gap-1.5">
-      <button type="button" aria-pressed={tool === 'select'} onclick={() => setTool('select')} class={`${toolButton} ${tool === 'select' ? activeTool : inactiveTool}`}>
+      <Button.Root type="button" aria-pressed={tool === 'select'} onclick={() => setTool('select')} class={`${toolButton} ${tool === 'select' ? activeTool : inactiveTool}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m5 3 14 10-7 1.5-3 6z" /></svg>
         Select
-      </button>
-      {@render toolMenu('Draw', 'M4 20h4L20 8l-4-4L4 16Zm10-14 4 4', drawingTools)}
-      {@render toolMenu('Add marker', 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Zm-8-3v6m-3-3h6', markerTools)}
+      </Button.Root>
+      <div role="group" aria-label="Draw shapes" class="ml-0.5 flex flex-wrap items-center gap-1.5 border-l border-border-subtle pl-2">
+        {#each drawingTools as option (option.id)}
+          <Button.Root type="button" aria-pressed={tool === option.id} title={option.activeLabel} onclick={() => setTool(option.id)} class={`${toolButton} ${tool === option.id ? activeTool : inactiveTool}`}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d={option.icon} /></svg>
+            {option.label}
+          </Button.Root>
+        {/each}
+      </div>
+      <div role="group" aria-label="Add markers" class="ml-0.5 flex flex-wrap items-center gap-1.5 border-l border-border-subtle pl-2">
+        {#each markerTools as option (option.id)}
+          <Button.Root type="button" aria-pressed={tool === option.id} title={option.activeLabel} onclick={() => setTool(option.id)} class={`${toolButton} ${tool === option.id ? activeTool : inactiveTool}`}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d={option.icon} /></svg>
+            {option.label}
+          </Button.Root>
+        {/each}
+      </div>
       <div role="group" aria-label="Edit history" class="ml-0.5 flex shrink-0 items-center gap-1.5 border-l border-border-subtle pl-2">
-        <button type="button" aria-label="Undo" title="Undo" disabled={!undoStack.length} onclick={undo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
+        <Button.Root type="button" aria-label="Undo" title="Undo" disabled={!undoStack.length} onclick={undo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m9 5-5 5 5 5m-5-5h10a5 5 0 0 1 0 10h-2" /></svg>
-        </button>
-        <button type="button" aria-label="Redo" title="Redo" disabled={!redoStack.length} onclick={redo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
+        </Button.Root>
+        <Button.Root type="button" aria-label="Redo" title="Redo" disabled={!redoStack.length} onclick={redo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h2" /></svg>
-        </button>
+        </Button.Root>
       </div>
     </div>
 
-  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance class="hidden">
+  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={() => async ({ update, result }) => {
+    await update({ reset: false });
+    if (result.type === 'success') {
+      buildingEdits = {};
+      parkEdits = {};
+      gateEdits = {};
+      deletedBuildingIds = [];
+      deletedParkIds = [];
+      deletedGateIds = [];
+      newEntrances = [];
+      nextEntranceId = -1;
+      stagedLabels = [...data.labels];
+      stagedPaths = [...data.paths];
+      stagedCampus2Paths = [...data.campus2Paths];
+      const sel = selection;
+      if (sel?.type === 'building') {
+        const b = data.buildings.find((item) => item.id === sel.id);
+        if (b) {
+          stagedName = b.name;
+          stagedShortLabel = b.shortLabel;
+          stagedInteractive = b.interactive !== false;
+          stagedFloors = b.floors ? String(b.floors) : '';
+          stagedSummary = b.summary;
+          stagedPath = b.svgPath;
+          stagedX = b.center.x;
+          stagedY = b.center.y;
+        }
+      }
+    }
+  }} class="hidden">
     <input type="hidden" name="payloadJson" value={universalPayload} />
   </form>
 
@@ -1221,7 +1559,7 @@
             class="w-full bg-transparent py-3.5 pr-4 pl-11 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-60" />
         </div>
         {#if directoryQuery.trim() && (!selection || searchFromInspector)}
-          <div aria-label="Matching map features" class="max-h-40 overflow-y-auto border-t border-border-subtle p-1">
+          <div aria-label="Matching map features" class="geary-popover max-h-40 overflow-y-auto border-t border-border-subtle p-1">
             {#each filteredFeatures as row (row.key)}
               {@render featureButton(row)}
             {:else}
@@ -1232,26 +1570,31 @@
       </div>
       {#if pendingShape || selection}
       <aside aria-label="Map editor details" class={[
-        'pointer-events-auto min-h-0 max-h-[42vh] rounded-2xl shadow-md [scrollbar-width:thin] lg:max-h-full',
-        pendingShape ? 'space-y-4 overflow-y-auto' : 'flex flex-col overflow-hidden',
+        'pointer-events-auto min-h-0 max-h-[42vh] flex flex-col overflow-hidden rounded-2xl shadow-md [scrollbar-width:thin] lg:max-h-full',
+        pendingShape ? 'geary-popover border border-border-subtle bg-surface-card' : '',
       ]}>
       {#if pendingShape}
-        <section class="rounded-xl border border-brand-crimson/40 bg-surface-card p-4 sm:p-5">
-          <div class="flex items-center justify-between">
+        {@const shape = pendingShape}
+        {@const heading = shape.kind === 'gate' ? 'New Gate' : shape.kind === 'building-entrance' ? 'New Building Entrance' : createTarget === 'park' ? 'New Park / Green' : 'New Building'}
+        {@const formId = shape.kind !== 'closed' ? 'pending-gate-form' : createTarget === 'building' ? 'pending-building-form' : 'pending-park-form'}
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Escape discards the focused pending shape form) -->
+        <section aria-label={heading} class="flex min-h-0 flex-1 flex-col" onkeydown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); discardPendingShape(); } }}>
+          <div class="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-brand-crimson">
-              {pendingShape.kind === 'gate' ? 'New Gate' : pendingShape.kind === 'building-entrance' ? 'New Building Entrance' : 'New Map Shape'}
+              {heading}
             </h2>
-            <button
+            <Button.Root
               type="button"
-              onclick={() => (pendingShape = null)}
-              class="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink-primary"
+              onclick={discardPendingShape}
+              class="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
             >
               Discard
-            </button>
+            </Button.Root>
           </div>
 
-          {#if pendingShape.kind !== 'closed'}
-            <form method="POST" action="?/saveGate" class="mt-3 grid grid-cols-2 gap-3" onsubmit={(event) => {
+          <div class="min-h-0 flex-1 overflow-y-auto p-4 [scrollbar-width:thin]">
+          {#if shape.kind !== 'closed'}
+            <form id={formId} method="POST" action="?/saveGate" class="grid grid-cols-2 gap-3" use:enhance={handlePendingSubmit} onsubmit={(event) => {
               if (pendingShape?.kind !== 'building-entrance') return;
               event.preventDefault();
               const fields = new FormData(event.currentTarget);
@@ -1261,7 +1604,7 @@
               if (!name || !Number.isFinite(x) || !Number.isFinite(y)) return;
               const index = visibleGates.length;
               newEntrances = [...newEntrances, { id: nextEntranceId--, name, x, y, kind: 'building-entrance' }];
-              pendingShape = null;
+              discardPendingShape();
               selection = { type: 'gate', index };
               stagedName = name;
               stagedX = x;
@@ -1269,54 +1612,53 @@
               stagedPath = '';
               clearHistory();
             }}>
-              <input type="hidden" name="kind" value={pendingShape.kind} />
+              <input type="hidden" name="kind" value={shape.kind} />
               <label class="col-span-2 block text-sm">
-                <span class="font-medium text-ink-primary">{pendingShape.kind === 'gate' ? 'Gate Name' : 'Entrance Name'}</span>
-                <input name="name" bind:value={newName} required placeholder={pendingShape.kind === 'gate' ? 'e.g. Gate 5' : 'e.g. Main Entrance'} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
+                <span class="font-medium text-ink-primary">{shape.kind === 'gate' ? 'Gate Name' : 'Entrance Name'}</span>
+                <input name="name" bind:value={newName} required placeholder={shape.kind === 'gate' ? 'e.g. Gate 5' : 'e.g. Main Entrance'} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
               </label>
               <label class="block text-sm">
                 <span class="font-medium text-ink-primary">X</span>
-                <input name="x" type="number" step="0.1" value={pendingShape.x} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
+                <input name="x" type="number" step="0.1" value={shape.x} required oninput={(event) => { const n = Number(event.currentTarget.value); if (pendingShape && Number.isFinite(n)) pendingShape = { ...pendingShape, x: n }; }} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
               </label>
               <label class="block text-sm">
                 <span class="font-medium text-ink-primary">Y</span>
-                <input name="y" type="number" step="0.1" value={pendingShape.y} required class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
+                <input name="y" type="number" step="0.1" value={shape.y} required oninput={(event) => { const n = Number(event.currentTarget.value); if (pendingShape && Number.isFinite(n)) pendingShape = { ...pendingShape, y: n }; }} class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
               </label>
-              <button type="submit" class="col-span-2 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white">
-                Create {pendingShape.kind === 'gate' ? 'gate' : 'building entrance'}
-              </button>
             </form>
           {:else}
-            <div class="mt-3 flex gap-2">
-              <button
+            <div class="mb-3 flex gap-2" role="group" aria-label="Map shape type">
+              <Button.Root
                 type="button"
-                onclick={() => (createTarget = 'building')}
-                class={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold ${
+                aria-pressed={createTarget === 'building'}
+                onclick={() => { if (createTarget !== 'building') { createTarget = 'building'; resetPendingDraft(); } }}
+                class={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
                   createTarget === 'building'
                     ? 'bg-brand-crimson-wash text-brand-crimson ring-1 ring-brand-crimson'
-                    : 'border border-border-subtle text-ink-secondary'
+                    : 'border border-border-subtle text-ink-secondary hover:bg-surface-subtle'
                 }`}
               >
                 Building
-              </button>
-              <button
+              </Button.Root>
+              <Button.Root
                 type="button"
-                onclick={() => (createTarget = 'park')}
-                class={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold ${
+                aria-pressed={createTarget === 'park'}
+                onclick={() => { if (createTarget !== 'park') { createTarget = 'park'; resetPendingDraft(); } }}
+                class={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-crimson ${
                   createTarget === 'park'
                     ? 'bg-brand-crimson-wash text-brand-crimson ring-1 ring-brand-crimson'
-                    : 'border border-border-subtle text-ink-secondary'
+                    : 'border border-border-subtle text-ink-secondary hover:bg-surface-subtle'
                 }`}
               >
                 Park / Green
-              </button>
+              </Button.Root>
             </div>
 
             {#if createTarget === 'building'}
-              <form method="POST" action="?/createBuilding" class="mt-3 grid grid-cols-2 gap-3">
-                <input type="hidden" name="svgPath" value={pendingShape.svgPath} />
-                <input type="hidden" name="centerX" value={pendingShape.x} />
-                <input type="hidden" name="centerY" value={pendingShape.y} />
+              <form id={formId} method="POST" action="?/createBuilding" class="grid grid-cols-2 gap-3" use:enhance={handlePendingSubmit}>
+                <input type="hidden" name="svgPath" value={shape.svgPath} />
+                <input type="hidden" name="centerX" value={shape.x} />
+                <input type="hidden" name="centerY" value={shape.y} />
                 <label class="col-span-2 block text-sm">
                   <span class="font-medium text-ink-primary">Building Name</span>
                   <input name="name" bind:value={newName} required placeholder="e.g. Innovation Hub" class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
@@ -1341,25 +1683,26 @@
                   <span class="font-medium text-ink-primary">Summary (optional)</span>
                   <textarea name="summary" rows={2} bind:value={newSummary} class="mt-1 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 py-2 text-sm"></textarea>
                 </label>
-                <button type="submit" class="col-span-2 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white">
-                  Create building
-                </button>
               </form>
             {:else}
-              <form method="POST" action="?/savePark" class="mt-3 grid grid-cols-1 gap-3">
-                <input type="hidden" name="svgPath" value={pendingShape.svgPath} />
-                <input type="hidden" name="centerX" value={pendingShape.x} />
-                <input type="hidden" name="centerY" value={pendingShape.y} />
+              <form id={formId} method="POST" action="?/savePark" class="grid grid-cols-1 gap-3" use:enhance={handlePendingSubmit}>
+                <input type="hidden" name="svgPath" value={shape.svgPath} />
+                <input type="hidden" name="centerX" value={shape.x} />
+                <input type="hidden" name="centerY" value={shape.y} />
                 <label class="block text-sm">
                   <span class="font-medium text-ink-primary">Park / Area Name</span>
                   <input name="name" bind:value={newName} required placeholder="e.g. Bamboo Grove" class="mt-1 h-9 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm" />
                 </label>
-                <button type="submit" class="cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white">
-                  Create park
-                </button>
               </form>
             {/if}
           {/if}
+          </div>
+
+          <div class="shrink-0 border-t border-border-subtle px-4 py-3">
+            <Button.Root type="submit" form={formId} class="w-full cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson">
+              {shape.kind === 'gate' ? 'Create gate' : shape.kind === 'building-entrance' ? 'Create building entrance' : createTarget === 'building' ? 'Create building' : 'Create park'}
+            </Button.Root>
+          </div>
         </section>
       {:else if selection?.type === 'building' && selectedBuilding}
         {@const building = selectedBuilding}
@@ -1377,10 +1720,10 @@
                       onkeydown={(event) => detailEditKeys(event)}
                       class="-mx-1 w-[calc(100%+0.5rem)] rounded-md border border-border-strong bg-canvas-paper px-1 font-heading text-lg font-bold leading-snug text-ink-primary lg:text-xl" />
                   {:else}
-                    <button type="button" title="Edit building name" onclick={() => startDetailEdit('name')} class="{inlineEditTrigger} break-words">
+                    <Button.Root type="button" title="Edit building name" onclick={() => startDetailEdit('name')} class="{inlineEditTrigger} break-words">
                       {stagedName.trim() || building.name}
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
-                    </button>
+                    </Button.Root>
                   {/if}
                 </h2>
                 <p class="mt-0.5 text-xs text-ink-secondary">{building.locations.length} {building.locations.length === 1 ? 'location' : 'locations'}</p>
@@ -1392,10 +1735,10 @@
                       onkeydown={(event) => detailEditKeys(event)}
                       class="w-24 rounded-md border border-border-strong bg-canvas-paper px-1.5 py-0.5 text-xs" />
                   {:else}
-                    <button type="button" aria-label="Short label" title="Edit short label" onclick={() => startDetailEdit('shortLabel')} class="{inlineEditTrigger} font-medium">
+                    <Button.Root type="button" aria-label="Short label" title="Edit short label" onclick={() => startDetailEdit('shortLabel')} class="{inlineEditTrigger} font-medium">
                       {stagedShortLabel.trim() || 'Add short label'}
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
-                    </button>
+                    </Button.Root>
                   {/if}
                   <span aria-hidden="true">·</span>
                   {#if editingDetail === 'floors'}
@@ -1405,10 +1748,10 @@
                       onkeydown={(event) => detailEditKeys(event)}
                       class="w-16 rounded-md border border-border-strong bg-canvas-paper px-1.5 py-0.5 text-xs" />
                   {:else}
-                    <button type="button" aria-label="Floors" title="Edit floors" onclick={() => startDetailEdit('floors')} class={inlineEditTrigger}>
+                    <Button.Root type="button" aria-label="Floors" title="Edit floors" onclick={() => startDetailEdit('floors')} class={inlineEditTrigger}>
                       {stagedFloors.trim() ? stagedFloors.trim() + (stagedFloors.trim() === '1' ? ' floor' : ' floors') : 'Add floors'}
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
-                    </button>
+                    </Button.Root>
                   {/if}
                 </div>
                 {#if editingDetail === 'summary'}
@@ -1420,28 +1763,28 @@
                 {:else}
                   {@const summary = stagedSummary.trim()}
                   {@const showSummary = summary !== '' && summary !== (stagedName.trim() || building.name)}
-                  <button type="button" title="Edit summary" onclick={() => startDetailEdit('summary')}
+                  <Button.Root type="button" title="Edit summary" onclick={() => startDetailEdit('summary')}
                     class="{inlineEditTrigger} mt-1 text-xs leading-relaxed {showSummary ? 'text-ink-secondary' : 'text-ink-muted italic'}">
                     {showSummary ? summary : 'Add description…'}
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class={inlinePencil}><path d={pencilPath} /></svg>
-                  </button>
+                  </Button.Root>
                 {/if}
                 <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                   {#if building.colleges?.length}
                     <ul aria-label="Colleges in this building" class="flex flex-wrap gap-1.5">
                       {#each building.colleges as college (college.id)}
                         <li title={college.name} class="rounded-full border border-brand-crimson/20 bg-brand-crimson-wash text-xs font-semibold tracking-wide text-brand-crimson">
-                          <button type="button" aria-label="Edit colleges ({college.name})" aria-haspopup="dialog" onclick={(event) => openCollegeEditor(college, event.currentTarget)} class="cursor-pointer rounded-full px-2.5 py-0.5 focus-visible:outline-2 focus-visible:outline-brand-crimson">
+                          <Button.Root type="button" aria-label="Edit colleges ({college.name})" aria-haspopup="dialog" onclick={(event) => openCollegeEditor(college, event.currentTarget)} class="cursor-pointer rounded-full px-2.5 py-0.5 focus-visible:outline-2 focus-visible:outline-brand-crimson">
                             {getCollegeShortLabel(college)}
-                          </button>
+                          </Button.Root>
                         </li>
                       {/each}
                     </ul>
                   {/if}
-                  <button type="button" aria-label="Add college" title="Add college" aria-haspopup="dialog" onclick={(event) => openCollegeEditor(undefined, event.currentTarget)}
+                  <Button.Root type="button" aria-label="Add college" title="Add college" aria-haspopup="dialog" onclick={(event) => openCollegeEditor(undefined, event.currentTarget)}
                     class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-dashed border-border-strong text-ink-secondary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-3.5" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                  </button>
+                  </Button.Root>
                 </div>
                 <label class="mt-2 flex items-center gap-2 text-xs text-ink-secondary">
                   <input type="checkbox" name="interactive" bind:checked={stagedInteractive} class="size-4 accent-brand-crimson" />
@@ -1464,23 +1807,23 @@
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
                 </DropdownMenu.Root>
-                <button type="button" aria-label="Back to features" title="Back to features"
+                <Button.Root type="button" aria-label="Back to features" title="Back to features"
                   class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson"
                   onclick={() => { commitActiveEditsToMap(); selection = null; }}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" />
                   </svg>
-                </button>
+                </Button.Root>
               </div>
             </div>
           </div>
           <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-semibold">Locations</h3>
-              <button type="button" aria-label="Add location" title="Add location" bind:this={addLocationButton} onclick={(event) => openLocationEditor(undefined, event.currentTarget)}
+              <Button.Root type="button" aria-label="Add location" title="Add location" bind:ref={addLocationButton} onclick={(event) => openLocationEditor(undefined, event.currentTarget)}
                 class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:bg-border-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-              </button>
+              </Button.Root>
             </div>
             {#if locations.length}
               <ul class="space-y-2">
@@ -1503,14 +1846,14 @@
                       </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
-                      <button type="button" aria-label={`Edit ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-semibold text-ink-secondary hover:text-brand-crimson" onclick={(event) => openLocationEditor(loc, event.currentTarget)}>Edit</button>
+                      <Button.Root type="button" aria-label={`Edit ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-semibold text-ink-secondary hover:text-brand-crimson" onclick={(event) => openLocationEditor(loc, event.currentTarget)}>Edit</Button.Root>
                       <form method="POST" action="?/deleteLocation" use:enhance={({ cancel }) => {
                         if (!window.confirm(`Delete “${loc.name}”?`)) return cancel();
                         return async ({ update }) => refreshBuildingContents(update);
                       }}>
                         <input type="hidden" name="buildingId" value={building.id} />
                         <input type="hidden" name="locationId" value={loc.id} />
-                        <button type="submit" aria-label={`Delete ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline">Delete</button>
+                        <Button.Root type="submit" aria-label={`Delete ${loc.name}`} class="cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline">Delete</Button.Root>
                       </form>
                     </div>
                   </li>
@@ -1524,7 +1867,7 @@
 
         <Dialog.Root open={locationOpen} onOpenChange={(open) => { if (!locationSaving) locationOpen = open; }}>
           <Dialog.Portal>
-            <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
+            <Dialog.Overlay class="geary-backdrop fixed inset-0 z-50 bg-black/50" />
             <Dialog.Content aria-describedby={undefined} class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border-subtle bg-surface-card p-4 shadow-xl sm:p-5"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
@@ -1552,9 +1895,7 @@
                     <input name="floor" bind:value={locFloor} placeholder="e.g. 2nd Floor" class={inspectorField} />
                   </label>
                   <label class="grid min-w-0 gap-1 text-sm">Category
-                    <select name="category" bind:value={locCategory} class={inspectorField}>
-                      {#each Object.entries(data.categoryLabels) as [key, label] (key)}<option value={key}>{label}</option>{/each}
-                    </select>
+                    <AdminSelect name="category" label="Category" bind:value={locCategory} class={inspectorField} options={data.categoryLabels} />
                   </label>
                 </div>
                 <label class="grid gap-1 text-sm">Keywords (optional)
@@ -1565,7 +1906,7 @@
                 </label>
                 <div class="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-3">
                   <Dialog.Close type="button" disabled={locationSaving} class={inspectorButton}>Cancel</Dialog.Close>
-                  <button type="submit" disabled={locationSaving} class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{locationSaving ? 'Saving…' : 'Save location'}</button>
+                  <Button.Root type="submit" disabled={locationSaving} class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{locationSaving ? 'Saving…' : 'Save location'}</Button.Root>
                 </div>
               </form>
             </Dialog.Content>
@@ -1573,7 +1914,7 @@
         </Dialog.Root>
         <Dialog.Root open={collegesOpen} onOpenChange={(open) => (collegesOpen = open)}>
           <Dialog.Portal>
-            <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
+            <Dialog.Overlay class="geary-backdrop fixed inset-0 z-50 bg-black/50" />
             <Dialog.Content aria-describedby={undefined} class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border-subtle bg-surface-card p-4 shadow-xl sm:p-5"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
@@ -1592,7 +1933,7 @@
                   <ul class="divide-y divide-border-subtle">
                     {#each building.colleges as col (col.id)}
                       <li>
-                        <button type="button" onclick={() => selectCollege(col)} class="flex min-h-10 w-full cursor-pointer items-center rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson">{col.name}</button>
+                        <Button.Root type="button" onclick={() => selectCollege(col)} class="flex min-h-10 w-full cursor-pointer items-center rounded-lg px-2 py-2 text-left text-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-crimson">{col.name}</Button.Root>
                       </li>
                     {/each}
                   </ul>
@@ -1621,34 +1962,37 @@
                 </label>
                 <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-3">
                   {#if collegeMode === 'edit'}
-                    <button type="submit" formaction="?/deleteCollege" formnovalidate aria-label={`Delete ${colName}`} class="mr-auto cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline"
-                      onclick={(event) => { if (!window.confirm(`Delete “${colName}”?`)) event.preventDefault(); }}>Delete</button>
+                    <Button.Root type="submit" formaction="?/deleteCollege" formnovalidate aria-label={`Delete ${colName}`} class="mr-auto cursor-pointer rounded-md px-1 py-2 text-xs font-medium text-brand-crimson hover:underline"
+                      onclick={(event) => { if (!window.confirm(`Delete “${colName}”?`)) event.preventDefault(); }}>Delete</Button.Root>
                   {/if}
                   <Dialog.Close type="button" class={inspectorButton}>Cancel</Dialog.Close>
-                  <button type="submit" class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white">{collegeMode === 'edit' ? 'Save college' : 'Add college'}</button>
+                  <Button.Root type="submit" class="min-h-9 cursor-pointer rounded-lg bg-brand-crimson-solid px-3 py-2 text-sm font-semibold text-white">{collegeMode === 'edit' ? 'Save college' : 'Add college'}</Button.Root>
                 </div>
               </form>
               {/if}
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+      {:else if selection?.type === 'label' && selectedLabel}
+        {@const label = selectedLabel}
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
+          {@render inspectorHeader(stagedName.trim() || label.name, 'Label', () => {
+            stagedLabels = stagedLabels.filter((item) => item.id !== label.id);
+            editingDetail = null;
+          }, 'labels', undefined, true)}
+        </section>
       {:else if selection?.type === 'park' && selectedPark}
         {@const park = selectedPark}
         <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
-          {@render inspectorHeader(stagedName.trim() || park.name, 'park', park.id ? () => {
+          {@render inspectorHeader(stagedName.trim() || park.name, 'Park', park.id ? () => {
             deletedParkIds = [...deletedParkIds, park.id!];
-          } : undefined, 'parks')}
-          <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain border-t border-border-subtle p-3 sm:p-4">
-            <label class="grid gap-1 text-sm">Name
-              <input name="name" bind:value={stagedName} required class={inspectorField} />
-            </label>
-          </div>
+          } : undefined, 'parks', undefined, true)}
         </section>
       {:else if selection?.type === 'gate' && selectedGate}
         {@const marker = selectedGate}
         {@const entrance = marker.kind === 'building-entrance'}
         <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
-          {@render inspectorHeader(stagedName.trim() || marker.name, entrance ? 'building entrance' : 'gate', marker.id ? () => {
+          {@render inspectorHeader(stagedName.trim() || marker.name, entrance ? 'Building Entrance' : 'Gate', marker.id ? () => {
             const id = marker.id!;
             if (id < 0) {
               newEntrances = newEntrances.filter((entry) => entry.id !== id);
@@ -1657,18 +2001,13 @@
             } else {
               deletedGateIds = [...deletedGateIds, id];
             }
-          } : undefined, entrance ? 'entrances' : 'gates')}
-          <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain border-t border-border-subtle p-3 sm:p-4">
-            <label class="grid gap-1 text-sm">Name
-              <input name="name" bind:value={stagedName} required class={inspectorField} />
-            </label>
-          </div>
+          } : undefined, entrance ? 'entrances' : 'gates', undefined, true)}
         </section>
       {:else if selection?.type === 'path'}
         {@const pathIdx = selection.index}
         {@const pathGroup = selection.group}
         <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
-          {@render inspectorHeader(`${pathGroup === 'campus2' ? 'Campus 2' : 'Main Campus'} Walkway #${pathIdx + 1}`, 'walkway', () => {
+          {@render inspectorHeader(`${pathGroup === 'campus2' ? 'Campus 2' : 'Main Campus'} Walkway #${pathIdx + 1}`, 'Walkway', () => {
             if (pathGroup === 'campus2') {
               stagedCampus2Paths = stagedCampus2Paths.filter((_, i) => i !== pathIdx);
             } else {
@@ -1692,20 +2031,20 @@
 
     <section class="absolute inset-0 flex min-h-0 flex-col overflow-hidden" aria-label="Campus map canvas">
       <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex items-center gap-1.5">
-        <button type="button" onclick={viewport.zoomIn} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">+</button>
-        <button type="button" onclick={viewport.zoomOut} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">−</button>
-        <button type="button" onclick={viewport.resetView} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">Reset</button>
+        <Button.Root type="button" onclick={viewport.zoomIn} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">+</Button.Root>
+        <Button.Root type="button" onclick={viewport.zoomOut} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">−</Button.Root>
+        <Button.Root type="button" onclick={viewport.resetView} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">Reset</Button.Root>
       </div>
 
       {#if (tool === 'polygon' || tool === 'path') && polyPoints.length > 0}
         <div class="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border-subtle bg-surface-card px-3.5 py-1.5 shadow-md">
           <span class="text-xs text-ink-secondary">{polyPoints.length} points</span>
-          <button type="button" onclick={finishPolyOrPath} class="cursor-pointer rounded-full bg-brand-crimson-solid px-3 py-1 text-xs font-semibold text-white">
+          <Button.Root type="button" onclick={finishPolyOrPath} class="cursor-pointer rounded-full bg-brand-crimson-solid px-3 py-1 text-xs font-semibold text-white">
             Finish
-          </button>
-          <button type="button" onclick={() => setTool('select')} class="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink-primary">
+          </Button.Root>
+          <Button.Root type="button" onclick={() => setTool('select')} class="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink-primary">
             Cancel
-          </button>
+          </Button.Root>
         </div>
       {/if}
 
@@ -1715,10 +2054,13 @@
         aria-label="Interactive campus map editor"
         viewBox={formatViewBox(viewport.viewBox)}
         class={`h-full w-full touch-none select-none ${tool === 'select' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`}
+        onclickcapture={placeLabel}
         onpointerdown={handleCanvasPointerDown}
         onpointermove={handleCanvasPointerMove}
         onpointerup={handleCanvasPointerUp}
         onpointercancel={(e) => {
+          if (dragSnapshot?.labelTransform) applySnapshot(dragSnapshot);
+          dragSnapshot = null;
           dragKind = null;
           viewport.handlePointerEnd(e);
         }}
@@ -1877,7 +2219,7 @@
               if (tool === 'select' && active) {
                 e.stopPropagation();
                 dragKind = 'center';
-                dragSnapshot = { svgPath: stagedPath, centerX: stagedX, centerY: stagedY };
+                dragSnapshot = geometrySnapshot();
               }
             }}
             onclick={(e) => {
@@ -1907,7 +2249,133 @@
           </g>
         {/each}
 
+        {#each currentLabels as label, index (label.id)}
+          {#each label.placements as point, placement}
+            {#if !point.campus2 || data.showCampus2}
+              <g
+                role="button"
+                tabindex={tool === 'select' ? 0 : -1}
+                aria-label={`Select label ${label.name}`}
+                transform={`translate(${point.x}, ${point.y}) rotate(${point.rotation}) scale(${point.scale ?? 1})`}
+                class={tool === 'select' ? 'group cursor-pointer' : ''}
+                onclick={(event) => {
+                  if (tool !== 'select') return;
+                  event.stopPropagation();
+                  selectLabel(index, placement);
+                }}
+                onkeydown={(event) => {
+                  if (tool !== 'select' || !['Enter', ' '].includes(event.key)) return;
+                  event.preventDefault();
+                  selectLabel(index, placement);
+                }}
+              >
+                <text
+                  data-active-label={selection?.type === 'label' && selection.index === index && selection.placement === placement ? '' : undefined}
+                  text-anchor={label.style === 'highway' ? 'start' : 'middle'}
+                  dominant-baseline={label.style === 'highway' ? 'auto' : 'central'}
+                  font-size={label.style === 'highway' ? 10.5 : 8}
+                  font-weight="600"
+                  fill={selectedLabel?.id === label.id ? 'var(--color-brand-crimson)' : 'var(--color-ink-secondary)'}
+                  stroke="var(--color-canvas-paper)"
+                  stroke-width="3"
+                  style="paint-order: stroke"
+                  class="group-hover:fill-brand-crimson group-focus-visible:fill-brand-crimson"
+                >{label.name}</text>
+              </g>
+            {/if}
+          {/each}
+        {/each}
+
+        {#if selectedLabel && labelBounds && tool === 'select'}
+          {@const { x, y, width, height, unit } = labelBounds}
+          {@const left = x * labelScale - 5 * unit}
+          {@const top = y * labelScale - 5 * unit}
+          {@const right = (x + width) * labelScale + 5 * unit}
+          {@const bottom = (y + height) * labelScale + 5 * unit}
+          {@const mid = (left + right) / 2}
+          <g transform={`translate(${stagedX}, ${stagedY}) rotate(${labelRotation})`}
+            stroke="var(--color-brand-crimson)" stroke-width={unit} fill="white">
+            <rect x={left} y={top} width={right - left} height={bottom - top}
+              fill="none" stroke-dasharray={`${4 * unit} ${3 * unit}`} class="pointer-events-none" />
+            <line x1={mid} y1={top} x2={mid} y2={top - 22 * unit} class="pointer-events-none" />
+            <circle role="presentation" cx={mid} cy={top - 22 * unit} r={5 * unit}
+              stroke-width={1.5 * unit} class="cursor-grab active:cursor-grabbing"
+              onpointerdown={(event) => startLabelTransform(event, 'label-rotate')}>
+              <title>Rotate label</title>
+            </circle>
+            {#each [left, right] as cx}
+              {#each [top, bottom] as cy}
+                <rect role="presentation" x={cx - 4 * unit} y={cy - 4 * unit} width={8 * unit} height={8 * unit}
+                  stroke-width={1.5 * unit} class={cx === left && cy === top || cx === right && cy === bottom ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}
+                  onpointerdown={(event) => startLabelTransform(event, 'label-scale')}>
+                  <title>Scale label</title>
+                </rect>
+              {/each}
+            {/each}
+          </g>
+        {/if}
+
         <!-- Active vertex handles & center pin -->
+        {#if selectedBounds}
+          {@const rotX = (selectedBounds.minX + selectedBounds.maxX) / 2}
+          {@const rotY = selectedBounds.minY - 22}
+          {@const rotDeg = (selectedRotation * 180) / Math.PI}
+          <g transform={`rotate(${rotDeg} ${selectedBounds.cx} ${selectedBounds.cy})`}>
+            {#if !editablePath}
+              <rect
+                x={selectedBounds.minX}
+                y={selectedBounds.minY}
+                width={selectedBounds.maxX - selectedBounds.minX}
+                height={selectedBounds.maxY - selectedBounds.minY}
+                fill="none"
+                stroke="var(--color-brand-crimson)"
+                stroke-width="1.2"
+                stroke-dasharray="4 3"
+                pointer-events="none"
+              />
+            {/if}
+            {#each selectedTransformHandles as handle (handle.id)}
+              <rect
+                role="presentation"
+                x={handle.x - 4}
+                y={handle.y - 4}
+                width="8"
+                height="8"
+                rx="1.5"
+                fill="#fff"
+                stroke="var(--color-brand-crimson)"
+                stroke-width="1.5"
+                class={handle.cursor}
+                onpointerdown={(e) => startSelectedScale(e, handle.id)}
+              >
+                <title>Resize shape (hold Shift on corners to keep aspect ratio)</title>
+              </rect>
+            {/each}
+            <line
+              x1={rotX}
+              y1={selectedBounds.minY}
+              x2={rotX}
+              y2={rotY}
+              stroke="var(--color-brand-crimson)"
+              stroke-width="1.5"
+              stroke-dasharray="3 2"
+              pointer-events="none"
+            />
+            <circle
+              role="presentation"
+              cx={rotX}
+              cy={rotY}
+              r="6"
+              fill="#fff"
+              stroke="var(--color-brand-crimson)"
+              stroke-width="2"
+              class="cursor-grab active:cursor-grabbing"
+              onpointerdown={startSelectedRotate}
+            >
+              <title>Rotate shape (hold Shift for 15° steps)</title>
+            </circle>
+          </g>
+        {/if}
         {#if editablePath}
           {#each editablePath.points as pt, idx (idx)}
             {@const nextIdx = (idx + 1) % editablePath.points.length}
@@ -1941,7 +2409,7 @@
                 e.stopPropagation();
                 dragKind = 'vertex';
                 dragVertexIdx = idx;
-                dragSnapshot = { svgPath: stagedPath, centerX: stagedX, centerY: stagedY };
+                dragSnapshot = geometrySnapshot();
               }}
               ondblclick={(e) => {
                 e.stopPropagation();
@@ -1956,7 +2424,7 @@
             role="presentation"
             cx={stagedX}
             cy={stagedY}
-            r="6"
+            r={selectedLabel ? 3 : 6}
             fill="var(--color-brand-gold)"
             stroke="var(--color-ink-primary)"
             stroke-width="1.5"
@@ -1964,7 +2432,7 @@
             onpointerdown={(e) => {
               e.stopPropagation();
               dragKind = 'center';
-              dragSnapshot = { svgPath: stagedPath, centerX: stagedX, centerY: stagedY };
+              dragSnapshot = geometrySnapshot();
             }}
           />
         {/if}
@@ -2168,3 +2636,5 @@
     </section>
   </div>
 </div>
+
+

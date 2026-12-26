@@ -14,8 +14,9 @@ import {
   documents,
   mapBuildings,
   mapLocations,
+  seedState,
 } from '#lib/server/db/schema';
-import { resourceEntityId } from './sync-references';
+import { pendingAcreRebuild, resourceEntityId } from './sync-references';
 
 type WriteDb = Pick<GearyDb, 'select' | 'insert' | 'delete' | 'update'>;
 
@@ -231,6 +232,11 @@ async function markState(db: WriteDb, entityId: string, status: 'ok' | 'failed',
 }
 
 export async function clearAcreState(db: WriteDb, entityId: string) {
+  await db.delete(directoryRelationships).where(and(
+    eq(directoryRelationships.sourceId, entityId),
+    eq(directoryRelationships.kind, 'references'),
+    or(like(directoryRelationships.id, ACRE_ID_PREFIX + '%'), like(directoryRelationships.id, 'guide-card:%')),
+  ));
   await db.delete(acreUnresolvedReferences).where(eq(acreUnresolvedReferences.sourceId, entityId));
   await db.delete(acreIndexState).where(eq(acreIndexState.entityId, entityId));
 }
@@ -316,6 +322,19 @@ export async function rebuildAcreIndex(env?: DbEnv, existingDb?: GearyDb) {
         failures.push({ entityId: entity.id, error });
       }
     }
+    const staleDerived = await tx.select({
+      id: directoryRelationships.id,
+      sourceId: directoryRelationships.sourceId,
+      targetId: directoryRelationships.targetId,
+    }).from(directoryRelationships).where(and(
+      eq(directoryRelationships.kind, 'references'),
+      or(like(directoryRelationships.id, ACRE_ID_PREFIX + '%'), like(directoryRelationships.id, 'guide-card:%')),
+    ));
+    for (const row of staleDerived) {
+      if (!seen.has(row.sourceId) || !seen.has(row.targetId)) {
+        await tx.delete(directoryRelationships).where(eq(directoryRelationships.id, row.id));
+      }
+    }
     const stale = await tx.select({ entityId: acreIndexState.entityId }).from(acreIndexState);
     for (const row of stale) {
       if (!seen.has(row.entityId)) await clearAcreState(tx, row.entityId);
@@ -324,6 +343,7 @@ export async function rebuildAcreIndex(env?: DbEnv, existingDb?: GearyDb) {
     for (const row of staleUnresolved) {
       if (!seen.has(row.sourceId)) await tx.delete(acreUnresolvedReferences).where(eq(acreUnresolvedReferences.sourceId, row.sourceId));
     }
+    if (!failures.length) await tx.delete(seedState).where(eq(seedState.id, pendingAcreRebuild));
   });
   return { indexed: entities.length, failures };
 }

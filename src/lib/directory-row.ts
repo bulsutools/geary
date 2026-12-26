@@ -43,5 +43,7 @@ export function cellText(value?: DirectoryCell) {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (!value) return '';
   if (Array.isArray(value)) return value.map((link) => link.label).join(' · ');
-  return value.kind === 'category' ? value.value : [value.abbr, value.name].filter(Boolean).join(' · ');
+  if (value.kind === 'category') return value.value;
+  if (value.name && value.abbr && value.abbr !== value.name) return `${value.name} (${value.abbr})`;
+  return value.name || value.abbr;
 }

@@ -1,13 +1,15 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { DOCUMENT_CATEGORIES } from '#lib/document-categories';
 import { requestOrigin } from '#lib/seo-runtime';
 import { logServerError } from '#lib/server/log';
-import { loadAllDocumentsFromDb } from '#lib/server/repositories/documents';
+import { loadAllDocumentsFromDb, loadDocumentCategories } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ url, platform }) => {
   try {
-    const allDocuments = await loadAllDocumentsFromDb(platform?.env);
+    const [allDocuments, categories] = await Promise.all([
+      loadAllDocumentsFromDb(platform?.env),
+      loadDocumentCategories(platform?.env),
+    ]);
     const documents = allDocuments.map((doc) => ({
       slug: doc.slug,
       name: doc.name,
@@ -21,7 +23,7 @@ export const load: PageServerLoad = async ({ url, platform }) => {
 
     return {
       siteOrigin: requestOrigin(url),
-      categories: DOCUMENT_CATEGORIES,
+      categories,
       documents,
     };
   } catch (err) {

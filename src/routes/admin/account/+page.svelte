@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
+  let formDirty = $state(false);
+  let formSubmitting = $state(false);
+  useUnsavedChangesGuard(() => formDirty, { isBypassed: () => formSubmitting });
+  import { Button } from 'bits-ui';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
 
@@ -25,7 +30,7 @@
     </p>
   {/if}
 
-  <form
+  <form oninput={() => (formDirty = true)} onsubmit={() => (formSubmitting = true)}
     method="POST"
     use:enhance={() => {
       saving = true;
@@ -82,13 +87,15 @@
       {#if savedNotice}
         <span class="text-xs font-medium text-emerald-700 dark:text-emerald-300">Saved</span>
       {/if}
-      <button
+      <Button.Root
         type="submit"
         disabled={saving}
         class="h-10 cursor-pointer rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {saving ? 'Saving…' : 'Save changes'}
-      </button>
+      </Button.Root>
     </div>
   </form>
 </div>
+
+

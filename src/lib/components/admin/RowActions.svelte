@@ -1,6 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
-  import { Popover } from 'bits-ui';
+  import { Button, Popover } from 'bits-ui';
 
   let {
     label,
@@ -49,7 +49,7 @@
           {#each Object.entries(fields) as [name, value] (name)}
             <input type="hidden" {name} {value} />
           {/each}
-          <button type="submit" class="min-h-11 w-full cursor-pointer rounded-md px-3 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash">{actionLabel}</button>
+          <Button.Root type="submit" class="min-h-11 w-full cursor-pointer rounded-md px-3 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash">{actionLabel}</Button.Root>
         </form>
       {/if}
     </Popover.Content>

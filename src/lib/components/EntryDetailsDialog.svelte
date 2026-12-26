@@ -16,7 +16,7 @@
 
 <Dialog.Root bind:open>
   <Dialog.Portal>
-    <Dialog.Overlay class="geary-popover fixed inset-0 z-50 bg-black/50" />
+    <Dialog.Overlay class="geary-backdrop fixed inset-0 z-50 bg-black/50" />
     <Dialog.Content
       onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus?.focus(); }}
       class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-border-subtle bg-surface-card p-5 text-ink-primary shadow-2xl sm:p-6"

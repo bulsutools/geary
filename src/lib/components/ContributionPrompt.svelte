@@ -13,21 +13,27 @@
     return null;
   });
 </script>
+{#snippet actions()}
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    {#if kind !== 'directory' || !editTarget}
+      <button type="button" onclick={onSuggest} class="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson">
+        <PencilIcon /> Suggest an edit
+      </button>
+    {/if}
+    {#if editTarget}
+      <a href={editTarget.href} class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson">
+        <PencilIcon /> {editTarget.label}
+      </a>
+    {/if}
+  </div>
+{/snippet}
 <aside aria-label="Contribute" class={kind === 'guide' ? 'mt-4 rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5' : 'mt-4'}>
   {#if kind === 'guide'}
     <p class="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
       Contribute
     </p>
     <p class="mt-2 text-sm leading-relaxed text-ink-secondary">Found outdated information, an error, or something missing? Help us keep this guide accurate for every BulSUan.</p>
-    {#if editTarget}
-      <a href={editTarget.href} class="mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson">
-        <PencilIcon /> {editTarget.label}
-      </a>
-    {:else}
-      <button type="button" onclick={onSuggest} class="mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson">
-        <PencilIcon /> Suggest an edit
-      </button>
-    {/if}
+    {@render actions()}
   {:else}
     <h2 class="mb-3 inline-flex items-center gap-2 font-heading text-lg font-bold text-ink-primary">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4.5 w-4.5 shrink-0 text-brand-crimson">
@@ -37,15 +43,7 @@
     </h2>
     <div class="rounded-xl border border-border-subtle bg-surface-card p-4 sm:p-5">
       <p class="text-sm leading-relaxed text-ink-secondary">Found outdated information, an error, or something missing? Help us keep this {kind} accurate for every BulSUan.</p>
-      {#if editTarget}
-        <a href={editTarget.href} class="mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson">
-          <PencilIcon /> {editTarget.label}
-        </a>
-      {:else}
-        <button type="button" onclick={onSuggest} class="mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson">
-          <PencilIcon /> Suggest an edit
-        </button>
-      {/if}
+      {@render actions()}
     </div>
   {/if}
 </aside>

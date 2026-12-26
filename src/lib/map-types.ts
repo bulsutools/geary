@@ -64,6 +64,13 @@ export interface CampusGate {
   y: number;
 }
 
+export interface CampusLabel {
+  id: string;
+  name: string;
+  placements: { x: number; y: number; rotation: number; scale?: number; campus2?: boolean }[];
+  style?: 'highway';
+}
+
 export const SHOW_CAMPUS_2 = true;
 export const CAMPUS_MAP_VIEWBOX = SHOW_CAMPUS_2 ? '-120 -520 1240 1380' : '0 0 1000 850';
 
@@ -74,6 +81,7 @@ export interface MapApiResponse {
   perimeterPath: string;
   paths: readonly string[];
   campus2Paths: readonly string[];
+  labels: readonly CampusLabel[];
   parks: readonly CampusPark[];
   gates: readonly CampusGate[];
   buildings: readonly CampusBuilding[];

@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 import { buildDynamicCategories, type CategoryIcon, type CategoryMeta } from '../../../data/categories';
 import type { SearchIndexItem } from '#lib/search';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
-import { articles } from '#lib/server/db/schema';
+import { articles, resourceCategories } from '#lib/server/db/schema';
 import { buildSearchIndex, type MarkdownHeading, type ParsedArticle } from '#lib/server/markdown';
 
 function parseJsonArray<T>(raw: string | null): T[] {
@@ -76,15 +76,25 @@ export async function loadSearchIndex(runtimeEnv?: DbEnv, existingDb?: GearyDb):
 
 export async function loadDynamicCategories(runtimeEnv?: DbEnv): Promise<CategoryMeta[]> {
   const db = await getDb(runtimeEnv);
-  const rows = await db
-    .select({ category: articles.category, categoryIcon: articles.categoryIcon })
-    .from(articles);
+  const [rows, stored] = await Promise.all([
+    db.select({ category: articles.category, categoryIcon: articles.categoryIcon }).from(articles),
+    db
+      .select({ slug: resourceCategories.slug, title: resourceCategories.title, icon: resourceCategories.icon })
+      .from(resourceCategories)
+      .where(eq(resourceCategories.domain, 'guide'))
+      .catch(() => []),
+  ]);
   return buildDynamicCategories(
     rows.map((row) => ({
       data: {
         category: row.category,
         ...(row.categoryIcon ? { categoryIcon: row.categoryIcon as CategoryIcon } : {}),
       },
+    })),
+    stored.map((item) => ({
+      slug: item.slug,
+      title: item.title,
+      icon: item.icon as CategoryIcon,
     })),
   );
 }

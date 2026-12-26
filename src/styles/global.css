@@ -530,10 +530,18 @@
 /* Shared enter and exit motion for Bits UI overlays and disclosures. */
 .geary-disclosure { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .geary-popover[data-state="open"] { animation: geary-popover-in 160ms ease-out; }
+  .geary-popover[data-state="open"],
+  .geary-popover:not([data-state]) { animation: geary-popover-in 160ms ease-out; }
+  .geary-backdrop[data-state="open"] { animation: geary-fade-in 160ms ease-out; }
+  .geary-backdrop[data-state="closed"] { animation: geary-fade-in 120ms ease-in reverse; }
+  .directory-editor [data-tabs-content][data-state="active"] { animation: geary-fade-in 160ms ease-out; }
   .geary-popover[data-state="closed"] { animation: geary-popover-out 120ms ease-in; }
   .geary-disclosure[data-state="open"] { animation: geary-disclosure-open 180ms ease-out; }
   .geary-disclosure[data-state="closed"] { animation: geary-disclosure-close 150ms ease-in; }
+}
+@keyframes geary-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes geary-popover-in {
   from { opacity: 0; transform: translateY(-4px) scale(.97); }

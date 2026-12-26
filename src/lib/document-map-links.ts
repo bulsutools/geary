@@ -2,6 +2,7 @@ import { resolveMapHref, type MapLinkBuilding } from '#lib/resource-links';
 
 export type DocumentLocationPart = { text: string; href?: string };
 export type DocumentOfficeOption = { id: string; name: string; campus: string; mapHref?: string };
+export type CampusMapLocationOption = { id: string; buildingId: string; name: string; buildingName: string; floor?: string; mapHref?: string };
 
 export function savedOfficeMapHref(buildings: readonly MapLinkBuilding[], href?: string) {
   if (!href) return;

@@ -1,21 +1,20 @@
 <script lang="ts">
-  import { afterNavigate, beforeNavigate } from '$app/navigation';
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
+  import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { tick } from 'svelte';
   import {
-    contributionFilter, contributionInbox, contributionInboxHref, contributionStatuses,
+    contributionFilter, contributionInbox, contributionInboxHref,
     contributionStatusLabels, contributionStatusStyles, contributionTypeLabels,
+    parseContributionMessage,
   } from '#lib/contribution-review';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
-  import { control, recordLink } from '#lib/components/admin/management-styles';
   import type { PageProps } from './$types';
 
   const { data }: PageProps = $props();
-  const statuses = ['all', ...contributionStatuses] as const;
   const filter = $derived(contributionFilter(page.url.searchParams.get('status')));
   let query = $state('');
-  let oldestFirst = $state(false);
   let pageSize = $state(15);
   let pageIndex = $state(0);
   const filtersActive = $derived(Boolean(query.trim()) || filter !== 'all');
@@ -26,10 +25,26 @@
       (filter === 'all' || item.status === filter) &&
       [item.name || 'Anonymous', item.message, contributionTypeLabels[item.type] ?? item.type]
         .some((value) => value.toLowerCase().includes(search)),
-    ).sort((a, b) => oldestFirst ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
+    ).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   });
 
   const firstPage = () => (pageIndex = 0);
+  const statusOrder: Record<string, number> = { new: 0, 'in-review': 1, resolved: 2 };
+  const receivedFormatter = new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Manila',
+  });
+  function formatReceived(iso: string): string {
+    const parsed = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
+    return Number.isNaN(parsed.getTime()) ? iso.slice(0, 16).replace('T', ' ') : `${receivedFormatter.format(parsed)} PHT`;
+  }
+  function summarizeMessage(raw: string): string {
+    return raw.replace(/\s+/g, ' ').trim();
+  }
   function clearFilters() {
     query = '';
     firstPage();
@@ -39,7 +54,7 @@
     if (!to?.url.pathname.startsWith(contributionInbox + '/')) return;
     try {
       sessionStorage.setItem(`geary-contributions-workspace:${filter}`, JSON.stringify({
-        query, oldestFirst, pageSize, pageIndex, scroll: window.scrollY,
+        query, pageSize, pageIndex, scroll: window.scrollY,
       }));
     } catch {
       // Filtering by status remains available through the URL.
@@ -53,7 +68,6 @@
       if (!stored) return;
       const snapshot = JSON.parse(stored);
       query = typeof snapshot.query === 'string' ? snapshot.query : '';
-      oldestFirst = snapshot.oldestFirst === true;
       pageSize = [15, 30, 60].includes(snapshot.pageSize) ? snapshot.pageSize : 15;
       pageIndex = Number.isInteger(snapshot.pageIndex) ? Math.max(0, snapshot.pageIndex) : 0;
       await tick();
@@ -69,20 +83,11 @@
 
   <ManagementToolbar bind:query searchLabel="Search contributions" onSearch={firstPage}>
     {#snippet filters()}
-      <nav aria-label="Filter contributions by status" class="flex flex-wrap gap-1">
-        {#each statuses as option (option)}
-          <a href={contributionInboxHref(option)} onclick={firstPage} aria-current={filter === option ? 'true' : undefined}
-            class={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${filter === option
-              ? 'bg-brand-crimson-wash text-brand-crimson'
-              : 'text-ink-secondary hover:bg-surface-subtle'}`}>
-            {option === 'all' ? 'All' : contributionStatusLabels[option]}
-          </a>
-        {/each}
-      </nav>
-      <select bind:value={oldestFirst} onchange={firstPage} aria-label="Sort contributions" class={control}>
-        <option value={false}>Sort: Newest first</option>
-        <option value={true}>Sort: Oldest first</option>
-      </select>
+      <AdminSelect label="Filter contributions by status" value={filter} options={{ all: 'All statuses', ...contributionStatusLabels }}
+        onChange={(status) => {
+          firstPage();
+          void goto(contributionInboxHref(status), { reset: false });
+        }} />
       {#if filtersActive}
         <a href={contributionInboxHref(null)} onclick={clearFilters} class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash">Clear filters</a>
       {/if}
@@ -93,7 +98,14 @@
     label="Contributions"
     rows={visible}
     rowKey={(item) => item.id}
-    columns={['Submission', 'Status', 'Contributor', 'Received']}
+    columns={[
+      { label: 'Submission', sortBy: (item) => parseContributionMessage(item.message).title ?? (contributionTypeLabels[item.type] ?? item.type) },
+      { label: 'Status', sortBy: (item) => statusOrder[item.status] ?? 99 },
+      { label: 'Contributor', sortBy: (item) => item.name || 'Anonymous' },
+      { label: 'Received', sortBy: (item) => item.createdAt },
+    ]}
+    initialSortColumn={3}
+    initialSortDir="desc"
     empty="No contributions yet."
     noResults={filtersActive && data.contributions.length > 0}
     bind:pageIndex
@@ -101,23 +113,42 @@
   >
     {#snippet cells(item)}
       {@const status = contributionFilter(item.status)}
-      <td class="w-1/2 min-w-64">
-        <a href={`${contributionInbox}/${encodeURIComponent(item.id)}${filter === 'all' ? '' : '?status=' + filter}`} class={`block ${recordLink}`}>
-          {contributionTypeLabels[item.type] ?? item.type}
-          <span class="mt-0.5 line-clamp-2 break-words text-sm font-normal text-ink-secondary">{item.message}</span>
+      {@const resolved = status === 'resolved'}
+      {@const parsed = parseContributionMessage(item.message)}
+      {@const typeLabel = contributionTypeLabels[item.type] ?? item.type}
+      <td class="min-w-64 max-w-lg">
+        <a
+          href={`${contributionInbox}/${encodeURIComponent(item.id)}${filter === 'all' ? '' : '?status=' + filter}`}
+          class={`block min-h-11 rounded-sm py-0.5 focus-visible:outline-2 focus-visible:outline-brand-crimson ${resolved ? 'text-ink-secondary hover:text-ink-primary' : 'text-ink-primary hover:text-brand-crimson'}`}
+        >
+          <span class={status === 'new' ? 'font-semibold' : 'font-medium'}>
+            {parsed.title ?? typeLabel}
+          </span>
+          {#if parsed.domain || parsed.improvement}
+            <span class="mt-0.5 block truncate text-xs font-normal text-ink-muted">
+              {[parsed.domain, typeLabel, parsed.improvement].filter(Boolean).join(' · ')}
+            </span>
+          {/if}
+          {#if parsed.body}
+            <span class="mt-0.5 block truncate text-[13px] leading-snug font-normal text-ink-secondary">
+              {summarizeMessage(parsed.body)}
+            </span>
+          {/if}
         </a>
       </td>
       <td class="whitespace-nowrap">
         {#if status !== 'all'}
-          <span class={`rounded-md px-2 py-1 text-xs font-medium ${contributionStatusStyles[status]}`}>{contributionStatusLabels[status]}</span>
+          <span class={`inline-block rounded-md px-2 py-1 text-xs font-medium ${contributionStatusStyles[status]}`}>{contributionStatusLabels[status]}</span>
         {:else}
-          <span class="text-xs text-ink-secondary">Unknown</span>
+          <span class="inline-block rounded-md bg-surface-subtle px-2 py-1 text-xs font-medium text-ink-secondary">Unknown</span>
         {/if}
       </td>
-      <td class="min-w-32 break-words text-ink-secondary">{item.name || 'Anonymous'}</td>
+      <td class="whitespace-nowrap text-ink-secondary">{item.name || 'Anonymous'}</td>
       <td class="whitespace-nowrap text-xs text-ink-secondary">
-        <time datetime={item.createdAt}>{item.createdAt.slice(0, 16).replace('T', ' ')} UTC</time>
+        <time datetime={item.createdAt} title={item.createdAt}>{formatReceived(item.createdAt)}</time>
       </td>
     {/snippet}
   </ManagementTable>
 </div>
+
+

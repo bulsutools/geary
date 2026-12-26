@@ -364,6 +364,33 @@ export async function deleteMapGate(id: number, actorLogin: string, runtimeEnv?:
   await invalidatePublicCaches(runtimeEnv);
 }
 
+const mapLabelsSchema = z.array(z.object({
+  id: z.string().regex(slugPattern),
+  name: z.string().trim().min(1, 'Enter a label name.').max(120),
+  style: z.literal('highway').optional(),
+  placements: z.array(z.object({
+    x: z.number().finite(),
+    y: z.number().finite(),
+    rotation: z.number().finite(),
+    scale: z.number().min(0.25).max(4).optional(),
+    campus2: z.boolean().optional(),
+  })).min(1),
+})).refine((labels) => new Set(labels.map((label) => label.id)).size === labels.length, 'Duplicate label ID.');
+
+export async function updateMapLabels(input: unknown, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {
+  const labels = mapLabelsSchema.parse(input);
+  const db = await getDb(runtimeEnv);
+  await db.update(mapConfig).set({ labelsJson: JSON.stringify(labels) }).where(eq(mapConfig.id, 'default'));
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'map_config',
+    entityId: 'default',
+    summary: `Updated campus map labels (${labels.length} labels)`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}
+
 const mapPathsSchema = z.object({
   paths: z.array(svgPathSchema),
   campus2Paths: z.array(svgPathSchema).optional(),

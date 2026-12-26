@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import { domainLabels, resourceDescription, type Domain, type GearyResource } from '#lib/geary-resources';
 
   let {
@@ -25,13 +26,9 @@
   </label>
   <label class="grid gap-1 text-sm">
     Destination
-    <select class={field} {value} onchange={(event) => onSelect(event.currentTarget.value)}>
-      <option value="">Select a destination</option>
-      {#if value && !selected}<option {value}>Unavailable selection</option>{/if}
-      {#each resources as item (item.id)}
-        <option value={item.id}>{resourceDescription(item)}</option>
-      {/each}
-    </select>
+    <AdminSelect label="Destination" class={field} {value} onChange={onSelect}
+      options={{ '': 'Select a destination', ...(value && !selected ? { [value]: 'Unavailable selection' } : {}),
+        ...Object.fromEntries(resources.map((item) => [item.id, resourceDescription(item)])) }} />
   </label>
   {#if selected}
     <a href={selected.href} target="_blank" rel="noopener noreferrer" class="justify-self-start text-xs font-medium text-brand-crimson hover:underline">

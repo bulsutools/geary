@@ -137,6 +137,7 @@ export async function loadMapDataset(runtimeEnv?: DbEnv, existingDb?: GearyDb): 
     perimeterPath: configRow.perimeterPath,
     paths: pathRows.filter((path) => path.campus === 'main').map((path) => path.svgPath),
     campus2Paths: pathRows.filter((path) => path.campus === 'campus2').map((path) => path.svgPath),
+    labels: JSON.parse(configRow.labelsJson),
     parks,
     gates,
     buildings,

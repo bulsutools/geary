@@ -59,6 +59,9 @@
     containerEl,
   }: Props = $props();
 
+  let collegeOpen = $state(false);
+  let collegeName = $state('');
+  let collegeTrigger = $state<HTMLButtonElement>();
   let detailsOpen = $state(false);
   let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
@@ -183,7 +186,7 @@
   function handleSheetPointerDown(event: PointerEvent) {
     if (isDesktop) return;
     sheetAnimation?.stop();
-    if ((event.target as HTMLElement).closest('button[data-no-drag="true"]')) return;
+    if ((event.target as HTMLElement).closest('[data-no-drag="true"]')) return;
 
     const containerHeight = getContainerHeight();
     const startHeight = dragHeightPx ?? getSnapHeightPx(sheetSnap, containerHeight);
@@ -336,25 +339,6 @@
                 {selectedBuilding.summary}
               </p>
             {/if}
-            <div class="mt-1.5 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onclick={(event) => openContribution({ slug: selectedBuilding.id, title: selectedBuilding.name, entityId: 'building:' + selectedBuilding.id }, event.currentTarget)}
-                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
-                Suggest an edit
-              </button>
-              {#if page.data.adminUser}
-                <a
-                  href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)}
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
-                >
-                  <PencilIcon />
-                  Edit Building
-                </a>
-              {/if}
-            </div>
           </div>
           <button
             type="button"
@@ -383,21 +367,51 @@
           >
             {#each selectedBuilding.colleges as college (college.id)}
               {@const isHighlightedCollege = highlightedLocationId === college.id}
-              <li
-                title={college.name}
-                aria-label={college.name}
-                data-search-match={isHighlightedCollege ? 'true' : undefined}
-                class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide transition-colors ${
-                  isHighlightedCollege
-                    ? 'border-brand-crimson bg-brand-crimson text-white'
-                    : 'border-brand-crimson/20 bg-brand-crimson-wash text-brand-crimson'
-                }`}
-              >
-                {getCollegeShortLabel(college)}
+              <li>
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  aria-haspopup="dialog"
+                  aria-label={college.name}
+                  data-search-match={isHighlightedCollege ? 'true' : undefined}
+                  onclick={(event) => {
+                    collegeName = college.name;
+                    collegeTrigger = event.currentTarget;
+                    collegeOpen = true;
+                  }}
+                  class={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide transition-colors hover:border-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson ${
+                    isHighlightedCollege
+                      ? 'border-brand-crimson bg-brand-crimson text-white'
+                      : 'border-brand-crimson/20 bg-brand-crimson-wash text-brand-crimson'
+                  }`}
+                >
+                  {getCollegeShortLabel(college)}
+                </button>
               </li>
             {/each}
           </ul>
         {/if}
+        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-no-drag="true"
+            onclick={(event) => openContribution({ slug: selectedBuilding.id, title: selectedBuilding.name, entityId: 'building:' + selectedBuilding.id }, event.currentTarget)}
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand-crimson hover:text-brand-crimson focus-visible:outline-2 focus-visible:outline-brand-crimson"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></svg>
+            Suggest an edit
+          </button>
+          {#if page.data.adminUser}
+            <a
+              data-no-drag="true"
+              href={'/admin/map?building=' + encodeURIComponent(selectedBuilding.id)}
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+            >
+              <PencilIcon />
+              Edit Building
+            </a>
+          {/if}
+        </div>
       </div>
       {/key}
     {:else}
@@ -507,6 +521,10 @@
     {/if}
   </div>
 </aside>
+
+{#if selectedBuilding && collegeName}
+  <EntryDetailsDialog bind:open={collegeOpen} title={collegeName} description={selectedBuilding.name} origin="map" returnFocus={collegeTrigger} />
+{/if}
 
 {#if details}
   {@const activeDetails = details}

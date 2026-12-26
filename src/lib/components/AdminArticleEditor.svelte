@@ -2,8 +2,9 @@
   import type { GearyResource } from '#lib/geary-resources';
   import { enhance } from '$app/forms';
   import { beforeNavigate, goto } from '$app/navigation';
-  import { Dialog } from 'bits-ui';
-  import { getContext, type Snippet } from 'svelte';
+  import { Button, Dialog } from 'bits-ui';
+  import { getContext, onMount, type Snippet } from 'svelte';
+  import { formatCategoryTitle, normalizeCategory } from '../../data/categories';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
 
   interface SourceEntry {
@@ -24,7 +25,7 @@
       updatedDate?: string;
       body: string;
     };
-    categories?: string[];
+    categories?: Array<string | { slug: string; title: string }>;
     errorMessage?: string | null;
     saved?: boolean;
   }
@@ -32,13 +33,13 @@
   const { mode, initial, cardResources = [], categories = [], errorMessage = null, saved = false }: Props = $props();
 
   const KNOWN_CATEGORIES = [
-    'enrollment',
-    'academics',
-    'documents',
-    'scholarships',
-    'policies',
-    'organizations',
-    'campus-life',
+    'Enrollment',
+    'Academics',
+    'Documents',
+    'Scholarships',
+    'Policies',
+    'Organizations',
+    'Campus Life',
   ];
 
   let title = $state('');
@@ -51,9 +52,38 @@
   let initialEditorBody = $state('');
 
 
-  const availableCategories = $derived(
-    Array.from(new Set([...KNOWN_CATEGORIES, ...categories])).sort((a, b) => a.localeCompare(b)),
-  );
+  const categoryTitleBySlug = $derived.by(() => {
+    const map = new Map<string, string>();
+    for (const item of categories) {
+      if (typeof item === 'string') {
+        const slug = normalizeCategory(item);
+        if (slug) map.set(slug, formatCategoryTitle(slug));
+      } else {
+        const slug = normalizeCategory(item.slug);
+        if (slug) map.set(slug, item.title.trim() || formatCategoryTitle(slug));
+      }
+    }
+    return map;
+  });
+
+  function toFriendlyCategory(raw: string): string {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    const slug = normalizeCategory(trimmed);
+    return categoryTitleBySlug.get(slug) ?? formatCategoryTitle(slug) ?? trimmed;
+  }
+
+  const availableCategories = $derived.by(() => {
+    const labels = new Set<string>();
+    if (categories.length > 0) {
+      for (const title of categoryTitleBySlug.values()) labels.add(title);
+    } else {
+      for (const label of KNOWN_CATEGORIES) labels.add(label);
+    }
+    return Array.from(labels).sort((a, b) => a.localeCompare(b));
+  });
+
+  const normalizedCategorySlug = $derived(normalizeCategory(category));
 
   const filteredCategories = $derived.by(() => {
     const query = filterCategories ? category.trim().toLowerCase() : '';
@@ -107,7 +137,7 @@
 
   $effect(() => {
     title = initial?.title ?? '';
-    category = initial?.category ?? '';
+    category = initial?.category ? toFriendlyCategory(initial.category) : '';
     const seededSources: Array<{ label: string; url: string }> = (initial?.sources ?? []).map((s) => ({
       label: s.label,
       url: s.url ?? '',
@@ -153,7 +183,7 @@
 
   const isDirty = $derived(
     title !== (initial?.title ?? '') ||
-      category !== (initial?.category ?? '') ||
+      normalizedCategorySlug !== normalizeCategory(initial?.category ?? '') ||
       serializedSources !== initialSerializedSources ||
       body.trimEnd() !== initialEditorBody.trimEnd(),
   );
@@ -172,6 +202,16 @@
     cancel();
     pendingUrl = to ? `${to.url.pathname}${to.url.search}${to.url.hash}` : '/admin/articles';
     leaveDialogOpen = true;
+  });
+
+  onMount(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (allowLeave || isSubmitting || !isDirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   });
 
   async function confirmLeave() {
@@ -218,13 +258,13 @@
             : 'Draft'}
     </span>
     {@render sectionDialog('Details', 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', editDetails)}
-    <button
+    <Button.Root
       type="submit"
       form={formId}
       class="cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
     >
       {mode === 'create' ? 'Create guide' : 'Save changes'}
-    </button>
+    </Button.Root>
   </div>
 {/snippet}
 
@@ -256,7 +296,7 @@
   class="flex min-h-0 flex-1 flex-col gap-4"
 >
   <input type="hidden" name="title" value={title} />
-  <input type="hidden" name="category" value={category} />
+  <input type="hidden" name="category" value={normalizedCategorySlug} />
   <input type="hidden" name="sourcesJson" value={serializedSources} />
 
   {#if errorMessage && !openSection}
@@ -286,7 +326,7 @@
       validationMessage = '';
     }
   }}>
-    <Dialog.Trigger type="button" class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
+    <Dialog.Trigger type="button" class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface-card px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-crimson">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d={icon} /></svg>
       {section}
     </Dialog.Trigger>
@@ -348,7 +388,7 @@
           onkeydown={handleCategoryKeydown}
           class="h-10 w-full rounded-lg border border-border-strong bg-canvas-paper pl-3 pr-9 text-sm text-ink-primary"
         />
-        <button
+        <Button.Root
           type="button"
           tabindex={-1}
           aria-label="Toggle category options"
@@ -370,17 +410,17 @@
           >
             <path d="m5 7.5 5 5 5-5" />
           </svg>
-        </button>
+        </Button.Root>
 
         {#if categoryOpen && filteredCategories.length > 0}
           <ul
             id="article-category-listbox"
             role="listbox"
-            class="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border-strong bg-canvas-paper py-1 shadow-lg [scrollbar-width:thin]"
+            class="geary-popover absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border-strong bg-canvas-paper py-1 shadow-lg [scrollbar-width:thin]"
           >
             {#each filteredCategories as cat, index (cat)}
               <li role="presentation">
-                <button
+                <Button.Root
                   type="button"
                   role="option"
                   aria-selected={category === cat}
@@ -403,7 +443,7 @@
                       <path d="m4.5 10.5 3.5 3.5 7.5-8" />
                     </svg>
                   {/if}
-                </button>
+                </Button.Root>
               </li>
             {/each}
           </ul>
@@ -427,14 +467,14 @@
               <span class="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
                 Source {index + 1}
               </span>
-              <button
+              <Button.Root
                 type="button"
                 onclick={() => removeSource(index)}
                 aria-label={`Remove source ${index + 1}`}
                 class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline"
               >
                 Remove
-              </button>
+              </Button.Root>
             </div>
             <input
               type="text"
@@ -455,21 +495,21 @@
       </div>
     {/if}
 
-    <button
+    <Button.Root
       type="button"
       onclick={addSource}
       class="cursor-pointer rounded-lg border border-border-subtle bg-canvas-paper px-3 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-crimson hover:text-brand-crimson"
     >
       + Add source
-    </button>
+    </Button.Root>
   </div>
 {/snippet}
 
 
 <Dialog.Root bind:open={leaveDialogOpen}>
   <Dialog.Portal>
-    <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
-    <Dialog.Content class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
+    <Dialog.Overlay class="geary-backdrop fixed inset-0 z-50 bg-black/50" />
+    <Dialog.Content class="geary-popover fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-surface-card p-6 text-ink-primary shadow-2xl">
       <Dialog.Title class="font-heading text-lg font-bold text-ink-primary">
         Unsaved changes
       </Dialog.Title>
@@ -485,13 +525,13 @@
         >
           Stay
         </Dialog.Close>
-        <button
+        <Button.Root
           type="button"
           onclick={confirmLeave}
           class="cursor-pointer rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-crimson"
         >
           Discard
-        </button>
+        </Button.Root>
       </div>
     </Dialog.Content>
   </Dialog.Portal>
@@ -514,3 +554,4 @@
     to { opacity: 1; }
   }
 </style>
+

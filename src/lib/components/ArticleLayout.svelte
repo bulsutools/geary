@@ -186,7 +186,7 @@
         </p>
       </div>
 
-      <ShareControls {title} {articleUrl} kind="student guide" />
+      <ShareControls {title} {articleUrl} kind="student guide" onSuggest={suggestEdit} />
     </div>
   </div>
 

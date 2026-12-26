@@ -41,6 +41,6 @@
       Last Updated: {formattedDate}
     </p>
     </div>
-    <ShareControls title={name} articleUrl={pageUrl} kind="document" />
+    <ShareControls title={name} articleUrl={pageUrl} kind="document" {onSuggest} />
   </div>
 </header>

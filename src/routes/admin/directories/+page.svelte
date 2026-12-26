@@ -3,13 +3,12 @@
   import { untrack } from 'svelte';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
-  import { control, primaryAction, recordLink } from '#lib/components/admin/management-styles';
+  import { formatAdminDate, primaryAction, recordLink } from '#lib/components/admin/management-styles';
   import type { PageProps } from './$types';
 
   const { data }: PageProps = $props();
   let query = $state('');
   const filtersActive = $derived(Boolean(query.trim()));
-  let sort = $state<'title' | 'updated'>('title');
   let pageIndex = $state(0);
 
   const directories = $derived.by(() => {
@@ -17,10 +16,7 @@
     return data.directories
       .filter((dir) =>
         [dir.title, dir.slug, dir.description].some((value) => value.toLowerCase().includes(search)))
-      .sort((a, b) => {
-        if (sort === 'updated') return b.updatedDate.localeCompare(a.updatedDate);
-        return a.title.localeCompare(b.title);
-      });
+      .sort((a, b) => a.title.localeCompare(b.title));
   });
 
   const firstPage = () => (pageIndex = 0);
@@ -33,13 +29,7 @@
 <div class="space-y-4">
   <ManagementToolbar bind:query searchLabel="Search directories" onSearch={firstPage} onReset={filtersActive ? clearSearch : undefined}>
     {#snippet actions()}
-      <a href="/admin/directories/new" class={primaryAction}>New directory</a>
-    {/snippet}
-    {#snippet filters()}
-      <select bind:value={sort} onchange={firstPage} class={control} aria-label="Sort directories">
-        <option value="title">Sort: Name (A–Z)</option>
-        <option value="updated">Sort: Recently updated</option>
-      </select>
+      <a href="/admin/directories/new?create=1" class={primaryAction}>New directory</a>
     {/snippet}
   </ManagementToolbar>
 
@@ -47,18 +37,26 @@
     label="Directory collections"
     rows={directories}
     rowKey={(dir) => dir.slug}
-    columns={['Collection', 'Records', 'Updated']}
+    columns={[
+      { label: 'Collection', sortBy: (dir) => dir.title },
+      { label: 'Records', class: 'text-right', sortBy: (dir) => dir.recordCount },
+      { label: 'Updated', sortBy: (dir) => dir.updatedDate },
+    ]}
     empty="No directory collections yet."
     noResults={filtersActive && data.directories.length > 0}
+    initialSortColumn={0}
+    initialSortDir="asc"
     bind:pageIndex
   >
     {#snippet cells(dir)}
-      <td class="min-w-64">
+      <td class="min-w-64 max-w-lg">
         <a href={`/admin/directories/${dir.slug}`} class={recordLink}>{dir.title}</a>
-        {#if dir.description}<p class="mt-0.5 max-w-prose text-xs text-ink-secondary">{dir.description}</p>{/if}
+        {#if dir.description}<p class="mt-0.5 truncate text-xs text-ink-secondary">{dir.description}</p>{/if}
       </td>
-      <td class="tabular-nums text-ink-secondary">{dir.recordCount}</td>
-      <td class="whitespace-nowrap text-ink-secondary">{dir.updatedDate}</td>
+      <td class="text-right tabular-nums text-ink-secondary">{dir.recordCount}</td>
+      <td class="whitespace-nowrap text-ink-secondary">
+        <time datetime={dir.updatedDate} title={dir.updatedDate}>{formatAdminDate(dir.updatedDate)}</time>
+      </td>
     {/snippet}
   </ManagementTable>
 
@@ -83,3 +81,4 @@
     </section>
   {/if}
 </div>
+

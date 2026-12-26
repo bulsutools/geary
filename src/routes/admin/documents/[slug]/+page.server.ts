@@ -1,22 +1,22 @@
-import { loadDocumentOffices } from '#lib/server/document-offices';
+import { loadCampusMapLocationOptions } from '#lib/server/document-offices';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { DocumentFrontmatter } from '#lib/document-schema';
-import {
-  upsertDocument,
-} from '#lib/server/repositories/admin';
-import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
+import { upsertDocument } from '#lib/server/repositories/admin';
+import { loadDocumentBySlugFromDb, loadDocumentCategories } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
-  const [doc, { offices }] = await Promise.all([
+  const [doc, mapLocations, categories] = await Promise.all([
     loadDocumentBySlugFromDb(params.slug, platform?.env),
-    loadDocumentOffices(platform?.env),
+    loadCampusMapLocationOptions(platform?.env),
+    loadDocumentCategories(platform?.env),
   ]);
   if (!doc) error(404, 'Document not found');
 
   return {
     document: doc,
-    offices,
+    mapLocations,
+    categories,
     saved: url.searchParams.get('saved') === '1',
   };
 };
@@ -29,6 +29,7 @@ export const actions: Actions = {
     try {
       const parsed = JSON.parse(rawPayload) as DocumentFrontmatter;
       parsed.slug = params.slug;
+      parsed.updatedDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
 
       await upsertDocument(parsed, locals.adminUser!.githubLogin, platform?.env);
       return { saved: true };
@@ -36,5 +37,5 @@ export const actions: Actions = {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to save document.' });
     }
   },
-
 };
+

@@ -16,7 +16,7 @@ function parseSourcesJson(raw: string): Array<{ label: string; url?: string }> {
 export const load: PageServerLoad = async ({ platform }) => {
   const dynamicCategories = await loadDynamicCategories(platform?.env);
   return {
-    categories: dynamicCategories.map((c) => c.slug),
+    categories: dynamicCategories.map((c) => ({ slug: c.slug, title: c.title })),
   };
 };
 
@@ -52,3 +52,4 @@ export const actions: Actions = {
     redirect(303, `/admin/articles/${slug}?saved=1`);
   },
 };
+

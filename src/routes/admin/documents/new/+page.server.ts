@@ -1,20 +1,22 @@
-import { loadDocumentOffices } from '#lib/server/document-offices';
+import { loadCampusMapLocationOptions } from '#lib/server/document-offices';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { DocumentFrontmatter } from '#lib/document-schema';
-import {
-  upsertDocument,
-} from '#lib/server/repositories/admin';
-import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
+import { upsertDocument } from '#lib/server/repositories/admin';
+import { loadDocumentBySlugFromDb, loadDocumentCategories } from '#lib/server/repositories/documents';
 
 export const load: PageServerLoad = async ({ platform }) => {
-  const { offices } = await loadDocumentOffices(platform?.env);
+  const [mapLocations, categories] = await Promise.all([
+    loadCampusMapLocationOptions(platform?.env),
+    loadDocumentCategories(platform?.env),
+  ]);
   return {
-    offices,
+    mapLocations,
+    categories,
     document: {
       slug: '',
       name: '',
-      category: 'academic-records' as const,
+      category: categories[0]?.slug ?? 'academic-records',
       shortDescription: '',
       aliases: [],
       requirements: [{ group: 'Base requirements', items: [{ label: '' }] }],
@@ -43,6 +45,7 @@ export const actions: Actions = {
         return fail(400, { error: `Document "${parsed.slug}" already exists.` });
       }
 
+      parsed.updatedDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
       await upsertDocument(parsed, locals.adminUser!.githubLogin, platform?.env);
       redirect(303, `/admin/documents/${parsed.slug}?saved=1`);
     } catch (err) {
@@ -51,3 +54,4 @@ export const actions: Actions = {
     }
   },
 };
+

@@ -8,7 +8,8 @@
 <AdminDocumentEditor
   mode="edit"
   document={data.document}
-  offices={data.offices}
+  mapLocations={data.mapLocations}
+  categories={data.categories}
   errorMessage={form?.error ?? null}
   savedMessage={form?.saved || data.saved ? 'Document saved.' : null}
 />

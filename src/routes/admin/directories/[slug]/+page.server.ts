@@ -2,14 +2,16 @@ import { ACADEMIC_CALENDAR_DIRECTORY_SLUGS, academicCalendarDirectoryRedirect, C
 import { loadDocumentBySlugFromDb } from '#lib/server/repositories/documents';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import type { CategoryIcon } from '../../../../data/categories';
 import type { DirectorySlug, DirectorySource } from '#lib/directory-schema';
 import {
+  createDirectoryCollection,
   deleteDirectoryRecord,
   updateDirectoryCollection,
   saveDirectoryTableRecord,
 } from '#lib/server/repositories/admin';
 import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories';
-import { directoryColumnsSchema } from '#lib/directory-columns';
+import { defaultColumns, directoryColumnsSchema } from '#lib/directory-columns';
 
 function collectionSaveError(err: unknown, fallback: string) {
   const cause = err instanceof Error ? err.cause : undefined;
@@ -33,15 +35,54 @@ export const load: PageServerLoad = async ({ params, platform, url }) => {
   }
   const renamed = renamedDirectorySlug(params.slug);
   if (renamed) redirect(301, `/admin/directories/${renamed}${renamedDirectorySearch(params.slug, url)}`);
-  const directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env, true);
+  const creating = params.slug === 'new' && url.searchParams.has('create');
+  const directory = creating ? undefined : await loadDirectoryBySlugFromDb(params.slug, platform?.env, true);
+  if (params.slug === 'new' && !directory) {
+    return {
+      creating: true,
+      directory: {
+        isCustom: true as const,
+        slug: '',
+        title: '',
+        description: '',
+        icon: 'document',
+        updatedDate: new Date(),
+        sources: [],
+        records: [],
+        columns: defaultColumns,
+        notes: '',
+        showEntryDetails: false,
+      },
+    };
+  }
   if (!directory) error(404, 'Directory not found');
 
-  return {
-    directory,
-  };
+  return { directory, creating: false };
 };
 
 export const actions: Actions = {
+  create: async ({ request, params, locals, platform }) => {
+    if (params.slug !== 'new') error(404, 'Directory not found');
+    const form = await request.formData();
+    let slug: string;
+    try {
+      slug = await createDirectoryCollection({
+        slug: String(form.get('slug') ?? ''),
+        title: String(form.get('title') ?? ''),
+        description: String(form.get('description') ?? ''),
+        icon: String(form.get('icon') ?? '') as CategoryIcon,
+        sources: JSON.parse(String(form.get('sourcesJson') ?? '[]')),
+        columns: directoryColumnsSchema.parse(JSON.parse(String(form.get('columns') ?? 'null'))),
+        notes: String(form.get('notes') ?? ''),
+        showEntryDetails: form.has('showEntryDetails'),
+        updatedDate: String(form.get('updatedDate') ?? ''),
+      }, locals.adminUser!.githubLogin, platform?.env);
+    } catch (err) {
+      return collectionSaveError(err, 'Failed to create directory.');
+    }
+    redirect(303, `/admin/directories/${slug}`);
+  },
+
   saveCollection: async ({ request, params, locals, platform }) => {
     const form = await request.formData();
     const title = String(form.get('title') ?? '');

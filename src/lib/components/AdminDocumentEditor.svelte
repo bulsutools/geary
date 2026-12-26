@@ -1,35 +1,44 @@
 <script lang="ts">
-  import DirectoryRelationships from './DirectoryRelationships.svelte';
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
+  import { Button } from 'bits-ui';
+  import { normalizeCategory } from '../../data/categories';
+  import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
   import { getContext, untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
-  import { DOCUMENT_CATEGORIES, type DocumentFrontmatter } from '#lib/document-schema';
-  import type { DocumentOfficeOption } from '#lib/document-map-links';
+  import { DOCUMENT_CATEGORIES, type DocumentCategoryMeta, type DocumentFrontmatter } from '#lib/document-schema';
+  import type { CampusMapLocationOption } from '#lib/document-map-links';
 
   interface Props {
     mode: 'create' | 'edit';
     document: DocumentFrontmatter;
-    offices: DocumentOfficeOption[];
+    mapLocations: CampusMapLocationOption[];
+    categories?: readonly DocumentCategoryMeta[];
     saveAction?: string;
     errorMessage?: string | null;
     savedMessage?: string | null;
   }
 
-  const { mode, document: initialDoc, offices, errorMessage = null, savedMessage = null, saveAction = '?/save' }: Props = $props();
+  const { mode, document: initialDoc, mapLocations, categories = DOCUMENT_CATEGORIES, errorMessage = null, savedMessage = null, saveAction = '?/save' }: Props = $props();
 
   const init = untrack(() => initialDoc);
   let slug = $state(init.slug);
+  let slugManuallyEdited = $state(untrack(() => mode === 'edit' || Boolean(init.slug)));
+  let isSubmitting = $state(false);
   let name = $state(init.name);
   let category = $state(init.category);
   let shortDescription = $state(init.shortDescription);
   let aliasesText = $state((init.aliases ?? []).join(', '));
-  let updatedDate = $state(init.updatedDate);
+  const todayManila = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
 
   let fee = $state(init.summary?.fee ?? '');
   let processingTime = $state(init.summary?.processingTime ?? '');
   let summaryOfficeId = $state(init.summary?.issuingOfficeDirectoryRecordId);
   let issuingOfficeId = $state(init.issuingOffice?.directoryRecordId);
   let issuingOfficeChanged = $state(false);
+  let issuingOfficeMapHref = $state(init.issuingOffice?.mapHref);
+  let openOfficeCombo = $state<string | null>(null);
+  let filterOfficeCombo = $state(false);
   let summaryOffice = $state(init.summary?.issuingOffice ?? '');
 
   let officeName = $state(init.issuingOffice?.name ?? '');
@@ -73,7 +82,7 @@
             issuingOffice: {
               ...(!issuingOfficeChanged && init.issuingOffice?.id ? { id: init.issuingOffice.id } : {}),
               directoryRecordId: issuingOfficeId,
-              ...(!issuingOfficeChanged && init.issuingOffice?.mapHref ? { mapHref: init.issuingOffice.mapHref } : {}),
+              ...(issuingOfficeMapHref?.trim() ? { mapHref: issuingOfficeMapHref.trim() } : {}),
               name: officeName.trim(),
               ...(officeCampus.trim() ? { campus: officeCampus.trim() } : {}),
               ...(officeLocation.trim() ? { location: officeLocation.trim() } : {}),
@@ -116,19 +125,41 @@
           label: s.label.trim(),
           ...(s.url?.trim() ? { url: s.url.trim() } : {}),
         })),
-      updatedDate: updatedDate.trim() || new Date().toISOString().slice(0, 10),
+      updatedDate: todayManila,
       ...(initialDoc.legacyArticleSlug ? { legacyArticleSlug: initialDoc.legacyArticleSlug } : {}),
     }),
   );
 
-  function changeIssuingOffice(office: DocumentOfficeOption | undefined) {
+  let savedSnapshot = $state(untrack(() => payloadJson));
+  const isDirty = $derived(payloadJson !== savedSnapshot);
+  useUnsavedChangesGuard(() => isDirty, { isBypassed: () => isSubmitting });
+
+  function findMapLocationByName(name: string): CampusMapLocationOption | undefined {
+    const q = name.trim().toLowerCase();
+    if (!q) return undefined;
+    return mapLocations.find((loc) => loc.name.toLowerCase() === q);
+  }
+
+  function changeIssuingOffice(name: string, loc?: CampusMapLocationOption) {
+    const matched = loc ?? findMapLocationByName(name);
     issuingOfficeChanged = true;
-    issuingOfficeId = office?.id;
-    officeName = office?.name ?? '';
-    officeCampus = office?.campus ?? '';
-    officeLocation = '';
-    officeHours = '';
-    officeContact = '';
+    issuingOfficeId = undefined;
+    officeName = matched ? matched.name : name;
+    issuingOfficeMapHref = matched?.mapHref;
+    summaryOffice = officeName;
+    summaryOfficeId = undefined;
+    if (matched) {
+      officeLocation = [matched.buildingName, matched.floor].filter(Boolean).join(', ');
+    }
+  }
+
+  function focusIssuingOffice() {
+    const section = document.getElementById('issuing-office-section');
+    section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const input = document.getElementById('off-name') as HTMLInputElement | null;
+    if (input) {
+      window.setTimeout(() => input.focus({ preventScroll: true }), 180);
+    }
   }
 
   const docFormId = 'admin-document-form';
@@ -151,31 +182,112 @@
         View public
       </a>
     {/if}
-    <button
+    <Button.Root
       type="submit"
       form={docFormId}
       class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white hover:bg-brand-crimson-hover"
     >
       {mode === 'create' ? 'Create document' : 'Save changes'}
-    </button>
+    </Button.Root>
   </div>
 {/snippet}
 
-{#snippet officeSelect(id: string, label: string, officeId: string | undefined, currentName: string | undefined, change: (office: DocumentOfficeOption | undefined) => void)}
-  {@const known = offices.some((office) => office.id === officeId)}
-  <select {id} aria-label={label} value={known ? officeId : currentName ? '__saved' : ''}
-    onchange={(event) => change(offices.find((office) => office.id === event.currentTarget.value))}
-    class="mt-1 h-10 w-full min-w-0 rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary">
-    <option value="">No office</option>
-    {#if !known && currentName}<option value="__saved" disabled>{currentName} (saved label)</option>{/if}
-    {#each offices as office (office.id)}
-      <option value={office.id}>{office.name}{office.campus ? ` · ${office.campus}` : ''}</option>
-    {/each}
-  </select>
+{#snippet officeSelect(id: string, label: string, _officeId: string | undefined, currentName: string | undefined, change: (name: string, loc?: CampusMapLocationOption) => void)}
+  {@const isOpen = openOfficeCombo === id}
+  {@const q = filterOfficeCombo ? (currentName ?? '').trim().toLowerCase() : ''}
+  {@const options = q
+    ? mapLocations.filter((loc) => loc.name.toLowerCase().includes(q) || loc.buildingName.toLowerCase().includes(q))
+    : mapLocations}
+  <div class="relative mt-1">
+    <input
+      {id}
+      type="text"
+      role="combobox"
+      aria-label={label}
+      aria-autocomplete="list"
+      aria-expanded={isOpen && options.length > 0}
+      aria-controls={id + '-listbox'}
+      autocomplete="off"
+      value={currentName ?? ''}
+      placeholder="Type or select a campus location…"
+      onfocus={() => {
+        openOfficeCombo = id;
+        filterOfficeCombo = false;
+      }}
+      oninput={(event) => {
+        openOfficeCombo = id;
+        filterOfficeCombo = true;
+        change(event.currentTarget.value);
+      }}
+      onblur={() => {
+        if (openOfficeCombo === id) openOfficeCombo = null;
+      }}
+      onkeydown={(event) => {
+        if (event.key === 'Escape') {
+          openOfficeCombo = null;
+        }
+      }}
+      class="h-10 w-full min-w-0 rounded-lg border border-border-strong bg-canvas-paper pl-3 pr-9 text-sm text-ink-primary"
+    />
+    <Button.Root
+      type="button"
+      tabindex={-1}
+      aria-label={`Toggle ${label} options`}
+      onmousedown={(event: MouseEvent) => {
+        event.preventDefault();
+        openOfficeCombo = isOpen ? null : id;
+        filterOfficeCombo = false;
+      }}
+      class="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center text-ink-muted hover:text-ink-primary"
+    >
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}>
+        <path d="m5 7.5 5 5 5-5" />
+      </svg>
+    </Button.Root>
+    {#if isOpen && options.length > 0}
+      <ul
+        id={id + '-listbox'}
+        role="listbox"
+        class="geary-popover absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border-strong bg-surface-card py-1 shadow-lg [scrollbar-width:thin]"
+      >
+        {#each options as loc (loc.id)}
+          <li role="presentation">
+            <Button.Root
+              type="button"
+              role="option"
+              aria-selected={currentName === loc.name}
+              onmousedown={(event: MouseEvent) => {
+                event.preventDefault();
+                change(loc.name, loc);
+                openOfficeCombo = null;
+                filterOfficeCombo = false;
+              }}
+              class="flex w-full cursor-pointer flex-col items-start px-3 py-1.5 text-left text-sm text-ink-primary hover:bg-surface-subtle"
+            >
+              <span class="font-medium">{loc.name}</span>
+              <span class="text-xs text-ink-muted">{loc.buildingName}{loc.floor ? ` · ${loc.floor}` : ''}</span>
+            </Button.Root>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 {/snippet}
 
 
-<form id={docFormId} method="POST" action={saveAction} use:enhance={() => async ({ update }) => update({ reset: false })} class="flex min-h-0 flex-1 flex-col">
+<form id={docFormId} method="POST" action={saveAction} use:enhance={() => {
+    isSubmitting = true;
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'success' || result.type === 'redirect') {
+          savedSnapshot = payloadJson;
+        }
+        await update({ reset: false });
+      } finally {
+        isSubmitting = false;
+      }
+    };
+  }} class="flex min-h-0 flex-1 flex-col">
   <input type="hidden" name="payloadJson" value={payloadJson} />
 
   {#if errorMessage}
@@ -199,6 +311,11 @@
             id="doc-name"
             type="text"
             bind:value={name}
+            oninput={() => {
+              if (mode === 'create' && !slugManuallyEdited) {
+                slug = normalizeCategory(name);
+              }
+            }}
             required
             placeholder="Document Name"
             class="w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 font-heading text-3xl font-bold tracking-tight text-ink-primary placeholder:text-ink-muted/60 hover:border-border-subtle focus:border-brand-crimson focus:bg-surface-card focus:outline-none sm:text-4xl"
@@ -220,25 +337,9 @@
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle pb-4 text-xs text-ink-muted">
           <label class="inline-flex items-center gap-1.5">
             <span>Category:</span>
-            <select
-              id="doc-category"
-              aria-label="Category"
-              bind:value={category}
-              class="cursor-pointer rounded-md border border-border-subtle bg-surface-card px-2 py-1 text-xs font-medium text-ink-primary hover:border-brand-crimson focus:border-brand-crimson focus:outline-none"
-            >
-              {#each DOCUMENT_CATEGORIES as cat (cat.slug)}
-                <option value={cat.slug}>{cat.title}</option>
-              {/each}
-            </select>
-          </label>
-          <label class="inline-flex items-center gap-1.5">
-            <span>Last Updated:</span>
-            <input
-              id="doc-updated"
-              type="date"
-              bind:value={updatedDate}
-              class="rounded border border-border-subtle bg-surface-card px-2 py-1 text-xs text-ink-primary"
-            />
+            <AdminSelect label="Category" bind:value={category}
+              options={Object.fromEntries(categories.map((cat) => [cat.slug, cat.title]))}
+              class="cursor-pointer rounded-md border border-border-subtle bg-surface-card px-2 py-1 text-xs font-medium text-ink-primary" />
           </label>
         </div>
       </header>
@@ -261,11 +362,21 @@
             <input id="doc-time" type="text" bind:value={processingTime} placeholder="~5 mins" class="mt-1.5 h-9 w-full rounded-lg border border-transparent bg-transparent px-1 text-sm font-semibold text-ink-primary placeholder:font-normal placeholder:text-ink-muted/60 hover:border-border-subtle focus:border-brand-crimson focus:bg-canvas-paper focus:outline-none" />
           </div>
           <div>
-            <label for="doc-sum-office" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Issuing Office</label>
-            {@render officeSelect('doc-sum-office', 'Summary office', summaryOfficeId, summaryOffice, (office) => {
-              summaryOfficeId = office?.id;
-              summaryOffice = office?.name ?? '';
-            })}
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Issuing Office</span>
+            <Button.Root
+              type="button"
+              id="doc-sum-office"
+              aria-label="Edit issuing office"
+              onclick={focusIssuingOffice}
+              class="mt-1.5 flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-transparent px-1 text-left text-sm font-semibold text-ink-primary hover:border-border-subtle hover:bg-canvas-paper focus-visible:outline-2 focus-visible:outline-brand-crimson"
+            >
+              <span class={officeName.trim() || summaryOffice.trim() ? 'truncate' : 'truncate font-normal text-ink-muted/70'}>
+                {officeName.trim() || summaryOffice.trim() || 'Click to set issuing office'}
+              </span>
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4 shrink-0 text-ink-muted">
+                <path d="m6 8 4 4 4-4" />
+              </svg>
+            </Button.Root>
           </div>
         </div>
       </section>
@@ -279,20 +390,20 @@
             </svg>
             <span>Requirements</span>
           </h2>
-          <button
+          <Button.Root
             type="button"
             onclick={() => (requirements = [...requirements, { group: '', note: '', items: [{ label: '' }] }])}
             class="cursor-pointer rounded-lg border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:border-brand-crimson"
           >
             + Add group
-          </button>
+          </Button.Root>
         </div>
         <div class="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface-card">
           {#each requirements as group, gIdx (gIdx)}
             <div class="space-y-3 p-5">
               <div class="flex items-center gap-2">
                 <input type="text" bind:value={group.group} placeholder="Group title (optional, e.g. Base requirements)" class="h-8 flex-1 rounded border border-transparent bg-transparent px-1 text-xs font-semibold uppercase tracking-wide text-ink-secondary placeholder:normal-case placeholder:font-normal placeholder:text-ink-muted/60 hover:border-border-subtle focus:border-brand-crimson focus:bg-canvas-paper focus:outline-none" />
-                <button type="button" onclick={() => (requirements = requirements.filter((_, i) => i !== gIdx))} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</button>
+                <Button.Root type="button" onclick={() => (requirements = requirements.filter((_, i) => i !== gIdx))} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</Button.Root>
               </div>
               <ul class="space-y-2">
                 {#each group.items as item, iIdx (iIdx)}
@@ -301,17 +412,17 @@
                     <input type="text" bind:value={item.label} placeholder="Requirement item" class="h-9 min-w-[180px] flex-1 rounded border border-transparent bg-transparent px-2 text-sm text-ink-primary placeholder:text-ink-muted/60 hover:border-border-subtle focus:border-brand-crimson focus:bg-canvas-paper focus:outline-none" />
                     <input type="text" bind:value={item.quantity} placeholder="Qty" class="h-8 w-20 rounded border border-border-subtle bg-canvas-paper px-2 text-xs text-ink-primary" />
                     <input type="text" bind:value={item.note} placeholder="Note" class="h-8 w-32 rounded border border-border-subtle bg-canvas-paper px-2 text-xs text-ink-primary" />
-                    <button type="button" aria-label="Remove requirement" onclick={() => (group.items = group.items.filter((_, idx) => idx !== iIdx))} class="cursor-pointer px-1 text-sm text-ink-muted hover:text-brand-crimson">×</button>
+                    <Button.Root type="button" aria-label="Remove requirement" onclick={() => (group.items = group.items.filter((_, idx) => idx !== iIdx))} class="cursor-pointer px-1 text-sm text-ink-muted hover:text-brand-crimson">×</Button.Root>
                   </li>
                 {/each}
               </ul>
-              <button
+              <Button.Root
                 type="button"
                 onclick={() => (group.items = [...group.items, { label: '' }])}
                 class="cursor-pointer text-xs font-medium text-brand-crimson hover:underline"
               >
                 + Add item
-              </button>
+              </Button.Root>
             </div>
           {:else}
             <p class="p-5 text-sm text-ink-muted">No requirements yet. Click "+ Add group" to add one.</p>
@@ -328,13 +439,13 @@
             </svg>
             <span>Request Procedure</span>
           </h2>
-          <button
+          <Button.Root
             type="button"
             onclick={() => (steps = [...steps, { title: '', instructions: '' }])}
             class="cursor-pointer rounded-lg border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:border-brand-crimson"
           >
             + Add step
-          </button>
+          </Button.Root>
         </div>
         <div class="space-y-3">
           {#each steps as step, sIdx (sIdx)}
@@ -345,14 +456,15 @@
               <div class="min-w-0 flex-1 space-y-2">
                 <div class="flex items-center gap-2">
                   <input type="text" bind:value={step.title} placeholder="Step title" class="h-8 flex-1 rounded border border-transparent bg-transparent px-1 text-sm font-bold text-ink-primary placeholder:font-normal placeholder:text-ink-muted/60 hover:border-border-subtle focus:border-brand-crimson focus:bg-canvas-paper focus:outline-none" />
-                  <button type="button" onclick={() => (steps = steps.filter((_, i) => i !== sIdx))} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</button>
+                  <Button.Root type="button" onclick={() => (steps = steps.filter((_, i) => i !== sIdx))} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</Button.Root>
                 </div>
                 <textarea rows="2" bind:value={step.instructions} placeholder="Step instructions" class="w-full rounded border border-transparent bg-transparent px-1 py-1 text-sm leading-relaxed text-ink-secondary placeholder:text-ink-muted/60 hover:border-border-subtle focus:border-brand-crimson focus:bg-canvas-paper focus:outline-none"></textarea>
                 <div class="max-w-sm">
-                  {@render officeSelect(`step-office-${sIdx}`, `Step ${sIdx + 1} office`, step.officeDirectoryRecordId, step.office, (office) => {
-                    step.officeDirectoryRecordId = office?.id;
-                    step.office = office?.name;
-                    step.officeMapHref = undefined;
+                  {@render officeSelect(`step-office-${sIdx}`, `Step ${sIdx + 1} office`, step.officeDirectoryRecordId, step.office, (name, loc) => {
+                    const matched = loc ?? findMapLocationByName(name);
+                    step.officeDirectoryRecordId = undefined;
+                    step.office = matched ? matched.name : name;
+                    step.officeMapHref = matched?.mapHref;
                   })}
                 </div>
               </div>
@@ -364,7 +476,7 @@
       </section>
 
       <!-- Issuing Office card -->
-      <section class="space-y-3">
+      <section id="issuing-office-section" class="scroll-mt-6 space-y-3">
         <h2 class="flex items-center gap-2 font-heading text-lg font-bold text-ink-primary">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4.5 w-4.5 text-brand-crimson">
             <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4" />
@@ -406,20 +518,20 @@
             </svg>
             <span>Sources</span>
           </h2>
-          <button
+          <Button.Root
             type="button"
             onclick={() => (sources = [...sources, { label: '', url: '' }])}
             class="cursor-pointer rounded-lg border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:border-brand-crimson"
           >
             + Add source
-          </button>
+          </Button.Root>
         </div>
         <div class="space-y-2.5 rounded-xl border border-border-subtle bg-surface-card p-5">
           {#each sources as source, idx (idx)}
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input type="text" bind:value={source.label} placeholder="Source label" class="h-9 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-brand-crimson placeholder:text-ink-muted/60" />
               <input type="url" bind:value={source.url} placeholder="https://..." class="h-9 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 text-xs text-ink-primary" />
-                <button type="button" aria-label="Remove source" onclick={() => (sources = sources.filter((_, i) => i !== idx))} class="cursor-pointer px-1 text-sm text-ink-muted hover:text-brand-crimson">×</button>
+                <Button.Root type="button" aria-label="Remove source" onclick={() => (sources = sources.filter((_, i) => i !== idx))} class="cursor-pointer px-1 text-sm text-ink-muted hover:text-brand-crimson">×</Button.Root>
             </div>
           {/each}
         </div>
@@ -429,19 +541,19 @@
       <section class="space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="font-heading text-lg font-bold text-ink-primary">FAQs</h2>
-          <button
+          <Button.Root
             type="button"
             onclick={() => (faqs = [...faqs, { question: '', answer: '' }])}
             class="cursor-pointer rounded-lg border border-border-subtle px-2.5 py-1 text-xs font-medium text-brand-crimson hover:border-brand-crimson"
           >
             + Add FAQ
-          </button>
+          </Button.Root>
         </div>
         {#each faqs as faq, fIdx (fIdx)}
           <div class="space-y-2 rounded-xl border border-border-subtle bg-surface-card p-5">
             <div class="flex items-center gap-2">
               <input type="text" bind:value={faq.question} placeholder="Question" class="h-9 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm font-medium text-ink-primary" />
-              <button type="button" onclick={() => (faqs = faqs.filter((_, i) => i !== fIdx))} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</button>
+              <Button.Root type="button" onclick={() => (faqs = faqs.filter((_, i) => i !== fIdx))} class="cursor-pointer text-xs text-brand-crimson hover:underline">Remove</Button.Root>
             </div>
             <textarea rows="2" bind:value={faq.answer} placeholder="Answer (Markdown supported)" class="w-full rounded-lg border border-border-strong bg-canvas-paper p-3 text-sm text-ink-primary"></textarea>
           </div>
@@ -458,7 +570,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label for="doc-slug" class="block text-xs font-medium text-ink-secondary">Slug</label>
-            <input id="doc-slug" type="text" bind:value={slug} readonly={mode === 'edit'} required class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary read-only:opacity-70" />
+            <input id="doc-slug" type="text" bind:value={slug} oninput={() => { slugManuallyEdited = true; }} readonly={mode === 'edit'} required class="mt-1 h-10 w-full rounded-lg border border-border-strong bg-canvas-paper px-3 text-sm text-ink-primary read-only:opacity-70" />
           </div>
           <div>
             <label for="doc-aliases" class="block text-xs font-medium text-ink-secondary">Aliases (comma-separated)</label>
@@ -470,8 +582,5 @@
   </div>
 </form>
 
-{#if mode === 'edit'}
-  <div class="mx-auto mt-6 w-full max-w-3xl shrink-0">
-    <DirectoryRelationships entityId={'document:' + init.slug} />
-  </div>
-{/if}
+
+
