@@ -62,9 +62,11 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
       await page.setViewportSize({ width: 1440, height: 720 });
       await page.goto('/admin/contributions');
-      const filters = page.getByRole('navigation', { name: 'Filter contributions by status' });
-      await filters.getByRole('link', { name: 'New', exact: true }).click();
-      await page.getByLabel('Rows per page').selectOption('30');
+      const filters = page.getByLabel('Filter contributions by status');
+      await filters.click();
+      await page.getByRole('option', { name: 'New', exact: true }).click();
+      await page.getByLabel('Rows per page').click();
+      await page.getByRole('option', { name: '30', exact: true }).click();
       const card = page.locator(`a[href^="/admin/contributions/${id}"]`);
       await expect(card).toBeVisible();
       await expect(card).toContainText(`Private contribution ${id}`);
@@ -80,28 +82,30 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       expect(detailBounds.x).toBeCloseTo(listBounds.x, 0);
       await expect(page.locator('article script')).toHaveCount(0);
       await page.getByRole('link', { name: 'Back', exact: true }).click();
-      await expect(filters.getByRole('link', { name: 'New', exact: true })).toHaveAttribute('aria-current', 'true');
+      await expect(filters).toHaveText('New');
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollTop, 0);
       await card.click();
       await expect(page.getByRole('heading', { name: 'Correction', exact: true })).toBeVisible();
       await page.goBack();
-      await expect(filters.getByRole('link', { name: 'New', exact: true })).toHaveAttribute('aria-current', 'true');
+      await expect(filters).toHaveText('New');
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollTop, 0);
       await card.click();
       const article = page.getByRole('article');
-      const review = page.getByRole('complementary', { name: 'Contribution review' });
-      await expect(article.getByRole('link', { name: sourceUrl })).toHaveAttribute('href', sourceUrl);
+      const header = page.locator('header');
+      await expect(article.getByRole('link', { name: 'example.com' })).toHaveAttribute('href', sourceUrl);
+      await expect(header.getByLabel('Review status')).toHaveText('New');
+      await expect(header.getByRole('button', { name: 'Save status' })).toBeDisabled();
       await page.setViewportSize({ width: 390, height: 844 });
-      const mobileMessage = (await article.boundingBox())!;
-      const mobileReview = (await review.boundingBox())!;
-      expect(mobileReview.y).toBeGreaterThan(mobileMessage.y + mobileMessage.height);
-      expect(mobileReview.width).toBeCloseTo(mobileMessage.width, 0);
+      await expect(header.getByLabel('Review status')).toBeVisible();
+      await expect(header.getByRole('button', { name: 'Save status' })).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       await page.setViewportSize({ width: 1440, height: 720 });
-      await page.getByLabel('Review status').selectOption('resolved');
+      await page.getByLabel('Review status').click();
+      await page.getByRole('option', { name: 'Resolved', exact: true }).click();
       await page.getByRole('button', { name: 'Save status' }).click();
       await expect(page.getByRole('status')).toHaveText('Status updated.');
       await page.reload();
-      await expect(page.getByLabel('Review status')).toHaveValue('resolved');
+      await expect(page.getByLabel('Review status')).toHaveText('Resolved');
       const moreActions = page.getByRole('button', { name: 'More actions' });
       const confirmDelete = page.getByRole('alertdialog', { name: 'Delete contribution?' });
       await moreActions.click();
@@ -125,11 +129,12 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
     await page.goto('/admin', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toHaveCount(1);
-    await expect(page.getByRole('heading', { name: 'Requires attention' })).toBeVisible();
+    const metrics = page.getByRole('region', { name: 'Requires attention' });
+    await expect(metrics.getByRole('link')).toHaveCount(4);
+    await expect(metrics.getByRole('link', { name: /New contributions/ })).toHaveAttribute('href', '/admin/contributions?status=new');
     await expect(page.getByRole('heading', { name: 'Information inventory' })).toBeVisible();
-    await page.getByRole('button', { name: 'Create', exact: true }).press('Enter');
-    await page.getByRole('menuitem', { name: 'Document', exact: true }).click();
-    await expect(page).toHaveURL(/\/admin\/documents\/new$/);
+    await metrics.getByRole('link', { name: /New contributions/ }).click();
+    await expect(page.getByLabel('Filter contributions by status')).toHaveText('New');
   });
 
   test('admin navigation adapts to desktop and mobile layouts', async ({ page, baseURL }) => {
@@ -137,7 +142,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/admin');
-    await expect(page.locator('a[href="/admin/contributions?status=new"]').filter({ hasText: /^New\s+\d+$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /New contributions \d+/ })).toBeVisible();
     const sidebar = page.getByRole('navigation', { name: 'Admin navigation', exact: true });
     await expect(sidebar).toBeVisible();
     const workspaceHeader = page.locator('header').filter({ has: page.getByRole('button', { name: 'Account menu' }) });
@@ -165,9 +170,9 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Discard', exact: true })).toBeDisabled();
     await expect(tools.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-    await tools.getByRole('button', { name: 'Draw', exact: true }).press('Enter');
-    await page.getByRole('menuitemradio', { name: 'Walkway', exact: true }).click();
-    await expect(tools.getByRole('button', { name: 'Draw walkway', exact: true })).toBeVisible();
+    const walkwayTool = tools.getByRole('button', { name: 'Walkway', exact: true });
+    await walkwayTool.press('Enter');
+    await expect(walkwayTool).toHaveAttribute('aria-pressed', 'true');
     await expect(selectTool).toHaveAttribute('aria-pressed', 'false');
     await selectTool.click();
     await expect(sidebar.getByRole('link', { name: 'Campus Map' })).toHaveAttribute('aria-current', 'page');
@@ -201,8 +206,6 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(inspector.getByRole('button', { name: 'Short label' })).toBeVisible();
 
     const locationName = `Test map location ${Date.now()}`;
-    await page.setViewportSize({ width: 375, height: 812 });
-    expect((await inspector.boundingBox())!.height).toBeLessThanOrEqual(812 * 0.42 + 1);
     await inspector.getByRole('button', { name: 'Add location' }).click();
     const addLocation = page.getByRole('dialog', { name: 'Add location' });
     await addLocation.getByRole('textbox', { name: 'Location name' }).fill(locationName);
@@ -250,24 +253,22 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(search).toHaveValue('Walkway');
     await expect(inspector.getByText('Main Campus', { exact: true })).toBeVisible();
 
-    await page.setViewportSize({ width: 375, height: 812 });
-    await expect(sidebar).toBeHidden();
-    await expect(search).toBeVisible();
-    const mobileCanvasBounds = await canvas.boundingBox();
-    const mobileSearchBounds = await search.boundingBox();
-    expect(mobileSearchBounds!.x).toBeGreaterThan(mobileCanvasBounds!.x);
-    expect(mobileSearchBounds!.x + mobileSearchBounds!.width).toBeLessThanOrEqual(mobileCanvasBounds!.x + mobileCanvasBounds!.width);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await search.fill('Park');
     await matches.getByRole('button').first().click();
-    await expect(inspector.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
+    await expect(inspector.getByRole('heading', { level: 2 }).getByRole('button')).toBeVisible();
     await inspector.getByRole('button', { name: 'Back to features' }).click();
     await search.fill('Gate');
     await matches.getByRole('button').first().click();
-    await expect(inspector.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
+    await expect(inspector.getByRole('heading', { level: 2 }).getByRole('button')).toBeVisible();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(sidebar).toBeHidden();
+    await expect(page.getByText('Campus map editor is not available on mobile.')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole('button', { name: 'Admin navigation', exact: true }).click();
     const mobileNav = page.getByRole('navigation', { name: 'Admin mobile navigation' });
     await expect(mobileNav).toBeVisible();
+    page.once('dialog', (dialog) => dialog.accept());
     await mobileNav.getByRole('link', { name: 'Student Guides' }).click();
     await expect(page).toHaveURL(/\/admin\/articles\/?$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -335,9 +336,8 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       };
       const placeEntrance = async (entranceName = name) => {
         const tools = page.getByRole('toolbar', { name: 'Map editing tools' });
-        await tools.getByRole('button', { name: 'Add marker', exact: true }).click();
-        await page.getByRole('menuitemradio', { name: 'Building entrance', exact: true }).click();
-        await expect(tools.getByRole('button', { name: 'Add building entrance', exact: true })).toBeVisible();
+        await tools.getByRole('button', { name: 'Building entrance', exact: true }).click();
+        await expect(tools.getByRole('button', { name: 'Building entrance', exact: true })).toHaveAttribute('aria-pressed', 'true');
         const canvasBounds = await canvas.boundingBox();
         await canvas.click({ position: { x: canvasBounds!.width - 80, y: 100 } });
         await page.getByLabel('Entrance Name').fill(entranceName);
@@ -366,7 +366,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
         await page.mouse.up();
       };
       await expect(inspector.getByRole('heading', { name, exact: true })).toBeVisible();
-      await expect(inspector.getByText('building entrance', { exact: true })).toBeVisible();
+      await expect(inspector.getByText('Building Entrance', { exact: true })).toBeVisible();
       const initialCx = Number(await marker.locator('circle').getAttribute('cx'));
       await dragMarker(-40);
       const stagedCx = Number(await marker.locator('circle').getAttribute('cx'));
@@ -425,7 +425,7 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
       await detailsButton.click();
       const details = page.getByRole('dialog', { name: 'Details' });
       await expect(details.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
-      await expect(details.getByRole('combobox', { name: 'Category' })).toHaveValue('academics');
+      await expect(details.getByRole('combobox', { name: 'Category' })).toHaveValue('Academics');
       await details.getByRole('textbox', { name: 'Source 1 label' }).fill('Editor test source');
       await details.getByRole('textbox', { name: 'Source 1 URL' }).fill('https://example.com/source');
       await details.getByRole('button', { name: 'Done' }).click();

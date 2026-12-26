@@ -332,7 +332,7 @@
         </Select.Root>
         {#if page.data.adminUser && !onEdit}
           <a href="/admin/calendar" class={buttonClass}>
-            <span>Admin</span>
+            <span>Admin Calendar</span>
             <span aria-hidden="true">↗</span>
           </a>
         {/if}
@@ -388,3 +388,4 @@
   id="calendar-filter-title" returnFocus={() => filterButton}>
   <CalendarCategories bind:selected={selectedCategories} />
 </CalendarOverlay>
+

@@ -3,7 +3,7 @@
 Geary's original articles in `articles/`, to the extent the relevant rights
 holders have authorized this grant, are licensed under [CC BY 4.0](../../LICENSE-CONTENT).
 The preferred attribution and third-party exceptions are described in the
-[root README](../../README.md#licensing).
+[LICENSING.md](../../docs/LICENSING.md).
 
 Article frontmatter may identify outside sources. Citations do not place the
 underlying documents, quoted material, trademarks, or independently collected

@@ -23,7 +23,7 @@
   });
   import type { LayoutProps } from './$types';
   import { navigating, page } from '$app/state';
-  import { Popover } from 'bits-ui';
+  import { Button, Popover } from 'bits-ui';
   import SeoHead from '#lib/components/SeoHead.svelte';
   import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
@@ -220,12 +220,12 @@
                   Account Settings
                 </a>
                 <form method="POST" action="/admin/logout">
-                  <button
+                  <Button.Root
                     type="submit"
                     class="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash"
                   >
                     Sign out
-                  </button>
+                  </Button.Root>
                 </form>
               </div>
             </Popover.Content>
@@ -298,3 +298,4 @@
     }
   }
 </style>
+

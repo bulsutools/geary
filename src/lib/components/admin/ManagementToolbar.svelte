@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
   let {
@@ -36,7 +37,7 @@
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filters and sorting">
       {@render filters?.()}
       {#if onReset}
-        <button type="button" onclick={onReset} class="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash">Clear filters</button>
+        <Button.Root type="button" onclick={onReset} class="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-brand-crimson hover:bg-brand-crimson-wash">Clear filters</Button.Root>
       {/if}
     </div>
   {/if}

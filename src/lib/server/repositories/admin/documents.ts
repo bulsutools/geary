@@ -1,8 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { CATEGORY_ICONS, formatCategoryTitle, normalizeCategory, type CategoryIcon } from '../../../../data/categories';
+import { and, eq } from 'drizzle-orm';
 import { documentSchema, type DocumentFrontmatter } from '#lib/document-schema';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
-import { documents } from '#lib/server/db/schema';
+import { documents, resourceCategories } from '#lib/server/db/schema';
 import { syncDocumentIssuer, syncDocumentReferences } from '#lib/server/directories/sync-references';
 import { clearAcreState } from '#lib/server/directories/acre';
 import { ensureDocumentsSeeded } from '#lib/server/repositories/documents';
@@ -93,3 +94,82 @@ export async function deleteDocument(
   await invalidatePublicCaches(runtimeEnv);
 }
 
+
+export async function addDocumentCategory(
+  input: { title: string; icon?: string },
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const title = input.title.trim();
+  const slug = normalizeCategory(title);
+  if (!slug) {
+    throw new Error('Category name cannot be empty.');
+  }
+  const icon = (input.icon?.trim() || 'document') as CategoryIcon;
+  if (!(CATEGORY_ICONS as readonly string[]).includes(icon)) {
+    throw new Error('Invalid category icon.');
+  }
+
+  const db = await getDb(runtimeEnv);
+  await db
+    .insert(resourceCategories)
+    .values({ domain: 'document', slug, title, icon })
+    .onConflictDoUpdate({
+      target: [resourceCategories.domain, resourceCategories.slug],
+      set: { title, icon },
+    });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'create',
+    entityType: 'document',
+    entityId: 'category:' + slug,
+    summary: `Added document category "${title}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+  return { slug, title, icon };
+}
+
+export async function updateDocumentCategory(
+  input: { currentSlug: string; nextSlug: string; title?: string; icon?: string },
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+) {
+  const currentSlug = normalizeCategory(input.currentSlug);
+  const rawTitle = (input.title ?? input.nextSlug).trim();
+  const nextSlug = normalizeCategory(input.nextSlug || rawTitle);
+  if (!currentSlug || !nextSlug) {
+    throw new Error('Category name cannot be empty.');
+  }
+  const title = rawTitle || formatCategoryTitle(nextSlug);
+  const icon = (input.icon?.trim() || 'document') as CategoryIcon;
+  if (!(CATEGORY_ICONS as readonly string[]).includes(icon)) {
+    throw new Error('Invalid category icon.');
+  }
+
+  const db = await getDb(runtimeEnv);
+  await db.update(documents).set({ category: nextSlug }).where(eq(documents.category, currentSlug));
+
+  if (currentSlug !== nextSlug) {
+    await db
+      .delete(resourceCategories)
+      .where(and(eq(resourceCategories.domain, 'document'), eq(resourceCategories.slug, currentSlug)))
+      .catch(() => {});
+  }
+  await db
+    .insert(resourceCategories)
+    .values({ domain: 'document', slug: nextSlug, title, icon })
+    .onConflictDoUpdate({
+      target: [resourceCategories.domain, resourceCategories.slug],
+      set: { title, icon },
+    });
+
+  await recordAudit(db, {
+    actorLogin,
+    action: 'update',
+    entityType: 'document',
+    entityId: 'category:' + nextSlug,
+    summary: `Updated document category "${title}"`,
+  });
+  await invalidatePublicCaches(runtimeEnv);
+}

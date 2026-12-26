@@ -32,7 +32,7 @@
 {#if mobile}
   <Dialog.Root bind:open>
     <Dialog.Portal>
-      <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50" />
+      <Dialog.Overlay class="geary-backdrop fixed inset-0 z-50 bg-black/50" />
       <Dialog.Content aria-labelledby={id} aria-describedby={undefined} onCloseAutoFocus={closeFocus}
         class="calendar-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl border border-border-strong bg-surface-card px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink-primary shadow-2xl">
         <div aria-hidden="true" class="mx-auto mb-2 h-1 w-9 shrink-0 rounded-full bg-border-strong"></div>
@@ -65,6 +65,7 @@
 <style>
   @media (prefers-reduced-motion: no-preference) {
     :global(.calendar-sheet[data-state='open']) { animation: calendar-sheet-in 160ms ease-out; }
+    :global(.calendar-sheet[data-state='closed']) { animation: calendar-sheet-in 120ms ease-in reverse; }
     @keyframes calendar-sheet-in {
       from { transform: translateY(1rem); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }

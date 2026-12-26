@@ -41,6 +41,8 @@
       shortDescription={doc.shortDescription}
       categoryMeta={data.categoryMeta}
       formattedDate={data.formattedDate}
+      formattedVerifiedDate={data.formattedVerifiedDate}
+      freshness={data.freshness}
       pageUrl={data.documentUrl}
     />
 

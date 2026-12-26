@@ -104,6 +104,8 @@ Guide saves validate new card destinations. Public guides resolve cards against 
 
 Each directory collection stores its ordered column definitions, notes, and entry details setting. The admin and public tables read the same definitions for built-in and custom directories. Existing JSON records are adapted to the configured columns, while new cells are stored by stable column key in the record JSON. Changing a column label or position leaves entry values intact.
 
+The directory editor at `/admin/directories/[slug]` also handles creation. **New directory** opens `/admin/directories/new?create=1` with an unsaved draft. The editor saves the settings and column order together on creation, then opens the saved directory for record editing.
+
 ### 3.6 Canonical entities and standalone domains
 
 Directories owns tabular reference collections stored in `directory_collections` and `directory_records`. Student Guides, Documents, Campus Map, and Academic Calendar are standalone domains with their own authoritative tables (`articles`, `documents`, `map_*`, `calendar_events`) and dedicated public/admin routes. Shared canonical identity and relationship modules live under `src/lib/server/directories/`.

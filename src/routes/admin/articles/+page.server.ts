@@ -1,16 +1,18 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { buildDynamicCategories } from '../../../data/categories';
-import { deleteArticle, updateArticleCategory } from '#lib/server/repositories/admin';
-import { loadAllArticles } from '#lib/server/repositories/articles';
+import { addArticleCategory, deleteArticle, updateArticleCategory } from '#lib/server/repositories/admin';
+import { loadAllArticles, loadDynamicCategories } from '#lib/server/repositories/articles';
 
 export const load: PageServerLoad = async ({ platform }) => {
-  const all = await loadAllArticles(platform?.env);
+  const [all, dynamicCategories] = await Promise.all([
+    loadAllArticles(platform?.env),
+    loadDynamicCategories(platform?.env),
+  ]);
   const counts = new Map<string, number>();
   for (const a of all) {
     counts.set(a.data.category, (counts.get(a.data.category) ?? 0) + 1);
   }
-  const categories = buildDynamicCategories(all).map((cat) => ({
+  const categories = dynamicCategories.map((cat) => ({
     ...cat,
     count: counts.get(cat.slug) ?? 0,
   }));
@@ -39,19 +41,35 @@ export const actions: Actions = {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to delete article' });
     }
   },
+  addCategory: async ({ request, locals, platform }) => {
+    const form = await request.formData();
+    const title = String(form.get('title') ?? '').trim();
+    const icon = String(form.get('icon') ?? '').trim();
+
+    try {
+      const created = await addArticleCategory(
+        { title, ...(icon ? { icon } : {}) },
+        locals.adminUser!.githubLogin,
+        platform?.env,
+      );
+      return { addedCategory: created.title };
+    } catch (err) {
+      return fail(400, { error: err instanceof Error ? err.message : 'Failed to add category' });
+    }
+  },
   saveCategory: async ({ request, locals, platform }) => {
     const form = await request.formData();
     const currentSlug = String(form.get('currentSlug') ?? '').trim();
-    const nextSlug = String(form.get('nextSlug') ?? '').trim();
+    const nextTitle = String(form.get('nextTitle') ?? form.get('nextSlug') ?? '').trim();
     const icon = String(form.get('icon') ?? '').trim();
 
     try {
       await updateArticleCategory(
-        { currentSlug, nextSlug, ...(icon ? { icon } : {}) },
+        { currentSlug, nextSlug: nextTitle, title: nextTitle, ...(icon ? { icon } : {}) },
         locals.adminUser!.githubLogin,
         platform?.env,
       );
-      return { savedCategory: nextSlug };
+      return { savedCategory: nextTitle };
     } catch (err) {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to update category' });
     }

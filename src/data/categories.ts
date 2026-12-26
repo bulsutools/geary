@@ -141,6 +141,7 @@ export const CATEGORIES: readonly CategoryMeta[] = CATEGORY_SLUGS.map((slug) => 
 /** Build dynamic category metadata from loaded articles, resolving icons and Title Case labels. */
 export function buildDynamicCategories(
   articles: readonly { data: { category: string; categoryIcon?: CategoryIcon } }[],
+  stored: readonly { slug: string; title: string; icon?: CategoryIcon }[] = [],
 ): CategoryMeta[] {
   const map = new Map<string, CategoryMeta>();
 
@@ -164,6 +165,25 @@ export function buildDynamicCategories(
       description: defaults?.description ?? `BulSU student articles on ${title}.`,
       icon: article.data.categoryIcon ?? defaults?.icon ?? 'document',
     });
+  }
+
+  for (const item of stored) {
+    const slug = normalizeCategory(item.slug);
+    if (!slug) continue;
+    const title = item.title.trim() || formatCategoryTitle(slug);
+    const defaults = DEFAULT_CATEGORY_META[slug];
+    const existing = map.get(slug);
+    if (existing) {
+      existing.title = title;
+      if (item.icon) existing.icon = item.icon;
+    } else {
+      map.set(slug, {
+        slug,
+        title,
+        description: defaults?.description ?? `BulSU student articles on ${title}.`,
+        icon: item.icon ?? defaults?.icon ?? 'document',
+      });
+    }
   }
 
   return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));

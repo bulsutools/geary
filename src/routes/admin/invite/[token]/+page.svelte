@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from 'bits-ui';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
@@ -98,14 +99,15 @@
             {mismatchError ?? form?.error}
           </p>
         {/if}
-        <button
+        <Button.Root
           type="submit"
           disabled={!allChecksMet || !passwordsMatch}
           class="flex h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-brand-crimson-solid px-4 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Create Account
-        </button>
+        </Button.Root>
       </form>
     {/if}
   </div>
 </div>
+

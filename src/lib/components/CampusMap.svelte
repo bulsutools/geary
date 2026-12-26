@@ -91,8 +91,10 @@
   }
 
   $effect(() => {
-    if (page.url.searchParams.get('area') === 'lovers-lane') {
-      untrack(() => viewport.focusBuilding({ center: { x: 239.4, y: 519.2 } }));
+    const area = page.url.searchParams.get('area');
+    const placement = map.labels?.find((label) => label.id === area)?.placements[0];
+    if (placement) {
+      untrack(() => viewport.focusBuilding({ center: placement }));
       return;
     }
     const buildingId = page.url.searchParams.get('building');
@@ -233,50 +235,6 @@
           {park.name}
         </text>
       {/each}
-      <text
-        transform="translate(239.4, 519.2) rotate(-42)"
-        text-anchor="middle"
-        dominant-baseline="central"
-        font-size="8"
-        font-weight="600"
-        letter-spacing="0.04em"
-        fill={page.url.searchParams.get('area') === 'lovers-lane' ? 'var(--color-brand-crimson)' : 'var(--color-ink-secondary)'}
-        stroke="var(--color-canvas-paper)"
-        stroke-width="3"
-        style="paint-order: stroke"
-      >
-        Lover's Lane
-      </text>
-      <text
-        transform="translate(225.9, 294.1) rotate(-43.6)"
-        text-anchor="middle"
-        dominant-baseline="central"
-        font-size="8"
-        font-weight="600"
-        letter-spacing="0.04em"
-        fill="var(--color-ink-secondary)"
-        stroke="var(--color-canvas-paper)"
-        stroke-width="3"
-        style="paint-order: stroke"
-      >
-        Mojon Diversion Road
-      </text>
-      {#if map.showCampus2}
-        <text
-          transform="translate(686.3, -135.3) rotate(-43)"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-size="8"
-          font-weight="600"
-          letter-spacing="0.04em"
-          fill="var(--color-ink-secondary)"
-          stroke="var(--color-canvas-paper)"
-          stroke-width="3"
-          style="paint-order: stroke"
-        >
-          Mojon Diversion Road
-        </text>
-      {/if}
     </g>
 
     {#each map.buildings as building (building.id)}
@@ -411,17 +369,26 @@
     {/each}
 
     <g style="pointer-events: none">
-      <text
-        x="64"
-        y="674"
-        transform="rotate(52 64 674)"
-        font-size="10.5"
-        font-weight="700"
-        letter-spacing="0.08em"
-        fill="var(--color-ink-muted)"
-      >
-        MACARTHUR HIGHWAY
-      </text>
+      {#each map.labels ?? [] as label (label.id)}
+        {@const highway = label.style === 'highway'}
+        {@const highlighted = page.url.searchParams.get('area') === label.id}
+        {#each label.placements as placement}
+          {#if !placement.campus2 || map.showCampus2}
+            <text
+              transform={`translate(${placement.x}, ${placement.y}) rotate(${placement.rotation}) scale(${placement.scale ?? 1})`}
+              text-anchor={highway ? 'start' : 'middle'}
+              dominant-baseline={highway ? 'auto' : 'central'}
+              font-size={highway ? 10.5 : 8}
+              font-weight={highway ? 700 : 600}
+              letter-spacing={highway ? '0.08em' : '0.04em'}
+              fill={highlighted ? 'var(--color-brand-crimson)' : highway ? 'var(--color-ink-muted)' : 'var(--color-ink-secondary)'}
+              stroke={highway ? 'none' : 'var(--color-canvas-paper)'}
+              stroke-width="3"
+              style="paint-order: stroke"
+            >{highway ? label.name.toUpperCase() : label.name}</text>
+          {/if}
+        {/each}
+      {/each}
     </g>
   </svg>
 

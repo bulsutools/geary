@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
+  let formDirty = $state(false);
+  let formSubmitting = $state(false);
+  useUnsavedChangesGuard(() => formDirty, { isBypassed: () => formSubmitting });
   import type { PageProps } from './$types';
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
@@ -54,7 +58,7 @@
       {#if form?.success}
         <p role="status" class="mb-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-ink-primary">Thank you. Your contribution has been received.</p>
       {/if}
-      <form method="POST" class="space-y-4" use:enhance={() => {
+      <form oninput={() => (formDirty = true)} onsubmit={() => (formSubmitting = true)} method="POST" class="space-y-4" use:enhance={() => {
         submitting = true;
         submitError = '';
         return async ({ result, update }) => {
@@ -107,3 +111,4 @@
     </section>
   </div>
 </div>
+

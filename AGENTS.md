@@ -19,11 +19,15 @@
 
 ## Development
 
-Dev server:
+Dev server (preferred: Docker Compose with local libSQL `sqld` server):
 
 ```
-bun run dev
+bun run dev:docker      # starts app (localhost:5173) + libSQL sqld (127.0.0.1:8080)
+bun run db:sync:dev     # read-only sync from prod Turso -> local sqld
+bun run dev:docker:down # stop containers
 ```
+
+Do NOT point local development directly at production Turso for writes/testing; sync prod into `sqld` with `bun run db:sync:dev` instead. (`bun run dev` remains available for bare-metal work against a local SQLite file.)
 
 Verification before committing:
 - Article-only edits: `bun test tests/unit/content.test.ts`

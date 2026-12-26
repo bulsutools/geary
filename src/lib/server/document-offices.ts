@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import { cellText, toDirectoryRow } from '#lib/directory-columns';
-import { savedOfficeMapHref, type DocumentOfficeOption } from '#lib/document-map-links';
+import { savedOfficeMapHref, type CampusMapLocationOption, type DocumentOfficeOption } from '#lib/document-map-links';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
 import { directoryRecords, directoryRelationships, mapBuildings, mapLocations } from '#lib/server/db/schema';
 import { resolveMapHref, type MapLinkBuilding } from '#lib/resource-links';
@@ -85,4 +85,52 @@ export async function loadDocumentOffices(env?: DbEnv, existingDb?: GearyDb) {
 
   offices.sort((a, b) => a.name.localeCompare(b.name) || a.campus.localeCompare(b.campus));
   return { offices, buildings };
+}
+
+export async function loadCampusMapLocationOptions(env?: DbEnv, existingDb?: GearyDb): Promise<CampusMapLocationOption[]> {
+  const db = existingDb ?? (await getDb(env));
+  const [buildingRows, locationRows] = await Promise.all([
+    db
+      .select({ id: mapBuildings.id, name: mapBuildings.name, interactive: mapBuildings.interactive })
+      .from(mapBuildings)
+      .catch(() => []),
+    db
+      .select({
+        id: mapLocations.id,
+        buildingId: mapLocations.buildingId,
+        name: mapLocations.name,
+        floor: mapLocations.floor,
+      })
+      .from(mapLocations)
+      .catch(() => []),
+  ]);
+
+  const buildingById = new Map(buildingRows.map((b) => [b.id, b]));
+  const locationsByBuilding = new Map<string, { id: string }[]>();
+  for (const row of locationRows) {
+    const list = locationsByBuilding.get(row.buildingId) ?? [];
+    list.push({ id: stripPrefix(row.id, row.buildingId) });
+    locationsByBuilding.set(row.buildingId, list);
+  }
+  const buildings: MapLinkBuilding[] = buildingRows.map((row) => ({
+    id: row.id,
+    interactive: Boolean(row.interactive),
+    locations: locationsByBuilding.get(row.id) ?? [],
+  }));
+
+  const options: CampusMapLocationOption[] = locationRows.map((row) => {
+    const locationSlug = stripPrefix(row.id, row.buildingId);
+    const building = buildingById.get(row.buildingId);
+    return {
+      id: row.id,
+      buildingId: row.buildingId,
+      name: row.name,
+      buildingName: building?.name ?? row.buildingId,
+      ...(row.floor ? { floor: row.floor } : {}),
+      mapHref: resolveMapHref(buildings, { building: row.buildingId, location: locationSlug }),
+    };
+  });
+
+  options.sort((a, b) => a.name.localeCompare(b.name) || a.buildingName.localeCompare(b.buildingName));
+  return options;
 }

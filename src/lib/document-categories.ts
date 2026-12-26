@@ -6,7 +6,7 @@ export const DOCUMENT_CATEGORY_SLUGS = [
   'ids-credentials',
 ] as const;
 
-export type DocumentCategorySlug = (typeof DOCUMENT_CATEGORY_SLUGS)[number];
+export type DocumentCategorySlug = string;
 
 export interface DocumentCategoryMeta {
   slug: DocumentCategorySlug;

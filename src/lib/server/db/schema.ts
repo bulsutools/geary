@@ -1,4 +1,4 @@
-import { check, index, uniqueIndex, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {check, index, uniqueIndex, integer, real, sqliteTable, text, primaryKey } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 export const calendarMeta = sqliteTable('calendar_meta', {
@@ -31,6 +31,7 @@ export const mapConfig = sqliteTable('map_config', {
   showCampus2: integer('show_campus_2', { mode: 'boolean' }).notNull().default(true),
   viewBox: text('view_box').notNull(),
   perimeterPath: text('perimeter_path').notNull(),
+  labelsJson: text('labels_json').notNull().default('[]'),
   pathsJson: text('paths_json').notNull(),
   campus2PathsJson: text('campus_2_paths_json').notNull(),
 });
@@ -325,3 +326,25 @@ export const acreIndexState = sqliteTable('acre_index_state', {
 export const seedState = sqliteTable('cross_feature_state', {
   id: text('id').primaryKey(),
 });
+
+export const resourceCategories = sqliteTable('resource_categories', {
+  domain: text('domain').notNull(),
+  slug: text('slug').notNull(),
+  title: text('title').notNull(),
+  icon: text('icon').notNull().default('document'),
+  sortOrder: integer('sort_order').notNull().default(0),
+}, (table) => [
+  primaryKey({ columns: [table.domain, table.slug] }),
+]);
+
+export const reviewState = sqliteTable('review_state', {
+  entityId: text('entity_id').primaryKey().references(() => directoryEntities.id, { onDelete: 'cascade' }),
+  verifiedAt: text('verified_at'),
+  reviewIntervalDays: integer('review_interval_days').notNull().default(365),
+  reviewNote: text('review_note').notNull().default(''),
+  updatedBy: text('updated_by'),
+  updatedAt: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index('review_state_verified_at_idx').on(table.verifiedAt),
+  check('review_interval_positive', sql`${table.reviewIntervalDays} > 0`),
+]);

@@ -9,6 +9,7 @@ import {
   deleteMapPark,
   updateMapBuilding,
   updateMapBuildings,
+  updateMapLabels,
   updateMapConfigPaths,
   upsertMapCollege,
   upsertMapGate,
@@ -305,6 +306,7 @@ export const actions: Actions = {
         createdGates?: Array<{ name: string; x: number; y: number; kind?: 'gate' | 'building-entrance' }>;
         updatedGates?: Array<{ id: number; name: string; x: number; y: number; kind?: 'gate' | 'building-entrance' }>;
         deletedGateIds?: number[];
+        labels?: unknown;
         paths?: string[];
         campus2Paths?: string[];
       };
@@ -361,6 +363,10 @@ export const actions: Actions = {
           actor,
           platform?.env,
         );
+      }
+
+      if (payload.labels !== undefined) {
+        await updateMapLabels(payload.labels, actor, platform?.env);
       }
 
       await updateMapBuildings(payload.updatedBuildings ?? [], actor, platform?.env);

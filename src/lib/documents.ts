@@ -1,3 +1,4 @@
+import { formatCategoryTitle, normalizeCategory } from '../data/categories';
 import {
   DOCUMENT_CATEGORIES,
   type DocumentCategoryMeta,
@@ -16,8 +17,22 @@ export interface CompiledDocument extends DocumentFrontmatter {
   compiledFaqs?: CompiledDocumentFaq[];
 }
 
-export function getDocumentCategoryMeta(slug: DocumentCategorySlug): DocumentCategoryMeta {
-  return DOCUMENT_CATEGORIES.find((c) => c.slug === slug) ?? DOCUMENT_CATEGORIES[0];
+export function getDocumentCategoryMeta(
+  slug: DocumentCategorySlug,
+  categories?: readonly DocumentCategoryMeta[],
+): DocumentCategoryMeta {
+  const normalized = normalizeCategory(slug);
+  const found =
+    categories?.find((c) => c.slug === normalized || c.slug === slug) ??
+    DOCUMENT_CATEGORIES.find((c) => c.slug === normalized || c.slug === slug);
+  if (found) return found;
+  const title = formatCategoryTitle(normalized || slug) || 'Documents';
+  return {
+    slug: normalized || slug,
+    title,
+    description: `BulSU documents under ${title}.`,
+    icon: 'document',
+  };
 }
 
 /**

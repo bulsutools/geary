@@ -1,10 +1,11 @@
 <script lang="ts">
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import { enhance } from '$app/forms';
-  import { Dialog } from 'bits-ui';
+  import { Button, Dialog } from 'bits-ui';
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
   import RowActions from '#lib/components/admin/RowActions.svelte';
-  import { control, primaryAction, secondaryAction } from '#lib/components/admin/management-styles';
+  import { formatAdminDate, primaryAction, secondaryAction } from '#lib/components/admin/management-styles';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
@@ -79,20 +80,14 @@
 
   <ManagementToolbar bind:query searchLabel="Search users" onSearch={firstPage} onReset={filtersActive ? clearFilters : undefined}>
     {#snippet actions()}
-      <button type="button" class={secondaryAction} onclick={(event) => openProvision('admin', event.currentTarget)}>Add admin</button>
-      <button type="button" class={primaryAction} onclick={(event) => openProvision('editor', event.currentTarget)}>Invite editor</button>
+      <Button.Root type="button" class={secondaryAction} onclick={(event) => openProvision('admin', event.currentTarget)}>Add admin</Button.Root>
+      <Button.Root type="button" class={primaryAction} onclick={(event) => openProvision('editor', event.currentTarget)}>Invite editor</Button.Root>
     {/snippet}
     {#snippet filters()}
-      <select bind:value={roleFilter} onchange={firstPage} aria-label="Filter by role" class={control}>
-        <option value="all">All roles</option>
-        <option value="Admin">Admin</option>
-        <option value="Editor">Editor</option>
-      </select>
-      <select bind:value={statusFilter} onchange={firstPage} aria-label="Filter by account status" class={control}>
-        <option value="all">All statuses</option>
-        <option value="Active">Active</option>
-        <option value="Pending invite">Pending invite</option>
-      </select>
+      <AdminSelect bind:value={roleFilter} label="Filter by role" onChange={firstPage}
+        options={{ all: 'All roles', Admin: 'Admin', Editor: 'Editor' }} />
+      <AdminSelect bind:value={statusFilter} label="Filter by account status" onChange={firstPage}
+        options={{ all: 'All statuses', Active: 'Active', 'Pending invite': 'Pending invite' }} />
     {/snippet}
   </ManagementToolbar>
 
@@ -100,18 +95,25 @@
     label="Users"
     rows={visible}
     rowKey={(row) => row.key}
-    columns={['User', 'Role', 'Status', { label: 'Actions', class: 'w-20 text-right' }]}
+    columns={[
+      { label: 'User', sortBy: (row) => row.identity },
+      { label: 'Role', sortBy: (row) => row.role },
+      { label: 'Status', sortBy: (row) => row.status },
+      { label: 'Actions', class: 'w-20 text-right' },
+    ]}
     empty="No users or pending invites yet."
     noResults={filtersActive && rows.length > 0}
+    initialSortColumn={0}
+    initialSortDir="asc"
     bind:pageIndex
   >
     {#snippet cells(row)}
       <td class="min-w-48 break-all font-semibold text-ink-primary">{row.identity}</td>
-      <td class="text-ink-secondary">{row.role}</td>
-      <td class="min-w-32">
-        <p class={row.status === 'Pending invite' ? 'text-sm font-medium text-amber-800 [.dark_&]:text-amber-300' : 'text-sm text-ink-secondary'}>{row.status}</p>
+      <td class="whitespace-nowrap text-ink-secondary">{row.role}</td>
+      <td class="min-w-32 whitespace-nowrap">
+        <span class={`inline-block rounded-md px-2 py-1 text-xs font-medium ${row.status === 'Pending invite' ? 'bg-amber-500/15 text-amber-800 [.dark_&]:text-amber-200' : 'bg-emerald-500/15 text-emerald-800 [.dark_&]:text-emerald-200'}`}>{row.status}</span>
         {#if row.expiresAt}
-          <p class="mt-0.5 whitespace-nowrap text-xs text-ink-muted">Expires {row.expiresAt.slice(0, 10)}</p>
+          <p class="mt-1 whitespace-nowrap text-xs text-ink-muted" title={row.expiresAt}>Expires {formatAdminDate(row.expiresAt)}</p>
         {/if}
       </td>
       <td class="text-right">
@@ -129,7 +131,7 @@
 
 <Dialog.Root bind:open={provisionOpen}>
   <Dialog.Portal>
-    <Dialog.Overlay class="fixed inset-0 z-40 bg-black/50" />
+    <Dialog.Overlay class="geary-backdrop fixed inset-0 z-40 bg-black/50" />
     <Dialog.Content
       class="geary-popover fixed left-1/2 top-1/2 z-50 max-h-[85dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border-subtle bg-surface-card p-5 shadow-lg"
       onCloseAutoFocus={(event) => {
@@ -153,7 +155,7 @@
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <input type="text" readonly value={inviteUrl} aria-label="Editor invite link"
             class="h-11 min-w-32 flex-1 rounded-lg border border-border-strong bg-canvas-paper px-3 font-mono text-xs text-ink-primary" />
-          <button type="button" onclick={copyInviteUrl} class={primaryAction}>{copied ? 'Copied' : 'Copy link'}</button>
+          <Button.Root type="button" onclick={copyInviteUrl} class={primaryAction}>{copied ? 'Copied' : 'Copy link'}</Button.Root>
         </div>
       {:else}
         <Dialog.Description class="text-sm text-ink-secondary">
@@ -210,12 +212,14 @@
             </label>
           {/if}
           <div class="flex justify-end">
-            <button type="submit" disabled={busy} class={primaryAction}>
+            <Button.Root type="submit" disabled={busy} class={primaryAction}>
               {busy ? 'Working…' : mode === 'admin' ? 'Add admin' : 'Generate invite link'}
-            </button>
+            </Button.Root>
           </div>
         </form>
       {/if}
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>
+
+

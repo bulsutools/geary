@@ -8,6 +8,7 @@
 <AdminDocumentEditor
   mode="create"
   document={data.document}
-  offices={data.offices}
+  mapLocations={data.mapLocations}
+  categories={data.categories}
   errorMessage={form?.error ?? null}
 />

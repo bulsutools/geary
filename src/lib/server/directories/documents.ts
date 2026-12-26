@@ -1,9 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
 import { Marked } from 'marked';
-import type { DocumentCategorySlug, DocumentFrontmatter } from '#lib/document-schema';
+import { DOCUMENT_CATEGORIES, type DocumentCategoryMeta, type DocumentCategorySlug, type DocumentFrontmatter } from '#lib/document-schema';
+import { formatCategoryTitle, normalizeCategory, type CategoryIcon } from '../../../data/categories';
 import type { CompiledDocument } from '#lib/documents';
 import { getDb, type DbEnv, type GearyDb } from '#lib/server/db';
-import { seedState, documents } from '#lib/server/db/schema';
+import { seedState, documents, resourceCategories } from '#lib/server/db/schema';
 import { logServerError } from '#lib/server/log';
 
 const marked = new Marked({ gfm: true, breaks: false });
@@ -157,4 +158,48 @@ export async function loadLegacyArticleToDocumentSlug(
     logServerError(err, { scope: 'documents.legacyLookup', detail: { legacySlug } });
     return undefined;
   }
+}
+
+export async function loadDocumentCategories(
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<DocumentCategoryMeta[]> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
+  const [docRows, stored] = await Promise.all([
+    db.select({ category: documents.category }).from(documents).catch(() => []),
+    db
+      .select({ slug: resourceCategories.slug, title: resourceCategories.title, icon: resourceCategories.icon })
+      .from(resourceCategories)
+      .where(eq(resourceCategories.domain, 'document'))
+      .catch(() => []),
+  ]);
+
+  const map = new Map<string, DocumentCategoryMeta>();
+  for (const cat of DOCUMENT_CATEGORIES) {
+    map.set(cat.slug, { ...cat });
+  }
+  for (const row of docRows) {
+    const slug = normalizeCategory(row.category);
+    if (!slug || map.has(slug)) continue;
+    const title = formatCategoryTitle(slug);
+    map.set(slug, { slug, title, description: `BulSU documents under ${title}.`, icon: 'document' });
+  }
+  for (const item of stored) {
+    const slug = normalizeCategory(item.slug);
+    if (!slug) continue;
+    const title = item.title.trim() || formatCategoryTitle(slug);
+    const existing = map.get(slug);
+    if (existing) {
+      existing.title = title;
+      if (item.icon) existing.icon = item.icon as CategoryIcon;
+    } else {
+      map.set(slug, {
+        slug,
+        title,
+        description: `BulSU documents under ${title}.`,
+        icon: (item.icon as CategoryIcon) || 'document',
+      });
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
 }

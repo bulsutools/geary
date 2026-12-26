@@ -109,6 +109,51 @@ export function serializeVertices(points: readonly MapPoint[], closed: boolean):
   return parts.join(' ');
 }
 
+/**
+ * Parse one or more closed M/L/H/V/Z SVG subpaths (e.g. buildings with courtyard holes).
+ * Returns null for open or curved (C/Q/A/S/T) paths.
+ */
+export function parseMultiSubpathPolygons(svgPath: string): MapPoint[][] | null {
+  const trimmed = svgPath.trim();
+  if (!trimmed || trimmed.replace(/[MmLlHhVvZz0-9.,\s+-]/g, '').length > 0) return null;
+  const parts = trimmed.split(/(?=[Mm])/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  const rings: MapPoint[][] = [];
+  for (const part of parts) {
+    const parsed = parseEditableVertices(part);
+    if (!parsed || !parsed.closed || parsed.points.length < 3) return null;
+    rings.push(parsed.points);
+  }
+  return rings;
+}
+
+/** Serialize one or more closed polygon rings into a single M/L/Z SVG path string. */
+export function serializeMultiSubpathPolygons(rings: readonly (readonly MapPoint[])[]): string {
+  return rings.map((ring) => serializeVertices(ring, true)).filter(Boolean).join(' ');
+}
+
+/** Estimate the orientation angle (radians, wrapped to (-pi/4, pi/4]) of a polygon's longest edge. */
+export function estimateDominantAngle(points: readonly MapPoint[]): number {
+  if (points.length < 2) return 0;
+  let bestLen = -1;
+  let bestAngle = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    const b = points[(i + 1) % points.length]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = dx * dx + dy * dy;
+    if (len > bestLen) {
+      bestLen = len;
+      bestAngle = Math.atan2(dy, dx);
+    }
+  }
+  const quarterTurn = Math.PI / 2;
+  while (bestAngle > Math.PI / 4) bestAngle -= quarterTurn;
+  while (bestAngle <= -Math.PI / 4) bestAngle += quarterTurn;
+  return Math.abs(bestAngle) < 0.01 ? 0 : bestAngle;
+}
+
 /** Build a closed rectangular SVG path from two corner points. */
 export function rectToSvgPath(x1: number, y1: number, x2: number, y2: number): string {
   const minX = roundCoord(Math.min(x1, x2));

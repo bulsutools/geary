@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import { cellText, type DirectoryColumn, type DirectoryCell } from '#lib/directory-row';
   import type { DirectoryLink } from '#lib/directory-schema';
   let { column, value = $bindable() }: { column: DirectoryColumn; value?: DirectoryCell } = $props();
@@ -20,11 +21,10 @@
   <fieldset class="space-y-2">
     <legend class="text-sm font-semibold">{column.label}</legend>
     <label class="grid gap-1 text-xs">Group type
-      <select class={field} value={group.kind} onchange={(e) => {
-        value = e.currentTarget.value === 'college' ? { kind: 'college', name: '', abbr: '' } : { kind: 'category', value: '' };
-      }}>
-        <option value="category">Category</option><option value="college">College</option>
-      </select>
+      <AdminSelect label="Group type" class={field} value={group.kind} options={{ category: 'Category', college: 'College' }}
+        onChange={(kind) => {
+          value = kind === 'college' ? { kind, name: '', abbr: '' } : { kind, value: '' };
+        }} />
     </label>
     {#if group.kind === 'college'}
       <label class="grid gap-1 text-xs">College name<input required class={field} value={group.name} oninput={(e) => (value = { ...group, name: e.currentTarget.value })} /></label>
@@ -38,9 +38,9 @@
     <legend class="text-sm font-semibold">{column.label}</legend>
     {#each links as link, index (index)}
       <div class="grid gap-2 rounded-lg border border-border-subtle p-2 sm:grid-cols-3">
-        <label class="text-xs">Type<select class={field} value={link.kind} onchange={(e) => changeLink(index, { kind: e.currentTarget.value as DirectoryLink['kind'] })}>
-          <option value="facebook">Facebook</option><option value="website">Website</option><option value="email">Email</option><option value="phone">Phone</option><option value="other">Other</option>
-        </select></label>
+        <label class="text-xs">Type<AdminSelect label="Type" class={field} value={link.kind}
+          options={{ facebook: 'Facebook', website: 'Website', email: 'Email', phone: 'Phone', other: 'Other' }}
+          onChange={(kind) => changeLink(index, { kind })} /></label>
         <label class="text-xs">Accessible label<input class={field} value={link.label} oninput={(e) => changeLink(index, { label: e.currentTarget.value })} /></label>
         <label class="text-xs">
           {link.kind === 'email' ? 'Email address' : 'Address'}

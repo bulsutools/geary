@@ -1,8 +1,10 @@
 <script lang="ts">
+  import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
   import { getContext, onMount } from 'svelte';
   import { enhance, type SubmitFunction } from '$app/forms';
   import { page } from '$app/state';
-  import { AlertDialog, Dialog } from 'bits-ui';
+  import { Button, AlertDialog, Dialog } from 'bits-ui';
+  import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
   import AcademicCalendar from './AcademicCalendar.svelte';
   import DirectoryRelationships from './DirectoryRelationships.svelte';
   import { control, primaryAction, secondaryAction } from './admin/management-styles';
@@ -33,12 +35,13 @@
   const errorClass = 'rounded-lg bg-brand-crimson-wash px-3 py-2 text-sm text-brand-crimson';
 
   let metaOpen = $state(false);
+  useUnsavedChangesGuard(() => (eventOpen || metaOpen) && !submitting);
   let eventOpen = $state(false);
   let deleteOpen = $state(false);
   let submitting = $state(false);
   let actionError = $state('');
   let focusTarget: HTMLElement | undefined;
-  let calendarButton = $state<HTMLButtonElement>();
+  let calendarButton = $state<HTMLElement | null>(null);
   let selectedEvent = $state<CalendarEvent | null>(null);
   let metadata = $state<Record<keyof CalendarApiResponse['meta'], string>>({
     academicYear: '', sourceLabel: '', sourceUrl: '', presidentialNote: '',
@@ -158,7 +161,7 @@
 {/snippet}
 
 {#snippet editCalendarButton()}
-  <button type="button" bind:this={calendarButton} class={secondaryAction + ' shrink-0 whitespace-nowrap px-3'} onclick={(event) => openMetadata(event.currentTarget)}>Edit calendar</button>
+  <Button.Root type="button" bind:ref={calendarButton} class={secondaryAction + ' shrink-0 whitespace-nowrap px-3'} onclick={(event) => openMetadata(event.currentTarget)}>Edit Details</Button.Root>
 {/snippet}
 
 {#if !sharedHeader}
@@ -177,9 +180,9 @@
 
 <Dialog.Root bind:open={metaOpen}>
   <Dialog.Portal>
-    <Dialog.Overlay class="fixed inset-0 z-[59] bg-black/50" />
+    <Dialog.Overlay class="geary-backdrop fixed inset-0 z-[59] bg-black/50" />
     <Dialog.Content class={modal} aria-describedby={undefined} onCloseAutoFocus={restoreFocus}>
-      <Dialog.Title class="font-heading text-lg font-bold">Edit calendar</Dialog.Title>
+      <Dialog.Title class="font-heading text-lg font-bold">Edit Details</Dialog.Title>
       <form method="POST" action="?/saveMeta" class="mt-4 grid gap-3.5"
         use:enhance={submission(() => (metaOpen = false), () =>
           metadata.academicYear === data.meta.academicYear || window.confirm(
@@ -201,7 +204,7 @@
         {#if actionError}<p role="alert" class={errorClass}>{actionError}</p>{/if}
         <div class={actionButtons}>
           <Dialog.Close type="button" class={secondaryAction} disabled={submitting}>Cancel</Dialog.Close>
-          <button type="submit" class={primaryAction} disabled={submitting}>Save metadata</button>
+          <Button.Root type="submit" class={primaryAction} disabled={submitting}>Save metadata</Button.Root>
         </div>
       </form>
     </Dialog.Content>
@@ -210,7 +213,7 @@
 
 <Dialog.Root bind:open={eventOpen}>
   <Dialog.Portal>
-    <Dialog.Overlay class="fixed inset-0 z-[59] bg-black/50" />
+    <Dialog.Overlay class="geary-backdrop fixed inset-0 z-[59] bg-black/50" />
     <Dialog.Content class={modal} aria-describedby={undefined} onCloseAutoFocus={restoreFocus}>
       <Dialog.Title class="font-heading text-lg font-bold">{selectedEvent ? 'Edit event' : 'Add event'}</Dialog.Title>
       <form method="POST" action="?/saveEvent" use:enhance={submission(() => (eventOpen = false))} class="mt-4 grid gap-3.5 sm:grid-cols-2">
@@ -232,17 +235,13 @@
           TBA (no fixed date)
         </label>
         <label class="block text-sm font-medium">Category
-          <select name="category" bind:value={draft.category} class={field}>
-            {#each data.categories as cat (cat.id)}<option value={cat.id}>{cat.label}</option>{/each}
-          </select>
+          <AdminSelect name="category" label="Category" bind:value={draft.category} class={field}
+            options={Object.fromEntries(data.categories.map((cat) => [cat.id, cat.label]))} />
         </label>
         {#if selectedEvent}
           <label class="block text-sm font-medium">Event status
-            <select name="lifecycle" bind:value={draft.lifecycle} class={field}>
-              <option value="active">Active</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="archived">Archived</option>
-            </select>
+            <AdminSelect name="lifecycle" label="Event status" bind:value={draft.lifecycle} class={field}
+              options={{ active: 'Active', cancelled: 'Cancelled', archived: 'Archived' }} />
           </label>
         {/if}
         <label class="flex items-center gap-2 text-sm sm:col-span-2">
@@ -252,7 +251,7 @@
         {#if actionError}<p role="alert" class={errorClass + ' sm:col-span-2'}>{actionError}</p>{/if}
         <div class={actionButtons + ' sm:col-span-2'}>
           <Dialog.Close type="button" class={secondaryAction} disabled={submitting}>Cancel</Dialog.Close>
-          <button type="submit" class={primaryAction} disabled={submitting}>{selectedEvent ? 'Update event' : 'Add event'}</button>
+          <Button.Root type="submit" class={primaryAction} disabled={submitting}>{selectedEvent ? 'Update event' : 'Add event'}</Button.Root>
         </div>
       </form>
       {#if selectedEvent}
@@ -268,7 +267,7 @@
 
 <AlertDialog.Root bind:open={deleteOpen}>
   <AlertDialog.Portal>
-    <AlertDialog.Overlay class="fixed inset-0 z-[59] bg-black/50" />
+    <AlertDialog.Overlay class="geary-backdrop fixed inset-0 z-[59] bg-black/50" />
     <AlertDialog.Content class={modal} onCloseAutoFocus={restoreFocus}>
       <AlertDialog.Title class="font-heading text-lg font-bold">Delete event?</AlertDialog.Title>
       <AlertDialog.Description class="mt-2 text-sm text-ink-secondary break-words">
@@ -279,9 +278,11 @@
         {#if actionError}<p role="alert" class={errorClass + ' mt-3'}>{actionError}</p>{/if}
         <div class={actionButtons}>
           <AlertDialog.Cancel class={secondaryAction} disabled={submitting}>Cancel</AlertDialog.Cancel>
-          <button type="submit" class={primaryAction} disabled={submitting}>Delete event</button>
+          <Button.Root type="submit" class={primaryAction} disabled={submitting}>Delete event</Button.Root>
         </div>
       </form>
     </AlertDialog.Content>
   </AlertDialog.Portal>
 </AlertDialog.Root>
+
+

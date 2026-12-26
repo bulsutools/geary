@@ -81,6 +81,12 @@ interface MapApiResponse {
   perimeterPath: string;
   paths: string[];
   campus2Paths: string[];
+  labels: Array<{
+    id: string;
+    name: string;
+    placements: Array<{ x: number; y: number; rotation: number; scale?: number; campus2?: boolean }>;
+    style?: 'highway';
+  }>;
   parks: Array<{ name: string; svgPath: string; center: { x: number; y: number } }>;
   gates: Array<{ name: string; x: number; y: number; kind?: 'building-entrance' }>;
   buildings: CampusBuilding[];
@@ -98,6 +104,8 @@ interface MapDataAttribution {
 ```
 
 Building entrance markers are included in `gates` with `kind: 'building-entrance'`; existing campus gates omit `kind`.
+
+Each label has a stable ID and a shared name across its placements. Coordinates use the map viewBox and rotation is in degrees. Each placement has an optional scale multiplier from 0.25 to 4, defaulting to 1. Show placements marked `campus2` only when `showCampus2` is true. The `highway` style anchors text at the start instead of the center.
 
 `attribution` identifies the OpenStreetMap-derived geographic data and its ODbL 1.0 terms. Keep the attribution and license information with redistributed geographic data. `datasetUrl` is an origin-relative link to the unfiltered dataset. The response also includes independently collected campus information, so the notice is scoped to the OpenStreetMap-derived portion. See [Campus map licensing](../CAMPUS-MAP-LICENSING.md) for details.
 

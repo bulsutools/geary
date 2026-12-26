@@ -1,3 +1,4 @@
+import { normalizeCategory } from '../data/categories';
 import { z } from 'zod';
 import {
   DOCUMENT_CATEGORIES,
@@ -80,7 +81,7 @@ export const documentSchema = z.object({
   slug: z.string().trim().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Slug must be lowercase kebab-case'),
   name: z.string().trim().min(1, 'Document name is required'),
   shortDescription: z.string().trim().min(1, 'Short description is required'),
-  category: z.enum(DOCUMENT_CATEGORY_SLUGS),
+  category: z.string().trim().min(1, 'Category is required').transform(normalizeCategory).refine((v) => v.length > 0, 'Category is required'),
   aliases: z.array(z.string().trim().min(1)).default([]),
   updatedDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'updatedDate must be YYYY-MM-DD'),
   summary: z
