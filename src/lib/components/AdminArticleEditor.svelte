@@ -28,9 +28,10 @@
     categories?: Array<string | { slug: string; title: string }>;
     errorMessage?: string | null;
     saved?: boolean;
+    headerAction?: Snippet;
   }
 
-  const { mode, initial, cardResources = [], categories = [], errorMessage = null, saved = false }: Props = $props();
+  const { mode, initial, cardResources = [], categories = [], errorMessage = null, saved = false, headerAction }: Props = $props();
 
   const KNOWN_CATEGORIES = [
     'Enrollment',
@@ -257,6 +258,7 @@
             ? 'Saved'
             : 'Draft'}
     </span>
+    {#if headerAction}{@render headerAction()}{/if}
     {@render sectionDialog('Details', 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', editDetails)}
     <Button.Root
       type="submit"

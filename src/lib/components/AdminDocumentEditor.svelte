@@ -3,7 +3,7 @@
   import { Button } from 'bits-ui';
   import { normalizeCategory } from '../../data/categories';
   import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
-  import { getContext, untrack } from 'svelte';
+  import { getContext, untrack, type Snippet } from 'svelte';
   import { enhance } from '$app/forms';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
   import { DOCUMENT_CATEGORIES, type DocumentCategoryMeta, type DocumentFrontmatter } from '#lib/document-schema';
@@ -17,9 +17,10 @@
     saveAction?: string;
     errorMessage?: string | null;
     savedMessage?: string | null;
+    headerAction?: Snippet;
   }
 
-  const { mode, document: initialDoc, mapLocations, categories = DOCUMENT_CATEGORIES, errorMessage = null, savedMessage = null, saveAction = '?/save' }: Props = $props();
+  const { mode, document: initialDoc, mapLocations, categories = DOCUMENT_CATEGORIES, errorMessage = null, savedMessage = null, saveAction = '?/save', headerAction }: Props = $props();
 
   const init = untrack(() => initialDoc);
   let slug = $state(init.slug);
@@ -172,6 +173,7 @@
 
 {#snippet documentHeaderActions()}
   <div class="flex items-center gap-2">
+    {#if headerAction}{@render headerAction()}{/if}
     {#if mode === 'edit'}
       <a
         href={`/documents/${slug}`}

@@ -25,7 +25,10 @@
     "test:unit": "bun test tests/unit",
     "test:e2e": "playwright test",
     "db:push": "bun scripts/migrate-db.ts",
-    "db:seed": "bun scripts/seed-db.ts"
+    "db:seed": "bun scripts/seed-db.ts",
+    "db:sync:dev": "bun scripts/sync-prod-to-dev.ts",
+    "dev:docker": "docker compose up",
+    "dev:docker:down": "docker compose down"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

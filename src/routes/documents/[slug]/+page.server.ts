@@ -17,6 +17,8 @@ import {
   loadPublicRelationshipsForEntity,
   mergeRelatedActions,
 } from '#lib/server/directories/public-relations';
+import { loadReviewStateForEntity } from '#lib/server/repositories/freshness';
+import { evaluateFreshness } from '#lib/freshness';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   let loaded: {
@@ -59,6 +61,13 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
   if (!doc) {
     error(404, 'Document not found');
   }
+  const review = await loadReviewStateForEntity('document:' + doc.slug, platform?.env).catch(() => null);
+  const freshness = evaluateFreshness({
+    verifiedAt: review?.verifiedAt,
+    updatedDate: doc.updatedDate,
+    intervalDays: review?.reviewIntervalDays,
+    domain: 'document',
+  });
 
   const baseOrigin = requestOrigin(url);
   const documentUrl = new URL(`/documents/${doc.slug}`, baseOrigin).href;
@@ -95,8 +104,10 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     officeLocation,
     summaryLocation,
     related,
+    freshness,
     categoryMeta,
     formattedDate: formatArticleDate(updatedDate),
+    formattedVerifiedDate: freshness.verifiedAt ? formatArticleDate(new Date(`${freshness.verifiedAt}T00:00:00Z`)) : null,
     jsonLd,
   };
 };

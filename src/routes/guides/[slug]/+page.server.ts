@@ -12,6 +12,8 @@ import { loadArticleBySlug } from '#lib/server/repositories/articles';
 import { loadLegacyArticleToDocumentSlug } from '#lib/server/repositories/documents';
 import { loadLegacyArticleToDirectorySlug } from '#lib/server/repositories/directories';
 import { loadPublicRelationshipsForEntity } from '#lib/server/directories/public-relations';
+import { loadReviewStateForEntity } from '#lib/server/repositories/freshness';
+import { evaluateFreshness } from '#lib/freshness';
 
 export const load: PageServerLoad = async ({ params, url, platform }) => {
   const db = await getDb(platform?.env);
@@ -64,18 +66,29 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     ]),
   ];
 
-  const inlineCards = await resolveInlineGuideCards(article.html, platform?.env, db).catch((err) => {
-    logServerError(err, { scope: 'guides.inlineCards', route: url.pathname });
-    return {};
-  });
-  const related = await loadPublicRelationshipsForEntity('guide:' + article.slug, platform?.env, db).catch((err) => {
-    logServerError(err, { scope: 'guides.related', route: url.pathname });
-    return [];
+  const [inlineCards, related, review] = await Promise.all([
+    resolveInlineGuideCards(article.html, platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'guides.inlineCards', route: url.pathname });
+      return {};
+    }),
+    loadPublicRelationshipsForEntity('guide:' + article.slug, platform?.env, db).catch((err) => {
+      logServerError(err, { scope: 'guides.related', route: url.pathname });
+      return [];
+    }),
+    loadReviewStateForEntity('guide:' + article.slug, platform?.env, db).catch(() => null),
+  ]);
+  const updatedIso = article.data.updatedDate.toISOString().slice(0, 10);
+  const freshness = evaluateFreshness({
+    verifiedAt: review?.verifiedAt,
+    updatedDate: updatedIso,
+    intervalDays: review?.reviewIntervalDays,
+    domain: 'guide',
   });
 
   return {
     inlineCards,
     related,
+    freshness,
     guideSlug: article.slug,
     turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey,
     activeCategory: categoryMeta.slug,
@@ -83,6 +96,7 @@ export const load: PageServerLoad = async ({ params, url, platform }) => {
     preview: article.preview,
     modifiedTime: article.data.updatedDate.toISOString(),
     formattedDate: formatArticleDate(article.data.updatedDate),
+    formattedVerifiedDate: freshness.verifiedAt ? formatArticleDate(new Date(`${freshness.verifiedAt}T00:00:00Z`)) : null,
     articleUrl,
     categoryMeta,
     headings: article.headings,

@@ -1,18 +1,22 @@
 <script lang="ts">
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+  import FreshnessNotice from '#lib/components/FreshnessNotice.svelte';
   import ShareControls from '#lib/components/ShareControls.svelte';
   import type { DocumentCategoryMeta } from '#lib/document-schema';
+  import type { FreshnessInfo } from '#lib/freshness';
 
   interface Props {
     name: string;
     shortDescription?: string;
     categoryMeta: DocumentCategoryMeta;
     formattedDate: string;
+    formattedVerifiedDate?: string | null;
+    freshness?: FreshnessInfo;
     pageUrl: string;
     onSuggest?: (event: MouseEvent) => void;
   }
 
-  const { name, shortDescription, categoryMeta, formattedDate, pageUrl, onSuggest }: Props = $props();
+  const { name, shortDescription, categoryMeta, formattedDate, formattedVerifiedDate = null, freshness, pageUrl, onSuggest }: Props = $props();
 </script>
 
 <header class="border-b border-border-subtle pb-6">
@@ -38,9 +42,12 @@
   <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
     <div class="flex min-w-0 flex-wrap items-center gap-2">
     <p class="text-xs font-medium text-ink-secondary">
-      Last Updated: {formattedDate}
+      {formattedVerifiedDate ? `Last verified: ${formattedVerifiedDate}` : `Last Updated: ${formattedDate}`}
     </p>
     </div>
     <ShareControls title={name} articleUrl={pageUrl} kind="document" {onSuggest} />
   </div>
+  {#if freshness?.isStalePublic}
+    <FreshnessNotice referenceDate={freshness.referenceDate} verifiedAt={freshness.verifiedAt} kind="document" />
+  {/if}
 </header>

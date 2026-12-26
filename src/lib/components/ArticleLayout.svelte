@@ -6,7 +6,9 @@
   import Breadcrumbs from './Breadcrumbs.svelte';
   import ContributionDialog from './ContributionDialog.svelte';
   import ContributionPrompt from './ContributionPrompt.svelte';
+  import FreshnessNotice from './FreshnessNotice.svelte';
   import ShareControls from './ShareControls.svelte';
+  import type { FreshnessInfo } from '#lib/freshness';
   import TableOfContents, { type HeadingItem } from './TableOfContents.svelte';
   import type { CategoryMeta } from '../../data/categories';
   import type { ArticleSource } from '#lib/articles';
@@ -18,6 +20,8 @@
     guideSlug: string;
     turnstileSiteKey: string;
     formattedDate: string;
+    formattedVerifiedDate?: string | null;
+    freshness?: FreshnessInfo;
     articleUrl: string;
     categoryMeta: CategoryMeta;
     headings: HeadingItem[];
@@ -32,6 +36,8 @@
     guideSlug,
     turnstileSiteKey,
     formattedDate,
+    formattedVerifiedDate = null,
+    freshness,
     articleUrl,
     categoryMeta,
     headings,
@@ -182,12 +188,15 @@
     <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
       <div class="flex w-full min-w-0 flex-col items-start gap-2 sm:w-auto sm:flex-row sm:items-center">
         <p class="text-xs font-medium text-ink-secondary">
-          Last Updated: {formattedDate}
+          {formattedVerifiedDate ? `Last verified: ${formattedVerifiedDate}` : `Last Updated: ${formattedDate}`}
         </p>
       </div>
 
       <ShareControls {title} {articleUrl} kind="student guide" onSuggest={suggestEdit} />
     </div>
+    {#if freshness?.isStalePublic}
+      <FreshnessNotice referenceDate={freshness.referenceDate} verifiedAt={freshness.verifiedAt} kind="student guide" />
+    {/if}
   </div>
 
   <div

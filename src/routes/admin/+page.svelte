@@ -16,13 +16,24 @@
   const pending = $derived(data.contributions?.filter((row) => row.status !== 'resolved') ?? []);
   const oldestPending = $derived(pending.flatMap((item) => item.oldest ? [item.oldest] : []).sort()[0]);
   const statusItems = $derived([
-    ...contributionStatuses.map((status) => ({
-      label: status === 'new' ? 'New contributions' : contributionStatusLabels[status],
-      count: data.contributions?.find((row) => row.status === status)?.count,
-      href: contributionInboxHref(status),
-      attention: status !== 'resolved',
-      oldest: status === 'new' ? oldestPending : undefined,
-    })),
+    ...contributionStatuses
+      .filter((status) => status !== 'resolved')
+      .map((status) => ({
+        label: status === 'new' ? 'New contributions' : contributionStatusLabels[status],
+        count: data.contributions?.find((row) => row.status === status)?.count,
+        href: contributionInboxHref(status),
+        attention: true,
+        hint: undefined,
+        oldest: status === 'new' ? oldestPending : undefined,
+      })),
+    {
+      label: 'Needs review',
+      count: data.needsReviewCount,
+      href: '/admin/articles',
+      attention: true,
+      hint: data.needsReviewCount === 0 ? 'All up to date' : 'Guides & documents',
+      oldest: undefined,
+    },
     {
       label: 'Unresolved relationships',
       count: data.integrations?.unresolved,

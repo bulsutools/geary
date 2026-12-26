@@ -336,3 +336,15 @@ export const resourceCategories = sqliteTable('resource_categories', {
 }, (table) => [
   primaryKey({ columns: [table.domain, table.slug] }),
 ]);
+
+export const reviewState = sqliteTable('review_state', {
+  entityId: text('entity_id').primaryKey().references(() => directoryEntities.id, { onDelete: 'cascade' }),
+  verifiedAt: text('verified_at'),
+  reviewIntervalDays: integer('review_interval_days').notNull().default(365),
+  reviewNote: text('review_note').notNull().default(''),
+  updatedBy: text('updated_by'),
+  updatedAt: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index('review_state_verified_at_idx').on(table.verifiedAt),
+  check('review_interval_positive', sql`${table.reviewIntervalDays} > 0`),
+]);

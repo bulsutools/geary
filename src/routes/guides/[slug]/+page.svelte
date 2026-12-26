@@ -28,6 +28,8 @@
   turnstileSiteKey={data.turnstileSiteKey}
   title={data.title}
   formattedDate={data.formattedDate}
+  formattedVerifiedDate={data.formattedVerifiedDate}
+  freshness={data.freshness}
   articleUrl={data.articleUrl}
   categoryMeta={data.categoryMeta}
   headings={data.headings}
