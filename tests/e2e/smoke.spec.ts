@@ -564,6 +564,16 @@ test.describe('Geary SvelteKit SSR, E2E, Accessibility & Security Smoke Suite', 
         await expect(listbox.locator('..')).toHaveCSS('opacity', '1');
       }
 
+      // Wait for finite CSS entrance/fade animations to settle before Axe samples contrast.
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+
       const results = await new AxeBuilder({ page })
         .exclude('iframe[src^="https://docs.google.com/"]')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -877,6 +887,16 @@ Test body.
     for (const route of routes) {
       await page.goto(route);
       await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      // Wait for finite CSS entrance/fade animations to settle before Axe samples contrast.
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();

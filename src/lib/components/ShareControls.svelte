@@ -1,18 +1,7 @@
 <script lang="ts">
-  import { page } from '$app/state';
   import PencilIcon from './PencilIcon.svelte';
   import { copyText } from '#lib/copy-text';
   const { title, articleUrl, kind, onSuggest }: { title: string; articleUrl: string; kind: string; onSuggest?: (event: MouseEvent) => void } = $props();
-
-  const editTarget = $derived.by(() => {
-    if (!page.data.adminUser) return null;
-    const [, domain, slug] = page.url.pathname.split('/');
-    if (!slug) return null;
-    if (domain === 'guides') return { href: `/admin/articles/${encodeURIComponent(slug)}`, label: 'Edit Guide' };
-    if (domain === 'documents') return { href: `/admin/documents/${encodeURIComponent(slug)}`, label: 'Edit Document' };
-    if (domain === 'directories') return { href: `/admin/directories/${encodeURIComponent(slug)}`, label: 'Edit Directory' };
-    return null;
-  });
 
   let canNativeShare = $state(false);
   let copied = $state(false);
@@ -57,11 +46,6 @@
           <button type="button" onclick={onSuggest} class="inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium transition-colors hover:bg-surface-subtle hover:text-brand-crimson focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson">
             <PencilIcon /> Suggest an edit
           </button>
-          {#if editTarget}
-            <a href={editTarget.href} class="inline-flex h-7 items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson">
-              <PencilIcon /> {editTarget.label}
-            </a>
-          {/if}
         {/if}
         <button
           type="button"
