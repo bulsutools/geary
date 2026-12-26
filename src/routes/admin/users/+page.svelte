@@ -5,7 +5,7 @@
   import ManagementToolbar from '#lib/components/admin/ManagementToolbar.svelte';
   import ManagementTable from '#lib/components/admin/ManagementTable.svelte';
   import RowActions from '#lib/components/admin/RowActions.svelte';
-  import { primaryAction, secondaryAction } from '#lib/components/admin/management-styles';
+  import { formatAdminDate, primaryAction, secondaryAction } from '#lib/components/admin/management-styles';
   import type { PageProps } from './$types';
 
   const { data, form }: PageProps = $props();
@@ -103,15 +103,17 @@
     ]}
     empty="No users or pending invites yet."
     noResults={filtersActive && rows.length > 0}
+    initialSortColumn={0}
+    initialSortDir="asc"
     bind:pageIndex
   >
     {#snippet cells(row)}
       <td class="min-w-48 break-all font-semibold text-ink-primary">{row.identity}</td>
-      <td class="text-ink-secondary">{row.role}</td>
-      <td class="min-w-32">
-        <p class={row.status === 'Pending invite' ? 'text-sm font-medium text-amber-800 [.dark_&]:text-amber-300' : 'text-sm text-ink-secondary'}>{row.status}</p>
+      <td class="whitespace-nowrap text-ink-secondary">{row.role}</td>
+      <td class="min-w-32 whitespace-nowrap">
+        <span class={`inline-block rounded-md px-2 py-1 text-xs font-medium ${row.status === 'Pending invite' ? 'bg-amber-500/15 text-amber-800 [.dark_&]:text-amber-200' : 'bg-emerald-500/15 text-emerald-800 [.dark_&]:text-emerald-200'}`}>{row.status}</span>
         {#if row.expiresAt}
-          <p class="mt-0.5 whitespace-nowrap text-xs text-ink-muted">Expires {row.expiresAt.slice(0, 10)}</p>
+          <p class="mt-1 whitespace-nowrap text-xs text-ink-muted" title={row.expiresAt}>Expires {formatAdminDate(row.expiresAt)}</p>
         {/if}
       </td>
       <td class="text-right">
