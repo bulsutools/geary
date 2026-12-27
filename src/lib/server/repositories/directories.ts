@@ -78,6 +78,79 @@ export type DirectorySummary = {
   updatedDate: Date;
 };
 
+export type DirectoryApiMeta = {
+  slug: string;
+  title: string;
+  description: string;
+  icon: string;
+  columns: DirectoryColumn[];
+  sources: Array<{ label: string; url?: string }>;
+  recordCount: number;
+  updatedDate: Date;
+  apiExposed?: boolean;
+};
+
+/**
+ * Lightweight directory metadata + grouped active record counts for GET /api/v1/directories.
+ * Avoids reading and JSON-parsing every directory_records row when listing the catalog.
+ */
+export async function loadDirectoryApiMetaFromDb(
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<DirectoryApiMeta[]> {
+  try {
+    const db = existingDb ?? (await getDb(runtimeEnv));
+    const [colRows, recCounts] = await Promise.all([
+      db
+        .select({
+          slug: directoryCollections.slug,
+          title: directoryCollections.title,
+          description: directoryCollections.description,
+          icon: directoryCollections.icon,
+          columnsJson: directoryCollections.columnsJson,
+          sourcesJson: directoryCollections.sourcesJson,
+          updatedDate: directoryCollections.updatedDate,
+        })
+        .from(directoryCollections)
+        .orderBy(asc(directoryCollections.title)),
+      db
+        .select({
+          directorySlug: directoryRecords.directorySlug,
+          count: sql<number>`count(*)`,
+        })
+        .from(directoryRecords)
+        .where(sql`coalesce(json_extract(${directoryRecords.dataJson}, '$.status'), 'active') != 'inactive'`)
+        .groupBy(directoryRecords.directorySlug),
+    ]);
+
+    const countBySlug = new Map<string, number>();
+    for (const row of recCounts) {
+      countBySlug.set(row.directorySlug, Number(row.count));
+    }
+
+    return colRows.map((col) => {
+      const parsedCols = parseJson<unknown>(col.columnsJson, null);
+      const columns =
+        Array.isArray(parsedCols) && parsedCols.length > 0
+          ? (parsedCols as DirectoryColumn[])
+          : (catalogDefaults[col.slug] ?? defaultColumns);
+      return {
+        slug: col.slug,
+        title: col.title,
+        description: col.description,
+        icon: col.icon,
+        columns,
+        sources: parseJson<Array<{ label: string; url?: string }>>(col.sourcesJson, []),
+        recordCount: countBySlug.get(col.slug) ?? 0,
+        updatedDate: new Date(col.updatedDate),
+      };
+    });
+  } catch (err) {
+    logServerError(err, { scope: 'directories.loadApiMeta' });
+    throw err;
+  }
+}
+
 function defaultLayout(directory: DirectoryCollection): DirectoryWithLayout {
   return {
     ...directory,

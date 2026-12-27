@@ -17,13 +17,22 @@ Local verification covered four-, five-, and six-week months, overlapping and cr
 
 Explore embedding approved interactive components, such as checklists or calculators, within Markdown articles. Define an authoring format that works with the Milkdown editor, renders accessible components in Geary’s style, and preserves article security. Consider how existing stored article HTML would be updated to support the format.
 
+### Cloudflare edge configuration (requires `bulsu.tools` zone access)
+
+- **WAF Rate Limiting rules (`ENG-SEC-001`):** Add edge rate limiting in the Cloudflare dashboard so floods are blocked before Workers or Turso execute:
+  - `POST /api/ask`: `20 req / 1 min` per IP → `429`
+  - `GET /api/v1/*`: `120 req / 1 min` per IP → `429`
+  - `POST /contribute`: conservative per-IP submission cap alongside Turnstile
+- **Cache Rule for `/api/v1/*`:** Set *Eligible for cache* with *Use cache-control header if present* (`s-maxage=3600`, `stale-while-revalidate=86400`) on `geary.bulsu.tools/api/v1/*` so cache hits serve from Cloudflare's CDN POPs globally alongside the Worker Cache API (`caches.default`).
+- **Precomputed directory catalog cache (optional at >2,000 records):** `GET /api/v1/directories` already uses a grouped count query instead of full record hydration; revisit only if `directory_records` grows dramatically.
+
 
 ## Shipped
 
 
 ### Geary API (shipped)
 
-Public read-only JSON endpoints under `/api/v1` (`articles`, `calendar`, `campus-map`, `search`, `health`) backed by Turso/Drizzle.
+Public read-only JSON endpoints under `/api/v1` (`directories`, `map`, `calendar`) backed by Turso/Drizzle, with weak `ETag`/`304`, Workers Cache API (`caches.default`), query caps, per-isolate rate limiting, and interactive documentation at `/api`.
 
 ### Database (shipped)
 

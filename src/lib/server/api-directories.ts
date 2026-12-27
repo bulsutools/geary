@@ -1,7 +1,7 @@
 import { cellText, toDirectoryRow, type DirectoryCell, type DirectoryColumn, type DirectoryRow } from '#lib/directory-columns';
 import type { DirectoryLink, DirectorySource } from '#lib/directory-schema';
 import { buildWeakEtag, MAX_API_QUERY_LENGTH } from '#lib/server/api';
-import type { DirectoryWithLayout } from '#lib/server/repositories/directories';
+import type { DirectoryApiMeta, DirectoryWithLayout } from '#lib/server/repositories/directories';
 
 export { buildWeakEtag };
 
@@ -82,8 +82,29 @@ export const DEFAULT_ENTRIES_LIMIT = 500;
 export const MAX_ENTRIES_LIMIT = 500;
 
 /** Published directories default to apiExposed: true unless explicitly opted out. */
-export function isDirectoryApiExposed(directory: DirectoryWithLayout & { apiExposed?: boolean }): boolean {
+export function isDirectoryApiExposed(directory: (DirectoryWithLayout | DirectoryApiMeta) & { apiExposed?: boolean }): boolean {
   return directory.apiExposed !== false;
+}
+
+export function serializeDirectoryMetaSummary(meta: DirectoryApiMeta): ApiDirectorySummary {
+  const encodedSlug = encodeURIComponent(meta.slug);
+  return {
+    slug: meta.slug,
+    title: meta.title,
+    description: meta.description,
+    icon: meta.icon,
+    entryCount: meta.recordCount,
+    lastUpdated: isoDate(meta.updatedDate),
+    verifiedAt: null,
+    source: meta.sources[0] ?? null,
+    filterableFields: meta.columns.filter((c) => c.filter && c.type !== 'name' && c.type !== 'links').map((c) => c.key),
+    links: {
+      self: `/api/v1/directories/${encodedSlug}`,
+      schema: `/api/v1/directories/${encodedSlug}/schema`,
+      entries: `/api/v1/directories/${encodedSlug}/entries`,
+      web: `/directories/${encodedSlug}`,
+    },
+  };
 }
 
 function normalizeContactMap(links: DirectoryLink[]): ApiContactMap {

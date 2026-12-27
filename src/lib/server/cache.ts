@@ -10,6 +10,15 @@ export const CACHE_HEADERS = {
   'cdn-cache-control': CDN_CACHE_CONTROL_HEADER,
 } as const;
 
+/** Edge + short browser cache policy for public read-only JSON API endpoints (/api/v1/*). */
+export const API_CACHE_CONTROL_HEADER =
+  'public, max-age=60, s-maxage=3600, stale-while-revalidate=86400';
+
+export const API_CACHE_HEADERS = {
+  'cache-control': API_CACHE_CONTROL_HEADER,
+  'cdn-cache-control': CDN_CACHE_CONTROL_HEADER,
+} as const;
+
 /** Longer edge cache policy for heavy, low-churn generated payloads (indexes, sitemap). */
 export const LONG_CACHE_CONTROL_HEADER =
   'public, max-age=300, s-maxage=21600, stale-while-revalidate=604800';

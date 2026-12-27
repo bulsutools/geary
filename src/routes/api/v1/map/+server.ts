@@ -6,7 +6,7 @@ import {
   type LocationCategory,
   type MapApiResponse,
 } from '#lib/map-types';
-import { apiCachedJson, apiError, apiOptions, checkApiRateLimit, MAX_API_QUERY_LENGTH } from '#lib/server/api';
+import { apiCachedJson, apiError, apiOptions, checkApiRateLimit, matchEdgeCache, MAX_API_QUERY_LENGTH } from '#lib/server/api';
 import { logServerError } from '#lib/server/log';
 import { CampusNotFoundError, loadMapDataset } from '#lib/server/repositories/map';
 
@@ -15,6 +15,8 @@ export const OPTIONS: RequestHandler = () => apiOptions();
 export const GET: RequestHandler = async ({ url, platform, request, getClientAddress }) => {
   const limited = checkApiRateLimit(request, 'v1', getClientAddress);
   if (limited) return limited;
+  const cached = await matchEdgeCache(request);
+  if (cached) return cached;
 
   const rawCategory = url.searchParams.get('category')?.trim() ?? '';
   let category: LocationCategory | 'all' = 'all';

@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { apiCachedJson, apiError, apiOptions, checkApiRateLimit } from '#lib/server/api';
+import { apiCachedJson, apiError, apiOptions, checkApiRateLimit, matchEdgeCache } from '#lib/server/api';
 import {
   isDirectoryApiExposed,
   serializeDirectorySchema,
@@ -12,6 +12,8 @@ export const OPTIONS: RequestHandler = () => apiOptions();
 export const GET: RequestHandler = async ({ params, platform, url, request, getClientAddress }) => {
   const limited = checkApiRateLimit(request, 'v1', getClientAddress);
   if (limited) return limited;
+  const cached = await matchEdgeCache(request);
+  if (cached) return cached;
   try {
     const directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env, false);
     if (!directory || !isDirectoryApiExposed(directory)) {
