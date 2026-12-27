@@ -375,7 +375,7 @@
         </div>
 
         <!-- Snippet + Response side-by-side on desktop -->
-        <div class="grid divide-y divide-border-subtle lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <div class="grid grid-cols-1 divide-y divide-border-subtle lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           <!-- Code snippet -->
           <div class="flex flex-col">
             <Tabs.Root value={snippetLang} onValueChange={(v) => (snippetLang = v as SnippetLang)}>
