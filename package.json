@@ -27,6 +27,8 @@
     "db:push": "bun scripts/migrate-db.ts",
     "db:seed": "bun scripts/seed-db.ts",
     "db:sync:dev": "bun scripts/sync-prod-to-dev.ts",
+    "db:sync:prod-to-dev": "bun scripts/sync-prod-to-dev.ts",
+    "db:sync:dev-to-prod": "bun scripts/sync-dev-to-prod.ts",
     "dev:docker": "docker compose up",
     "dev:docker:down": "docker compose down"
   },
