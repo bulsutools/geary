@@ -249,6 +249,26 @@ export async function seedDatabase(url?: string, authToken?: string) {
             sortOrder: index,
           })),
         ).onConflictDoNothing();
+
+        const locationRows = sat.buildings.flatMap((building) =>
+          building.locations.map((loc, index) => ({
+            id: loc.id,
+            buildingId: building.id,
+            name: loc.name,
+            floor: loc.floor ?? null,
+            category: loc.category,
+            keywordsJson: JSON.stringify(loc.keywords ?? []),
+            notes: loc.notes ?? null,
+            articleSlug: loc.articleSlug ?? null,
+            phone: loc.phone ?? null,
+            emailsJson: JSON.stringify(loc.emails ?? []),
+            linksJson: JSON.stringify(loc.links ?? []),
+            sortOrder: index,
+          })),
+        );
+        if (locationRows.length > 0) {
+          await tx.insert(mapLocations).values(locationRows).onConflictDoNothing();
+        }
       }
     }
   });
