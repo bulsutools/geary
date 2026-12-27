@@ -100,7 +100,14 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
     });
     expect(bustosBody.viewBox).toBe('0 0 1000 850');
     expect(bustosBody.buildings.length).toBeGreaterThan(0);
-    expect(bustosBody.buildings.every((b) => b.interactive === false)).toBe(true);
+    expect(bustosBody.buildings.every((b) => b.interactive !== false)).toBe(true);
+    expect(bustosBody.buildings.some((b) => b.name === 'Pancho Hall')).toBe(true);
+
+    const sanRafaelRes = await getMap(makeEvent('/api/v1/map?campus=san-rafael'));
+    expect(sanRafaelRes.status).toBe(200);
+    const sanRafaelBody = (await sanRafaelRes.json()) as typeof body;
+    expect(sanRafaelBody.buildings.length).toBeGreaterThan(0);
+    expect(sanRafaelBody.buildings.every((b) => b.interactive === false)).toBe(true);
 
     const missingCampus = await getMap(makeEvent('/api/v1/map?campus=nonexistent'));
     expect(missingCampus.status).toBe(404);

@@ -82,94 +82,280 @@ export const SATELLITE_CAMPUSES: readonly SatelliteCampusSeed[] = [
     "buildings": [
       {
         "id": "sarmiento-building-1",
-        "name": "Sarmiento Building 1",
-        "shortLabel": "B1",
-        "interactive": false,
+        "name": "Building C",
+        "shortLabel": "C",
+        "interactive": true,
+        "floors": 3,
         "svgPath": "M420.0,251.6 L443.0,273.6 L575.5,135.7 L552.5,113.6 Z",
         "center": {
           "x": 497.8,
           "y": 193.6
         },
-        "summary": "",
-        "locations": []
+        "summary": "Three-storey academic building north of the Activity Center housing classrooms 107–111, 207–211, 307–309, and Social Hall 1–3.",
+        "locations": [
+          {
+            "id": "sarmiento-bldg-c-1f",
+            "name": "Rooms 107–111",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["107", "108", "109", "110", "111", "building c", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-c-2f",
+            "name": "Rooms 207–211",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["207", "208", "209", "210", "211", "building c", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-c-3f",
+            "name": "Rooms 307–309",
+            "floor": "3rd Floor",
+            "category": "classrooms",
+            "keywords": ["307", "308", "309", "building c", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-c-sochall",
+            "name": "Social Hall 1–3 (SocHall)",
+            "floor": "3rd Floor",
+            "category": "events",
+            "keywords": ["sochall", "soc hall", "social hall", "building c", "sarmiento"]
+          }
+        ]
       },
       {
         "id": "sarmiento-building-2",
-        "name": "Sarmiento Building 2",
-        "shortLabel": "B2",
-        "interactive": false,
+        "name": "Phil-Chi Building",
+        "shortLabel": "Phil-Chi",
+        "interactive": true,
         "svgPath": "M591.6,209.4 L620.0,181.8 L663.6,226.8 L635.3,254.4 Z",
         "center": {
           "x": 627.6,
           "y": 218.1
         },
-        "summary": "",
-        "locations": []
+        "summary": "Located behind Building D. Houses Rooms 101 and 102.",
+        "locations": [
+          {
+            "id": "sarmiento-phil-chi-rooms",
+            "name": "Rooms 101–102",
+            "category": "classrooms",
+            "keywords": ["phil-chi", "phil chi", "101", "102", "sarmiento"]
+          }
+        ]
       },
       {
         "id": "sarmiento-building-3",
-        "name": "Sarmiento Building 3",
-        "shortLabel": "B3",
-        "interactive": false,
+        "name": "Activity Center",
+        "shortLabel": "ACT",
+        "interactive": true,
+        "floors": 1,
         "svgPath": "M483.9,288.5 L534.5,234.9 L572.0,270.3 L521.4,323.9 Z",
         "center": {
           "x": 528,
           "y": 279.4
         },
-        "summary": "",
-        "locations": []
+        "summary": "Roofed court between the Clinic/Infirmary and Building D, south of Building C.",
+        "locations": [
+          {
+            "id": "sarmiento-activity-center-venue",
+            "name": "Activity Center Court",
+            "category": "events",
+            "keywords": ["activity center", "court", "covered court", "events", "sarmiento"]
+          }
+        ]
       },
       {
         "id": "sarmiento-building-4",
-        "name": "Sarmiento Building 4",
-        "shortLabel": "B4",
-        "interactive": false,
+        "name": "Building D",
+        "shortLabel": "D",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M543.0,324.4 L606.7,254.2 L626.7,272.2 L562.9,342.5 Z",
         "center": {
           "x": 584.8,
           "y": 298.3
         },
-        "summary": "",
-        "locations": []
+        "summary": "Two-storey building east of the Activity Center and beside Phil-Chi Building. Houses Rooms 101–102 and 201–202.",
+        "locations": [
+          {
+            "id": "sarmiento-bldg-d-1f",
+            "name": "Rooms 101–102",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["101", "102", "building d", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-d-2f",
+            "name": "Rooms 201–202",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["201", "202", "building d", "sarmiento"]
+          }
+        ]
       },
       {
         "id": "sarmiento-building-5",
-        "name": "Sarmiento Building 5",
-        "shortLabel": "B5",
-        "interactive": false,
+        "name": "Building B",
+        "shortLabel": "B",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M283.9,390.0 L309.4,414.4 L435.8,282.6 L410.3,258.2 Z",
         "center": {
           "x": 359.8,
           "y": 336.3
         },
-        "summary": "",
-        "locations": []
+        "summary": "Past Building A from the Main Gate. Houses the Registrar's Office and Admissions Office on the 1st floor.",
+        "locations": [
+          {
+            "id": "sarmiento-registrar",
+            "name": "Registrar's Office",
+            "floor": "1st Floor",
+            "category": "offices",
+            "keywords": ["registrar", "windows 1-4", "enrollment", "building b", "sarmiento"],
+            "notes": "Windows 1–2 and 3–4."
+          },
+          {
+            "id": "sarmiento-admissions",
+            "name": "Admissions Office",
+            "floor": "1st Floor",
+            "category": "offices",
+            "keywords": ["admissions", "admission", "building b", "sarmiento"],
+            "emails": ["admissions.sarmiento@bulsu.edu.ph"]
+          },
+          {
+            "id": "sarmiento-bldg-b-201",
+            "name": "Room 201",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["201", "building b", "sarmiento"]
+          }
+        ]
       },
       {
         "id": "sarmiento-building-6",
-        "name": "Sarmiento Building 6",
-        "shortLabel": "B6",
-        "interactive": false,
+        "name": "Octagon",
+        "shortLabel": "Octagon",
+        "interactive": true,
         "svgPath": "M278.8,405.9 L269.9,411.1 L268.9,422.0 L273.9,426.9 L285.3,424.2 L291.2,418.0 L290.2,411.1 Z",
         "center": {
           "x": 279.8,
           "y": 417
         },
-        "summary": "",
+        "summary": "Octagonal campus landmark along the curve between Building A and Building B.",
         "locations": []
       },
       {
         "id": "sarmiento-building-7",
-        "name": "Sarmiento Building 7",
-        "shortLabel": "B7",
-        "interactive": false,
+        "name": "Building A",
+        "shortLabel": "A",
+        "interactive": true,
+        "floors": 3,
         "svgPath": "M273.8,441.2 L310.2,424.4 L329.8,467.2 L337.8,463.5 L356.5,504.1 L312.2,524.5 Z",
         "center": {
           "x": 320,
           "y": 470.8
         },
-        "summary": "",
-        "locations": []
+        "summary": "Immediately inside the Main Gate, north of the Faculty Building. Houses classrooms 112A, 214–217, 312-A/B, and the Business Entrepreneurship Hub.",
+        "locations": [
+          {
+            "id": "sarmiento-bldg-a-1f",
+            "name": "Room 112A",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["112a", "building a", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-a-2f",
+            "name": "Rooms 214–217",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["214", "215", "216", "217", "building a", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-a-3f",
+            "name": "Rooms 312-A, 312-B",
+            "floor": "3rd Floor",
+            "category": "classrooms",
+            "keywords": ["312", "312-a", "312-b", "building a", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-a-entrep-hub",
+            "name": "Business Entrepreneurship Hub",
+            "category": "student-services",
+            "keywords": ["entrepreneurship", "business hub", "building a", "sarmiento"]
+          }
+        ]
+      },
+      {
+        "id": "sarmiento-faculty-building",
+        "name": "Faculty Building",
+        "shortLabel": "Faculty",
+        "interactive": true,
+        "floors": 2,
+        "svgPath": "M328.0,536.0 L368.0,518.0 L386.0,558.0 L346.0,576.0 Z",
+        "center": {
+          "x": 357,
+          "y": 547
+        },
+        "summary": "Two-storey Faculty Building between the Main Gate and Building A (inaugurated Nov 4, 2025). Approximate footprint placed from the 2026 Admissions Traffic Flow map.",
+        "locations": [
+          {
+            "id": "sarmiento-faculty-offices",
+            "name": "Faculty Rooms",
+            "category": "offices",
+            "keywords": ["faculty", "faculty building", "new faculty", "sarmiento"]
+          }
+        ]
+      },
+      {
+        "id": "sarmiento-clinic",
+        "name": "Clinic / Infirmary",
+        "shortLabel": "Clinic",
+        "interactive": true,
+        "floors": 1,
+        "svgPath": "M446.0,336.0 L474.0,308.0 L494.0,328.0 L466.0,356.0 Z",
+        "center": {
+          "x": 470,
+          "y": 332
+        },
+        "summary": "Campus clinic/infirmary west of the Activity Center and north of Building E. Approximate footprint placed from the 2025 Admissions guide map.",
+        "locations": [
+          {
+            "id": "sarmiento-clinic-services",
+            "name": "Health Services / Clinic",
+            "category": "student-services",
+            "keywords": ["clinic", "infirmary", "health services", "sarmiento"]
+          }
+        ]
+      },
+      {
+        "id": "sarmiento-building-e",
+        "name": "Building E",
+        "shortLabel": "E",
+        "interactive": true,
+        "floors": 2,
+        "svgPath": "M424.0,422.0 L478.0,368.0 L498.0,388.0 L444.0,442.0 Z",
+        "center": {
+          "x": 461,
+          "y": 405
+        },
+        "summary": "Two-storey academic building south of the Clinic and Activity Center, across the internal road from Building A. Approximate footprint placed from the 2025 Admissions guide map.",
+        "locations": [
+          {
+            "id": "sarmiento-bldg-e-1f",
+            "name": "Rooms 101–103",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["101", "102", "103", "building e", "sarmiento"]
+          },
+          {
+            "id": "sarmiento-bldg-e-2f",
+            "name": "Rooms 201–203",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["201", "202", "203", "building e", "sarmiento"]
+          }
+        ]
       }
     ]
   },
@@ -228,81 +414,272 @@ export const SATELLITE_CAMPUSES: readonly SatelliteCampusSeed[] = [
     "buildings": [
       {
         "id": "bustos-building-1",
-        "name": "Bustos Building 1",
-        "shortLabel": "B1",
-        "interactive": false,
+        "name": "Multi-Purpose Building",
+        "shortLabel": "MPB",
+        "interactive": true,
         "svgPath": "M557.2,140.7 L618.0,139.1 L620.0,210.8 L559.1,212.4 Z",
         "center": {
           "x": 588.6,
           "y": 175.7
         },
-        "summary": "",
+        "summary": "Building B on the official Bustos Campus Map, inside the Main Gate near the Guard House.",
         "locations": []
       },
       {
         "id": "bustos-building-2",
-        "name": "Bustos Building 2",
-        "shortLabel": "B2",
-        "interactive": false,
+        "name": "Infirmary / Clinic",
+        "shortLabel": "Clinic",
+        "interactive": true,
         "svgPath": "M559.5,228.8 L596.5,226.7 L599.5,280.4 L562.5,282.5 Z",
         "center": {
           "x": 579.5,
           "y": 254.6
         },
-        "summary": "",
-        "locations": []
+        "summary": "Campus clinic/infirmary (Building G on the official Bustos Campus Map), west of Pancho Hall.",
+        "locations": [
+          {
+            "id": "bustos-infirmary",
+            "name": "Infirmary / Health Services",
+            "category": "student-services",
+            "keywords": ["infirmary", "clinic", "health services", "bustos"]
+          }
+        ]
       },
       {
         "id": "bustos-building-3",
-        "name": "Bustos Building 3",
-        "shortLabel": "B3",
-        "interactive": false,
+        "name": "Pancho Hall",
+        "shortLabel": "Pancho",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M689.5,247.9 L740.9,265.8 L662.0,507.6 L607.1,488.9 Z",
         "center": {
           "x": 674.9,
           "y": 377.5
         },
-        "summary": "",
-        "locations": []
+        "summary": "Pedro Pancho Technological Building (Building A on the Bustos Campus Map). Main east-side academic wing with classrooms, Science Laboratory, AVR, and COED Faculty Room.",
+        "locations": [
+          {
+            "id": "bustos-pancho-1f-rooms",
+            "name": "Rooms 101–125",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["pancho", "101", "112a", "125", "bustos"]
+          },
+          {
+            "id": "bustos-pancho-science-lab",
+            "name": "Science Laboratory",
+            "floor": "1st Floor",
+            "category": "laboratories",
+            "keywords": ["science lab", "laboratory", "pancho", "bustos"]
+          },
+          {
+            "id": "bustos-pancho-2f-rooms",
+            "name": "Rooms 200–229",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["pancho", "200", "229", "sped room", "unites room", "bustos"]
+          },
+          {
+            "id": "bustos-pancho-avr",
+            "name": "Audio Visual Room (Room 217)",
+            "floor": "2nd Floor",
+            "category": "events",
+            "keywords": ["avr", "217", "admissions", "audio visual", "pancho", "bustos"],
+            "notes": "Labeled Audio Visual Room on the March 2025 evacuation plan; May 2026 Admissions notices also reference Room 217."
+          },
+          {
+            "id": "bustos-pancho-coed-faculty",
+            "name": "COED Faculty Room (Room 225)",
+            "floor": "2nd Floor",
+            "category": "offices",
+            "keywords": ["coed", "faculty", "225", "pancho", "bustos"]
+          },
+          {
+            "id": "bustos-pancho-offices",
+            "name": "PTA Room, Student Teacher Office & Accreditation Room",
+            "floor": "2nd Floor",
+            "category": "offices",
+            "keywords": ["pta", "student teacher", "accreditation", "204", "pancho", "bustos"]
+          }
+        ]
       },
       {
         "id": "bustos-building-4",
-        "name": "Bustos Building 4",
-        "shortLabel": "B4",
-        "interactive": false,
+        "name": "Activity Center",
+        "shortLabel": "ACT",
+        "interactive": true,
+        "floors": 1,
         "svgPath": "M364.7,591.9 L385.9,524.9 L517.3,566.4 L496.2,633.4 Z",
         "center": {
           "x": 441,
           "y": 579.2
         },
-        "summary": "",
-        "locations": []
+        "summary": "Building O on the official Bustos Campus Map, west of Pancho Hall's south wing and north of the Hangar.",
+        "locations": [
+          {
+            "id": "bustos-activity-center-venue",
+            "name": "Activity Center",
+            "category": "events",
+            "keywords": ["activity center", "court", "events", "bustos"]
+          }
+        ]
       },
       {
         "id": "bustos-building-5",
-        "name": "Bustos Building 5",
-        "shortLabel": "B5",
-        "interactive": false,
+        "name": "Pancho Hall (South Wing)",
+        "shortLabel": "Pancho S",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M513.5,641.9 L611.2,673.1 L663.0,510.7 L605.5,492.4 L565.5,617.8 L525.3,604.9 Z",
         "center": {
           "x": 580.7,
           "y": 590.1
         },
-        "summary": "",
-        "locations": []
+        "summary": "South L-wing of Pancho Hall housing the Library (Room 126), Multimedia Room (Room 127), and 2nd-floor classrooms 231–233.",
+        "locations": [
+          {
+            "id": "bustos-library",
+            "name": "Bustos Campus Library (Room 126)",
+            "floor": "1st Floor",
+            "category": "libraries",
+            "keywords": ["library", "126", "books", "pancho", "bustos"],
+            "notes": "Located in Room 126 on the March 2025 ground-floor evacuation plan."
+          },
+          {
+            "id": "bustos-multimedia-room",
+            "name": "Multimedia Room (Room 127)",
+            "floor": "1st Floor",
+            "category": "laboratories",
+            "keywords": ["multimedia", "127", "pancho", "bustos"]
+          },
+          {
+            "id": "bustos-pancho-south-2f",
+            "name": "Rooms 231–233",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["231", "232", "233", "pancho", "bustos"]
+          }
+        ]
       },
       {
         "id": "bustos-building-6",
-        "name": "Bustos Building 6",
-        "shortLabel": "B6",
-        "interactive": false,
+        "name": "Hangar",
+        "shortLabel": "Hangar",
+        "interactive": true,
         "svgPath": "M399.0,610.2 L480.4,633.7 L458.3,710.3 L376.9,686.8 Z",
         "center": {
           "x": 428.7,
           "y": 660.2
         },
-        "summary": "",
+        "summary": "Covered structure directly south of the Activity Center (labeled Hanger on the 2021 Land Use Map).",
         "locations": []
+      },
+      {
+        "id": "bustos-admin-building",
+        "name": "Admin Building",
+        "shortLabel": "Admin",
+        "interactive": true,
+        "floors": 2,
+        "svgPath": "M568.0,352.0 L614.0,366.0 L584.0,464.0 L538.0,450.0 Z",
+        "center": {
+          "x": 576,
+          "y": 408
+        },
+        "summary": "Administration Building (Building D on the Bustos Campus Map) between the Infirmary/Clinic and Activity Center, west of Pancho Hall. Approximate footprint placed from the 2021 Land Use Map.",
+        "locations": [
+          {
+            "id": "bustos-registrar",
+            "name": "Registrar's Office",
+            "floor": "1st Floor",
+            "category": "offices",
+            "keywords": ["registrar", "admin", "bustos"]
+          },
+          {
+            "id": "bustos-osas",
+            "name": "OSAS (Office of Student Affairs and Services)",
+            "floor": "1st Floor",
+            "category": "student-services",
+            "keywords": ["osas", "student affairs", "good moral", "admin", "bustos"]
+          },
+          {
+            "id": "bustos-admin-1f",
+            "name": "Rooms A1–A8",
+            "floor": "1st Floor",
+            "category": "offices",
+            "keywords": ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "admin", "bustos"]
+          },
+          {
+            "id": "bustos-admin-2f",
+            "name": "Rooms B1–B11",
+            "floor": "2nd Floor",
+            "category": "offices",
+            "keywords": ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "admin", "bustos"]
+          }
+        ]
+      },
+      {
+        "id": "bustos-cba-building",
+        "name": "CBA Building",
+        "shortLabel": "CBA",
+        "interactive": true,
+        "floors": 4,
+        "svgPath": "M286.0,620.0 L368.0,644.0 L358.0,680.0 L276.0,656.0 Z",
+        "center": {
+          "x": 322,
+          "y": 650
+        },
+        "summary": "Four-storey academic building (Building K on the Bustos Campus Map) at the south end of campus. Approximate footprint placed from the 2021 Land Use Map.",
+        "locations": [
+          {
+            "id": "bustos-cba-1f",
+            "name": "Rooms 102–103",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["102", "103", "cba", "bustos"]
+          },
+          {
+            "id": "bustos-cba-2f",
+            "name": "Rooms 201–203",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["201", "202", "203", "cba", "bustos"]
+          },
+          {
+            "id": "bustos-cba-3f",
+            "name": "Rooms 301–303",
+            "floor": "3rd Floor",
+            "category": "classrooms",
+            "keywords": ["301", "302", "303", "cba", "bustos"]
+          },
+          {
+            "id": "bustos-cba-4f",
+            "name": "Rooms 401–403 & Solar Harvesting Room",
+            "floor": "4th Floor",
+            "category": "classrooms",
+            "keywords": ["401", "402", "403", "solar harvesting", "cba", "bustos"]
+          }
+        ]
+      },
+      {
+        "id": "bustos-food-tech-lab",
+        "name": "Food Technology Laboratory",
+        "shortLabel": "Food Tech",
+        "interactive": true,
+        "floors": 1,
+        "svgPath": "M568.0,294.0 L616.0,294.0 L616.0,338.0 L568.0,338.0 Z",
+        "center": {
+          "x": 592,
+          "y": 316
+        },
+        "summary": "Building C on the official Bustos Campus Map, beside the Multi-Purpose Building and Infirmary.",
+        "locations": [
+          {
+            "id": "bustos-food-tech-room",
+            "name": "Food Technology Room / Laboratory",
+            "category": "laboratories",
+            "keywords": ["food tech", "food technology", "laboratory", "bustos"]
+          }
+        ]
       }
     ]
   },
@@ -375,46 +752,153 @@ export const SATELLITE_CAMPUSES: readonly SatelliteCampusSeed[] = [
       }
     ],
     "parks": [],
-    "gates": [],
+    "gates": [
+      {
+        "name": "Gate 1",
+        "x": 668.5,
+        "y": 144.8
+      }
+    ],
     "buildings": [
       {
         "id": "meneses-building-1",
-        "name": "Meneses Building 1",
-        "shortLabel": "B1",
-        "interactive": false,
+        "name": "Front Building & Hostel",
+        "shortLabel": "Front",
+        "interactive": true,
         "svgPath": "M585.9,261.5 L608.6,186.3 L547.3,166.8 L539.4,194.2 L564.9,202.3 L550.7,250.6 Z",
         "center": {
           "x": 566.1,
           "y": 210.3
         },
-        "summary": "",
-        "locations": []
+        "summary": "Entrance-side block near Gate 1 (Everlasting St), adjacent to the Faculty area, Chapel, and New BulSU Meneses Hostel.",
+        "locations": [
+          {
+            "id": "meneses-faculty",
+            "name": "Faculty Area",
+            "category": "offices",
+            "keywords": ["faculty", "meneses"]
+          },
+          {
+            "id": "meneses-chapel",
+            "name": "Chapel",
+            "category": "events",
+            "keywords": ["chapel", "meneses"]
+          },
+          {
+            "id": "meneses-hostel",
+            "name": "New BulSU Meneses Hostel",
+            "category": "student-services",
+            "keywords": ["hostel", "dorm", "meneses"]
+          }
+        ]
       },
       {
         "id": "meneses-building-2",
-        "name": "Meneses Building 2",
-        "shortLabel": "B2",
-        "interactive": false,
+        "name": "New Building",
+        "shortLabel": "New Bldg",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M491.8,417.1 L532.3,286.0 L583.9,301.9 L543.3,433.0 Z",
         "center": {
           "x": 537.8,
           "y": 359.5
         },
-        "summary": "",
-        "locations": []
+        "summary": "Two-storey building between the Front Building and Alvarado Hall housing rooms NB1A, NB1B, NB2B, Health Services, and Guidance.",
+        "locations": [
+          {
+            "id": "meneses-health-services",
+            "name": "Health Services (Room NB1A)",
+            "floor": "1st Floor",
+            "category": "student-services",
+            "keywords": ["health services", "clinic", "nb1a", "1a", "meneses"]
+          },
+          {
+            "id": "meneses-nb1b",
+            "name": "Room NB1B",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["nb1b", "1b", "new building", "meneses"]
+          },
+          {
+            "id": "meneses-nb2b",
+            "name": "Room NB2B",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["nb2b", "2b", "new building", "meneses"]
+          },
+          {
+            "id": "meneses-guidance",
+            "name": "Guidance & Room 204B",
+            "floor": "2nd Floor",
+            "category": "student-services",
+            "keywords": ["guidance", "204b", "counseling", "meneses"]
+          }
+        ]
       },
       {
         "id": "meneses-building-3",
-        "name": "Meneses Building 3",
-        "shortLabel": "B3",
-        "interactive": false,
+        "name": "Alvarado Hall",
+        "shortLabel": "Alvarado",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M388.4,711.3 L468.8,420.9 L540.8,445.3 L526.3,494.8 L534.6,497.6 L546.0,462.3 L572.8,472.2 L521.7,624.9 L496.7,615.6 L501.5,601.7 L495.6,599.8 L457.3,730.8 Z",
         "center": {
           "x": 504.2,
           "y": 556.4
         },
-        "summary": "",
-        "locations": []
+        "summary": "Also called Alvarado Building. Largest wing on campus; houses the Registrar's Office, Dean's Office, Rooms 1–5, AVR, computer laboratories, and the Library.",
+        "locations": [
+          {
+            "id": "meneses-registrar",
+            "name": "Registrar's Office",
+            "floor": "1st Floor",
+            "category": "offices",
+            "keywords": ["registrar", "alvarado", "meneses"]
+          },
+          {
+            "id": "meneses-deans-office",
+            "name": "Dean's Office",
+            "floor": "1st Floor",
+            "category": "offices",
+            "keywords": ["dean", "deans office", "alvarado", "meneses"]
+          },
+          {
+            "id": "meneses-alvarado-rooms",
+            "name": "Rooms 1–5",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["room 1", "room 2", "room 3", "room 4", "room 5", "alvarado", "meneses"]
+          },
+          {
+            "id": "meneses-avr",
+            "name": "AVR",
+            "floor": "2nd Floor",
+            "category": "events",
+            "keywords": ["avr", "audio visual", "alvarado", "meneses"]
+          },
+          {
+            "id": "meneses-cpe-lab",
+            "name": "CPE Lab",
+            "floor": "2nd Floor",
+            "category": "laboratories",
+            "keywords": ["cpe", "cpe lab", "computer engineering", "lab", "meneses"]
+          },
+          {
+            "id": "meneses-bsit-lab",
+            "name": "BSIT Lab",
+            "floor": "2nd Floor",
+            "category": "laboratories",
+            "keywords": ["bsit", "bsit lab", "it lab", "computer lab", "meneses"]
+          },
+          {
+            "id": "meneses-library",
+            "name": "Meneses Campus Library",
+            "floor": "2nd Floor",
+            "category": "libraries",
+            "keywords": ["library", "books", "meneses"],
+            "notes": "Listed beside the Computer Laboratory on the 2nd floor of Alvarado Building in the Library Manual. Hours: Mon–Sat 7:00 AM–6:00 PM."
+          }
+        ]
       }
     ]
   },
@@ -478,59 +962,212 @@ export const SATELLITE_CAMPUSES: readonly SatelliteCampusSeed[] = [
       }
     ],
     "parks": [],
-    "gates": [],
+    "gates": [
+      {
+        "name": "Gate 1",
+        "x": 394.4,
+        "y": 174.7
+      },
+      {
+        "name": "Gate 2",
+        "x": 433.5,
+        "y": 576
+      }
+    ],
     "buildings": [
       {
         "id": "hagonoy-building-1",
-        "name": "Hagonoy Building 1",
-        "shortLabel": "B1",
-        "interactive": false,
+        "name": "Activity Center",
+        "shortLabel": "ACT",
+        "interactive": true,
+        "floors": 1,
         "svgPath": "M477.8,258.0 L526.2,237.2 L539.6,268.3 L491.1,289.2 Z",
         "center": {
           "x": 508.7,
           "y": 263.2
         },
-        "summary": "",
-        "locations": []
+        "summary": "Campus activity center near Gate 1.",
+        "locations": [
+          {
+            "id": "hagonoy-activity-center-venue",
+            "name": "Activity Center",
+            "category": "events",
+            "keywords": ["activity center", "court", "events", "hagonoy"]
+          }
+        ]
       },
       {
         "id": "hagonoy-building-2",
-        "name": "Hagonoy Building 2",
-        "shortLabel": "B2",
-        "interactive": false,
+        "name": "ICT Building",
+        "shortLabel": "ICT",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M412.6,286.5 L432.6,283.2 L439.5,325.1 L419.5,328.4 Z",
         "center": {
           "x": 426.1,
           "y": 305.8
         },
-        "summary": "",
-        "locations": []
+        "summary": "Also labeled I.T. Building on the campus map. Houses Rooms 101–103 and 201–203.",
+        "locations": [
+          {
+            "id": "hagonoy-ict-1f",
+            "name": "Rooms 101–103",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["101", "102", "103", "ict", "it building", "hagonoy"]
+          },
+          {
+            "id": "hagonoy-ict-2f",
+            "name": "Rooms 201–203",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["201", "202", "203", "ict", "it building", "hagonoy"]
+          }
+        ]
       },
       {
         "id": "hagonoy-building-3",
-        "name": "Hagonoy Building 3",
-        "shortLabel": "B3",
-        "interactive": false,
+        "name": "Admin Building",
+        "shortLabel": "ADMIN",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M493.1,355.3 L521.4,352.3 L536.1,490.5 L508.8,493.4 L502.2,431.4 L493.7,432.3 L492.4,419.3 L499.8,418.5 Z",
         "center": {
           "x": 505.9,
           "y": 424.1
         },
-        "summary": "",
-        "locations": []
+        "summary": "Central academic and administration building with AVR-A, AVR-B, and classrooms. Nearby on campus: Canteen (north), Clinic (east), and Hatchery 1–3 (north).",
+        "locations": [
+          {
+            "id": "hagonoy-admin-1f",
+            "name": "Rooms 101, 105, 106",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["101", "105", "106", "admin", "hagonoy"]
+          },
+          {
+            "id": "hagonoy-admin-avr-a",
+            "name": "AVR-A (Room 201)",
+            "floor": "2nd Floor",
+            "category": "events",
+            "keywords": ["avr", "avr-a", "201", "audio visual", "hagonoy"]
+          },
+          {
+            "id": "hagonoy-admin-avr-b",
+            "name": "AVR-B (Room 202)",
+            "floor": "2nd Floor",
+            "category": "events",
+            "keywords": ["avr", "avr-b", "202", "audio visual", "hagonoy"]
+          },
+          {
+            "id": "hagonoy-admin-2f",
+            "name": "Rooms 206–208",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["206", "207", "208", "admin", "hagonoy"]
+          },
+          {
+            "id": "hagonoy-library",
+            "name": "Hagonoy Campus Library",
+            "floor": "2nd Floor",
+            "category": "libraries",
+            "keywords": ["library", "books", "hagonoy"],
+            "notes": "Listed on the 2nd floor of the Main Building in 2026 notices. Hours: Mon–Sat 7:00 AM–6:00 PM.",
+            "emails": ["library.hagonoy@bulsu.edu.ph"]
+          }
+        ]
       },
       {
         "id": "hagonoy-building-4",
-        "name": "Hagonoy Building 4",
-        "shortLabel": "B4",
-        "interactive": false,
+        "name": "HTF Building",
+        "shortLabel": "HTF",
+        "interactive": true,
+        "floors": 2,
         "svgPath": "M436.2,453.2 L451.2,452.0 L454.8,496.8 L439.9,498.1 Z",
         "center": {
           "x": 445.5,
           "y": 475
         },
-        "summary": "",
-        "locations": []
+        "summary": "Two-storey academic building near Gate 2 with Rooms 101–103 and 201–203.",
+        "locations": [
+          {
+            "id": "hagonoy-htf-1f",
+            "name": "Rooms 101–103",
+            "floor": "1st Floor",
+            "category": "classrooms",
+            "keywords": ["101", "102", "103", "htf", "hagonoy"]
+          },
+          {
+            "id": "hagonoy-htf-2f",
+            "name": "Rooms 201–203",
+            "floor": "2nd Floor",
+            "category": "classrooms",
+            "keywords": ["201", "202", "203", "htf", "hagonoy"]
+          }
+        ]
+      },
+      {
+        "id": "hagonoy-canteen",
+        "name": "Canteen",
+        "shortLabel": "Canteen",
+        "interactive": true,
+        "floors": 1,
+        "svgPath": "M526.0,308.0 L562.0,304.0 L565.0,328.0 L529.0,332.0 Z",
+        "center": {
+          "x": 545.5,
+          "y": 318
+        },
+        "summary": "Campus canteen beside the Admin Building. Approximate footprint placed from the 2025 Hagonoy Campus Map.",
+        "locations": [
+          {
+            "id": "hagonoy-canteen-food",
+            "name": "Campus Canteen",
+            "category": "food",
+            "keywords": ["canteen", "food", "hagonoy"]
+          }
+        ]
+      },
+      {
+        "id": "hagonoy-clinic",
+        "name": "Clinic",
+        "shortLabel": "Clinic",
+        "interactive": true,
+        "floors": 1,
+        "svgPath": "M542.0,390.0 L574.0,386.0 L578.0,424.0 L546.0,428.0 Z",
+        "center": {
+          "x": 560,
+          "y": 407
+        },
+        "summary": "Campus clinic east of the Admin Building. Approximate footprint placed from the 2025 Hagonoy Campus Map.",
+        "locations": [
+          {
+            "id": "hagonoy-clinic-services",
+            "name": "Campus Clinic",
+            "category": "student-services",
+            "keywords": ["clinic", "infirmary", "health services", "hagonoy"]
+          }
+        ]
+      },
+      {
+        "id": "hagonoy-hatchery",
+        "name": "Hatchery 1–3",
+        "shortLabel": "Hatchery",
+        "interactive": true,
+        "floors": 1,
+        "svgPath": "M556.0,262.0 L592.0,258.0 L596.0,292.0 L560.0,296.0 Z",
+        "center": {
+          "x": 576,
+          "y": 277
+        },
+        "summary": "Aquaculture hatchery facilities (Hatchery 1, 2, and 3) north of the Canteen and Admin Building. Approximate footprint placed from the 2025 Hagonoy Campus Map.",
+        "locations": [
+          {
+            "id": "hagonoy-hatchery-rooms",
+            "name": "Hatchery 1–3",
+            "category": "laboratories",
+            "keywords": ["hatchery", "aquaculture", "hagonoy"]
+          }
+        ]
       }
     ]
   },

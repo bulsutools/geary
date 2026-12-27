@@ -309,6 +309,13 @@
       "when": 1798315200000,
       "tag": "0043_clean_directory_column_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1798318800000,
+      "tag": "0044_satellite_campus_buildings",
+      "breakpoints": true
     }
   ]
 }
