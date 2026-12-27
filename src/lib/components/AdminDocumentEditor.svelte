@@ -278,13 +278,14 @@
 
 
 <form id={docFormId} method="POST" action={saveAction} use:enhance={() => {
+    const submitted = payloadJson;
     isSubmitting = true;
     return async ({ result, update }) => {
       try {
         if (result.type === 'success' || result.type === 'redirect') {
-          savedSnapshot = payloadJson;
+          savedSnapshot = submitted;
         }
-        await update({ reset: false });
+        await update({ reset: false, navigate: false });
       } finally {
         isSubmitting = false;
       }

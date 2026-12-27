@@ -76,7 +76,7 @@
     <form method="POST" action={'?/updateStatus' + filterQuery} use:enhance={() => {
       saving = true;
       return async ({ update }) => {
-        try { await update({ reset: false }); }
+        try { await update({ reset: false, navigate: false }); }
         finally { saving = false; }
       };
     }} class="flex min-w-0 flex-1 items-center justify-end gap-2 lg:flex-none">

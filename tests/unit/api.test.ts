@@ -78,6 +78,32 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
 
     const badCat = await getMap(makeEvent('/api/v1/map?category=invalid'));
     expect(badCat.status).toBe(400);
+
+    expect(body.campus.id).toBe('main');
+    expect(body.campuses.map((c) => c.id)).toEqual([
+      'main',
+      'sarmiento',
+      'bustos',
+      'meneses',
+      'hagonoy',
+      'san-rafael',
+    ]);
+
+    const bustosRes = await getMap(makeEvent('/api/v1/map?campus=bustos'));
+    expect(bustosRes.status).toBe(200);
+    const bustosBody = (await bustosRes.json()) as typeof body;
+    expect(bustosBody.campus).toMatchObject({
+      id: 'bustos',
+      name: 'Bustos Campus',
+      shortName: 'Bustos',
+      municipality: 'Bustos',
+    });
+    expect(bustosBody.viewBox).toBe('0 0 1000 850');
+    expect(bustosBody.buildings.length).toBeGreaterThan(0);
+    expect(bustosBody.buildings.every((b) => b.interactive === false)).toBe(true);
+
+    const missingCampus = await getMap(makeEvent('/api/v1/map?campus=nonexistent'));
+    expect(missingCampus.status).toBe(404);
   });
 
   test('GET /api/v1/map/buildings/[id] returns building or 404', async () => {

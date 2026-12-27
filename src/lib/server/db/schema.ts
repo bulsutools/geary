@@ -28,44 +28,61 @@ export const calendarEvents = sqliteTable('calendar_events', {
 
 export const mapConfig = sqliteTable('map_config', {
   id: text('id').primaryKey(),
+  name: text('name').notNull().default('Main Campus'),
+  shortName: text('short_name').notNull().default('Main'),
+  municipality: text('municipality').notNull().default('Malolos'),
+  latitude: real('latitude'),
+  longitude: real('longitude'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isPublished: integer('is_published', { mode: 'boolean' }).notNull().default(true),
   showCampus2: integer('show_campus_2', { mode: 'boolean' }).notNull().default(true),
   viewBox: text('view_box').notNull(),
   perimeterPath: text('perimeter_path').notNull(),
   labelsJson: text('labels_json').notNull().default('[]'),
+  waterPathsJson: text('water_paths_json').notNull().default('[]'),
   pathsJson: text('paths_json').notNull(),
   campus2PathsJson: text('campus_2_paths_json').notNull(),
 });
 
 export const mapPaths = sqliteTable('map_paths', {
   id: text('id').primaryKey(),
+  campusId: text('campus_id').notNull().default('main'),
   campus: text('campus').notNull(),
   svgPath: text('svg_path').notNull(),
   sortOrder: integer('sort_order').notNull(),
 }, (table) => [
   index('map_path_campus_order').on(table.campus, table.sortOrder),
+  index('map_path_campus_id_order').on(table.campusId, table.campus, table.sortOrder),
   check('map_path_campus', sql`${table.campus} in ('main','campus2')`),
 ]);
 
 export const mapParks = sqliteTable('map_parks', {
   id: integer('id').primaryKey({ autoIncrement: true }),
+  campusId: text('campus_id').notNull().default('main'),
   name: text('name').notNull(),
   svgPath: text('svg_path').notNull(),
   centerX: real('center_x').notNull(),
   centerY: real('center_y').notNull(),
   sortOrder: integer('sort_order').notNull(),
-});
+}, (table) => [
+  index('map_parks_campus_id_order').on(table.campusId, table.sortOrder),
+]);
 
 export const mapGates = sqliteTable('map_gates', {
   id: integer('id').primaryKey({ autoIncrement: true }),
+  campusId: text('campus_id').notNull().default('main'),
   name: text('name').notNull(),
   x: real('x').notNull(),
   y: real('y').notNull(),
   kind: text('kind').notNull().default('gate'),
   sortOrder: integer('sort_order').notNull(),
-});
+}, (table) => [
+  index('map_gates_campus_id_order').on(table.campusId, table.sortOrder),
+]);
 
 export const mapBuildings = sqliteTable('map_buildings', {
   id: text('id').primaryKey(),
+  campusId: text('campus_id').notNull().default('main'),
   name: text('name').notNull(),
   shortLabel: text('short_label').notNull(),
   interactive: integer('interactive', { mode: 'boolean' }).notNull().default(true),
@@ -75,7 +92,9 @@ export const mapBuildings = sqliteTable('map_buildings', {
   centerY: real('center_y').notNull(),
   summary: text('summary').notNull(),
   sortOrder: integer('sort_order').notNull(),
-});
+}, (table) => [
+  index('map_buildings_campus_id_order').on(table.campusId, table.sortOrder),
+]);
 
 export const mapColleges = sqliteTable('map_colleges', {
   id: text('id').primaryKey(),

@@ -13,7 +13,7 @@
   import { animateValue, type AnimationControl } from '#lib/animate';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
-  import type { CampusBuilding } from '#lib/map-types';
+  import type { CampusBuilding, CampusSummary } from '#lib/map-types';
   import {
     getCollegeShortLabel,
     getLocationType,
@@ -30,6 +30,8 @@
   const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
   interface Props {
+    campus: CampusSummary;
+    hasInteractiveBuildings?: boolean;
     relationships: Record<string, ResourceAction[]>;
     officeContacts?: Record<string, LocationOfficeContact[]>;
     turnstileSiteKey?: string;
@@ -45,6 +47,8 @@
   }
 
   const {
+    campus,
+    hasInteractiveBuildings = true,
     locationDocuments,
     relationships,
     officeContacts = {},
@@ -416,11 +420,31 @@
       {/key}
     {:else}
       <div>
-        <p class="font-heading text-sm font-bold text-ink-primary lg:text-base">
-          Main Campus
-        </p>
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-heading text-sm font-bold text-ink-primary lg:text-base">
+            {campus.name}
+          </p>
+          {#if !hasInteractiveBuildings}
+            <button
+              type="button"
+              data-no-drag="true"
+              onclick={(event) =>
+                openContribution(
+                  { slug: 'map', title: campus.name, entityId: 'campus:' + campus.id },
+                  event.currentTarget,
+                )}
+              class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-brand-crimson transition-colors hover:bg-brand-crimson-wash focus-visible:outline-2 focus-visible:outline-brand-crimson"
+            >
+              <PencilIcon /> Suggest an edit
+            </button>
+          {/if}
+        </div>
         <p class="mt-0.5 text-xs text-ink-secondary">
-          Select any building on the map to see the locations inside.
+          {#if hasInteractiveBuildings}
+            Select any building on the map to see the locations inside.
+          {:else}
+            Building names and indoor locations haven't been verified yet.
+          {/if}
         </p>
       </div>
     {/if}

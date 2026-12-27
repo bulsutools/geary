@@ -27,7 +27,7 @@
     saving = true;
     feedback = '';
     return async ({ result, update }) => {
-      await update({ reset: false });
+      await update({ reset: false, navigate: false });
       saving = false;
       if (result.type === 'success') {
         const nextDate = typeof result.data?.verifiedAt === 'string' ? result.data.verifiedAt : null;

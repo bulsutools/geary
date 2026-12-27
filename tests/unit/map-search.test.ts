@@ -13,6 +13,7 @@ import {
   getCollegeShortLabel,
   getLocationType,
   groupLocationsByFloor,
+  parseViewBox,
   partitionBuildingLocations,
   searchCampusLocations,
 } from '../../src/lib/map-search';
@@ -80,6 +81,12 @@ describe('TC-UNIT-06: Campus map search, directory integrity, and viewBox math',
     expect(focused.x).toBe(DEFAULT_MAP_VIEWBOX.x);
     expect(focused.y).toBe(DEFAULT_MAP_VIEWBOX.y);
     expect(focused.width).toBe(480);
+
+    const satBounds = parseViewBox('0 0 1000 850');
+    const satZoomed = computeZoomViewBox(satBounds, 2, undefined, satBounds);
+    expect(satZoomed.width).toBe(500);
+    expect(satZoomed.height).toBe(425);
+    expect(clampViewBox({ x: -200, y: -200, width: 2000, height: 2000 }, satBounds)).toEqual(satBounds);
   });
 
   test('computePinchViewBox and computePanViewBox zoom around focal midpoint and pan within bounds', () => {

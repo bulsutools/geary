@@ -4,11 +4,25 @@ import {
   computeCentroid,
   parseEditableVertices,
   rectToSvgPath,
+  roadForCanvas,
   serializeVertices,
   translateSvgPath,
 } from '../../src/lib/map-editor';
 
 describe('Campus Map graphical editor geometry helpers', () => {
+  test('extends only roads leaving the map through the extra SVG canvas space', () => {
+    const bounds = { x: -120, y: -520, width: 1240, height: 1380 };
+    const road = 'M-120,400 L0,460 L1120,460';
+    expect(parseEditableVertices(roadForCanvas(road, bounds, 2))?.points).toEqual([
+      { x: -880, y: 20 }, { x: 0, y: 460 }, { x: 1880, y: 460 },
+    ]);
+    const exit = 'M500,600 L500,860';
+    expect(parseEditableVertices(roadForCanvas(exit, bounds, 0.5))?.points.at(-1)).toEqual({ x: 500, y: 1410 });
+    const deadEnd = 'M500,600 L500,830';
+    expect(roadForCanvas(deadEnd, bounds, 0.5)).toBe(deadEnd);
+    expect(roadForCanvas(road, bounds, 0)).toBe(road);
+  });
+
   test('parses and serializes closed M/L/Z polygons and H/V commands', () => {
     const parsed = parseEditableVertices('M 10 20 L 110 20 V 80 H 10 Z');
     expect(parsed).toEqual({

@@ -35,7 +35,7 @@
   const errorClass = 'rounded-lg bg-brand-crimson-wash px-3 py-2 text-sm text-brand-crimson';
 
   let metaOpen = $state(false);
-  useUnsavedChangesGuard(() => (eventOpen || metaOpen) && !submitting);
+  useUnsavedChangesGuard(() => dirty);
   let eventOpen = $state(false);
   let deleteOpen = $state(false);
   let submitting = $state(false);
@@ -136,7 +136,7 @@
       submitting = true;
       return async ({ result, update }) => {
         try {
-          await update({ reset: false });
+          await update({ reset: false, navigate: false });
           if (result.type === 'success') close();
           if (result.type === 'failure') actionError = String(result.data?.error ?? 'Unable to save changes.');
         } finally {

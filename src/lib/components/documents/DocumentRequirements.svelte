@@ -65,15 +65,16 @@
   <ul class="space-y-2">
     {#each group.items as item (item.label)}
       <li class="flex items-start gap-2.5 text-sm text-ink-primary">
-        {#if item.quantity}
-          <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">
-            {item.quantity}
-          </span>
-        {:else}
-          <span aria-hidden="true" class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-crimson"></span>
-        {/if}
+        <span aria-hidden="true" class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-crimson"></span>
         <div class="min-w-0">
-          <p class="break-words font-medium">{item.label}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            {#if item.quantity}
+              <span class="shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">
+                {item.quantity}
+              </span>
+            {/if}
+            <p class="break-words font-medium">{item.label}</p>
+          </div>
           {#if item.note}
             <p class="mt-1 text-xs text-ink-secondary">{item.note}</p>
           {/if}

@@ -40,14 +40,15 @@ describe('Canonical directory foundation', () => {
   });
 
   test('walkway IDs survive geometry edits and deletion of an earlier walkway', async () => {
-    const before = await db.all<{ id: string; svg_path: string }>(sql`select id,svg_path from map_paths where campus='main' order by sort_order`);
+    const mainWalkways = sql`select id, svg_path from map_paths where campus_id = 'main' and campus = 'main' order by sort_order`;
+    const before = await db.all<{ id: string; svg_path: string }>(mainWalkways);
     const edited = 'M0 0 L10 10';
     await updateMapConfigPaths({ paths: [edited, ...before.slice(1).map((path) => path.svg_path)] }, 'test-admin', env);
-    const afterEdit = await db.all<{ id: string; svg_path: string }>(sql`select id,svg_path from map_paths where campus='main' order by sort_order`);
+    const afterEdit = await db.all<{ id: string; svg_path: string }>(mainWalkways);
     expect(afterEdit[0]?.id).toBe(before[0]?.id);
     expect(afterEdit[0]?.svg_path).toBe(edited);
     await updateMapConfigPaths({ paths: afterEdit.slice(1).map((path) => path.svg_path) }, 'test-admin', env);
-    const afterDelete = await db.all<{ id: string }>(sql`select id from map_paths where campus='main' order by sort_order`);
+    const afterDelete = await db.all<{ id: string }>(mainWalkways);
     expect(afterDelete.map((path) => path.id)).toEqual(before.slice(1).map((path) => path.id));
     expect((await loadMapDataset(env)).paths).toEqual(before.slice(1).map((path) => path.svg_path));
   });

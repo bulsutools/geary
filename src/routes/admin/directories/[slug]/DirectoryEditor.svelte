@@ -184,7 +184,7 @@
       <form method="POST" action={creating ? '?/create' : '?/saveCollection'} use:enhance={() => {
         creatingDirectory = creating;
         return async ({ update }) => {
-          try { await update({ reset: false }); }
+          try { await update({ reset: false, navigate: false }); }
           finally { creatingDirectory = false; }
         };
       }}
@@ -328,10 +328,13 @@
             savingRecord = true;
             recordError = '';
             return async ({ result, update }) => {
-              await update({ reset: false });
-              savingRecord = false;
-              if (result.type === 'success') entry = undefined;
-              else if (result.type === 'failure') recordError = String(result.data?.error ?? 'Could not save this record.');
+              try {
+                await update({ reset: false, navigate: false });
+                if (result.type === 'success') entry = undefined;
+                else if (result.type === 'failure') recordError = String(result.data?.error ?? 'Could not save this record.');
+              } finally {
+                savingRecord = false;
+              }
             };
           }}>
           <input type="hidden" name="recordJson" value={JSON.stringify(payload)} />

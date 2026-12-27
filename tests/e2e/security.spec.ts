@@ -244,6 +244,12 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await expect(inspector.getByText('Select any building on the map to see the locations inside.')).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
 
+    // The editor must show the saved vertices even when the canvas is wider than the map.
+    const map = await (await page.request.get('/api/v1/map')).json();
+    const paths = canvas.locator('path[aria-label^="Select walkway "]');
+    await expect(paths).toHaveCount(map.paths.length);
+    expect(await paths.evaluateAll((items) => items.map((item) => item.getAttribute('d')))).toEqual(map.paths);
+
     await search.fill('Walkway');
     const walkway = matches.getByRole('button', { name: /Walkway/ }).last();
     await walkway.scrollIntoViewIfNeeded();
@@ -313,6 +319,83 @@ test.describe('Security: Auth, RBAC, OAuth CSRF, and Headers', () => {
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await confirmation;
     await expect(firstLink).toHaveText(firstTitle);
+  });
+
+  test('an admin can edit a satellite river and stage new rivers independently of walkways', async ({ page, request, baseURL }) => {
+    const token = await signSessionCookie({ githubLogin: ADMIN_LOGIN, role: 'admin', exp: Date.now() + 3600_000 });
+    await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: baseURL! }]);
+    const readMap = async (campus: string) => {
+      const response = await request.get(`/api/v1/map?campus=${campus}`);
+      expect(response.ok()).toBe(true);
+      return response.json() as Promise<{ waterPaths: string[]; paths: string[] }>;
+    };
+    const original = await readMap('meneses');
+    const other = await readMap('hagonoy');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/admin/map?campus=meneses');
+    const canvas = page.getByRole('application', { name: 'Interactive campus map editor' });
+    const save = page.getByRole('button', { name: 'Save changes', exact: true });
+    const discard = page.getByRole('button', { name: 'Discard', exact: true });
+    const first = canvas.getByRole('button', { name: 'Select river 1', exact: true });
+    await expect(first).toHaveAttribute('d', original.waterPaths[0]!);
+    await first.focus();
+    await first.press('Enter');
+    await expect(page.getByRole('button', { name: 'More River actions' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to features' }).click();
+
+    await page.getByRole('button', { name: 'River', exact: true }).click();
+    const bounds = (await canvas.boundingBox())!;
+    await canvas.click({ position: { x: bounds.width - 200, y: 100 } });
+    await canvas.click({ position: { x: bounds.width - 80, y: 160 } });
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(save).toBeEnabled();
+    expect((await readMap('meneses')).waterPaths).toEqual(original.waterPaths);
+    const [warning] = await Promise.all([
+      page.waitForEvent('dialog').then(async (dialog) => {
+        await dialog.dismiss();
+        return dialog.message();
+      }),
+      page.getByRole('link', { name: 'Calendar', exact: true }).click(),
+    ]);
+    expect(warning).toMatch(/unsaved changes/i);
+    await discard.click();
+    await expect(save).toBeDisabled();
+    await expect(canvas.locator('path[aria-label^="Select river "]')).toHaveCount(original.waterPaths.length);
+
+    await first.press('Enter');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'More River actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete River' }).click();
+    await expect(save).toBeEnabled();
+    const warnings: string[] = [];
+    page.on('dialog', async (dialog) => {
+      warnings.push(dialog.message());
+      await dialog.dismiss();
+    });
+    await page.route('**/admin/map?/saveAll', (route) => route.continue({
+      postData: new URLSearchParams({ campusId: 'meneses', payloadJson: JSON.stringify({ waterPaths: [''] }) }).toString(),
+    }), { times: 1 });
+    await save.click();
+    await expect(page.getByRole('alert')).toContainText('SVG path is required');
+    await expect(save).toBeEnabled();
+    await expect(page).toHaveURL(/\/admin\/map\?campus=meneses$/);
+    try {
+      await save.click();
+      await expect.poll(async () => (await readMap('meneses')).waterPaths).toEqual(original.waterPaths.slice(1));
+      await expect(save).toBeDisabled();
+      expect(warnings).toEqual([]);
+      await expect(page).toHaveURL(/\/admin\/map\?campus=meneses$/);
+      const edited = await readMap('meneses');
+      expect(edited.paths).toEqual(original.paths);
+      expect((await readMap('hagonoy')).waterPaths).toEqual(other.waterPaths);
+    } finally {
+      const restored = await request.post('/admin/map?/saveAll', {
+        headers: { Origin: baseURL!, Cookie: `${SESSION_COOKIE}=${token}` },
+        form: { campusId: 'meneses', payloadJson: JSON.stringify({ waterPaths: original.waterPaths }) },
+      });
+      expect(restored.ok()).toBe(true);
+      expect((await readMap('meneses')).waterPaths).toEqual(original.waterPaths);
+    }
   });
 
   test('an admin can create and move a building entrance', async ({ page, request, baseURL }) => {

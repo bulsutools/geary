@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
   createMapBuilding,
@@ -16,7 +16,7 @@ import {
   upsertMapLocation,
   upsertMapPark,
 } from '#lib/server/repositories/admin';
-import { loadMapDataset } from '#lib/server/repositories/map';
+import { CampusNotFoundError, loadMapDataset } from '#lib/server/repositories/map';
 
 function slugifyId(raw: string, prefix: string): string {
   return (
@@ -35,21 +35,37 @@ function parseKeywords(raw: FormDataEntryValue | null): string[] {
     .filter(Boolean);
 }
 
-export const load: PageServerLoad = async ({ platform }) => {
-  return loadMapDataset(platform?.env);
+function resolveActionCampusId(form: FormData, url: URL): string {
+  return String(form.get('campusId') ?? '').trim() || url.searchParams.get('campus')?.trim() || 'main';
+}
+
+export const load: PageServerLoad = async ({ platform, url }) => {
+  const campusId = url.searchParams.get('campus')?.trim() || 'main';
+  try {
+    return await loadMapDataset(platform?.env, undefined, campusId, { includeUnpublished: true });
+  } catch (err) {
+    if (err instanceof CampusNotFoundError) {
+      throw error(404, err.message);
+    }
+    throw err;
+  }
 };
 
 export const actions: Actions = {
-  createBuilding: async ({ request, locals, platform }) => {
+  createBuilding: async ({ request, locals, platform, url }) => {
     const form = await request.formData();
+    const campusId = resolveActionCampusId(form, url);
     const name = String(form.get('name') ?? '').trim();
     const rawId = String(form.get('id') ?? '').trim();
-    const id = rawId ? slugifyId(rawId, 'bldg') : slugifyId(name, 'bldg');
+    const defaultPrefix = campusId === 'main' ? 'bldg' : `${campusId}-bldg`;
+    const baseId = rawId ? slugifyId(rawId, defaultPrefix) : slugifyId(name, defaultPrefix);
+    const id = !rawId && campusId !== 'main' && !baseId.startsWith(`${campusId}-`) ? `${campusId}-${baseId}` : baseId;
     const floorsRaw = String(form.get('floors') ?? '').trim();
     try {
       await createMapBuilding(
         {
           id,
+          campusId,
           name,
           shortLabel: String(form.get('shortLabel') ?? '').trim() || name.slice(0, 8).toUpperCase(),
           interactive: form.get('interactive') === 'on',
@@ -190,13 +206,14 @@ export const actions: Actions = {
     }
   },
 
-  savePark: async ({ request, locals, platform }) => {
+  savePark: async ({ request, locals, platform, url }) => {
     const form = await request.formData();
+    const campusId = resolveActionCampusId(form, url);
     const rawId = String(form.get('id') ?? '').trim();
     try {
       const id = await upsertMapPark(
         {
-          ...(rawId ? { id: Number(rawId) } : {}),
+          ...(rawId ? { id: Number(rawId) } : { campusId }),
           name: String(form.get('name') ?? ''),
           svgPath: String(form.get('svgPath') ?? ''),
           centerX: Number(form.get('centerX') ?? 0),
@@ -225,13 +242,14 @@ export const actions: Actions = {
     }
   },
 
-  saveGate: async ({ request, locals, platform }) => {
+  saveGate: async ({ request, locals, platform, url }) => {
     const form = await request.formData();
+    const campusId = resolveActionCampusId(form, url);
     const rawId = String(form.get('id') ?? '').trim();
     try {
       const id = await upsertMapGate(
         {
-          ...(rawId ? { id: Number(rawId) } : {}),
+          ...(rawId ? { id: Number(rawId) } : { campusId }),
           ...(form.has('kind') ? { kind: String(form.get('kind')) as 'gate' | 'building-entrance' } : {}),
           name: String(form.get('name') ?? ''),
           x: Number(form.get('x') ?? 0),
@@ -260,20 +278,22 @@ export const actions: Actions = {
     }
   },
 
-  savePaths: async ({ request, locals, platform }) => {
+  savePaths: async ({ request, locals, platform, url }) => {
     const form = await request.formData();
+    const campusId = resolveActionCampusId(form, url);
     try {
       const paths = JSON.parse(String(form.get('pathsJson') ?? '[]'));
       if (!Array.isArray(paths)) throw new Error('Invalid paths payload.');
-      await updateMapConfigPaths({ paths }, locals.adminUser!.githubLogin, platform?.env);
+      await updateMapConfigPaths({ campusId, paths }, locals.adminUser!.githubLogin, platform?.env);
       return { saved: true };
     } catch (err) {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to update walkways' });
     }
   },
 
-  saveAll: async ({ request, locals, platform }) => {
+  saveAll: async ({ request, locals, platform, url }) => {
     const form = await request.formData();
+    const campusId = resolveActionCampusId(form, url);
     const actor = locals.adminUser!.githubLogin;
     try {
       const payload = JSON.parse(String(form.get('payloadJson') ?? '{}')) as {
@@ -309,13 +329,17 @@ export const actions: Actions = {
         labels?: unknown;
         paths?: string[];
         campus2Paths?: string[];
+        waterPaths?: string[];
       };
 
       for (const b of payload.createdBuildings ?? []) {
-        const id = b.id?.trim() ? slugifyId(b.id, 'bldg') : slugifyId(b.name, 'bldg');
+        const defaultPrefix = campusId === 'main' ? 'bldg' : `${campusId}-bldg`;
+        const baseId = b.id?.trim() ? slugifyId(b.id, defaultPrefix) : slugifyId(b.name, defaultPrefix);
+        const id = !b.id?.trim() && campusId !== 'main' && !baseId.startsWith(`${campusId}-`) ? `${campusId}-${baseId}` : baseId;
         await createMapBuilding(
           {
             id,
+            campusId,
             name: b.name,
             shortLabel: b.shortLabel || b.name.slice(0, 8).toUpperCase(),
             interactive: b.interactive,
@@ -334,7 +358,7 @@ export const actions: Actions = {
       }
 
       for (const p of payload.createdParks ?? []) {
-        await upsertMapPark(p, actor, platform?.env);
+        await upsertMapPark({ ...p, campusId }, actor, platform?.env);
       }
       for (const p of payload.updatedParks ?? []) {
         await upsertMapPark(p, actor, platform?.env);
@@ -344,7 +368,7 @@ export const actions: Actions = {
       }
 
       for (const g of payload.createdGates ?? []) {
-        await upsertMapGate(g, actor, platform?.env);
+        await upsertMapGate({ ...g, campusId }, actor, platform?.env);
       }
       for (const g of payload.updatedGates ?? []) {
         await upsertMapGate(g, actor, platform?.env);
@@ -353,12 +377,13 @@ export const actions: Actions = {
         await deleteMapGate(id, actor, platform?.env);
       }
 
-      if (Array.isArray(payload.paths) || Array.isArray(payload.campus2Paths)) {
-        const current = await loadMapDataset(platform?.env);
+      if (payload.paths !== undefined || payload.campus2Paths !== undefined || payload.waterPaths !== undefined) {
         await updateMapConfigPaths(
           {
-            paths: Array.isArray(payload.paths) ? payload.paths : [...current.paths],
-            ...(Array.isArray(payload.campus2Paths) ? { campus2Paths: payload.campus2Paths } : {}),
+            campusId,
+            paths: payload.paths,
+            campus2Paths: payload.campus2Paths,
+            waterPaths: payload.waterPaths,
           },
           actor,
           platform?.env,
@@ -366,7 +391,7 @@ export const actions: Actions = {
       }
 
       if (payload.labels !== undefined) {
-        await updateMapLabels(payload.labels, actor, platform?.env);
+        await updateMapLabels(payload.labels, actor, platform?.env, campusId);
       }
 
       await updateMapBuildings(payload.updatedBuildings ?? [], actor, platform?.env);

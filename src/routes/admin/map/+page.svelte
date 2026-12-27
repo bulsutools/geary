@@ -1,14 +1,16 @@
 <script lang="ts">
   import AdminSelect from '#lib/components/admin/AdminSelect.svelte';
-  import { getContext, onMount, tick } from 'svelte';
+  import CampusSwitcher from '#lib/components/campus-map/CampusSwitcher.svelte';
+  import { getContext, onMount, tick, untrack } from 'svelte';
   import { Button, Dialog, DropdownMenu } from 'bits-ui';
   import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
   import { workspaceHeaderActions, type RegisterWorkspaceActions } from '#lib/components/admin/workspace-header';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { enhance } from '$app/forms';
+  import { enhance, type SubmitFunction } from '$app/forms';
   import type { PageProps } from './$types';
   import type { CampusCollege, CampusLabel, CampusLocation, LocationCategory } from '#lib/map-types';
-  import { DEFAULT_MAP_VIEWBOX, getCollegeShortLabel, getLocationType, groupLocationsByFloor, type ViewBoxRect } from '#lib/map-search';
+  import { getCollegeShortLabel, getLocationType, groupLocationsByFloor, parseViewBox, type ViewBoxRect } from '#lib/map-search';
   import {
     clientPointToSvg,
     computeCentroid,
@@ -26,13 +28,14 @@
   const registerWorkspaceActions = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
   onMount(() => registerWorkspaceActions(mapSaveControls));
 
-  type ToolMode = 'label' | 'select' | 'rect' | 'polygon' | 'path' | 'gate' | 'building-entrance';
+  type ToolMode = 'label' | 'select' | 'rect' | 'polygon' | 'path' | 'river' | 'gate' | 'building-entrance';
+  type PathGroup = 'main' | 'campus2' | 'river';
   type Selection =
     | { type: 'building'; id: string }
     | { type: 'label'; index: number; placement: number }
     | { type: 'park'; index: number }
     | { type: 'gate'; index: number }
-    | { type: 'path'; group: 'main' | 'campus2'; index: number }
+    | { type: 'path'; group: PathGroup; index: number }
     | null;
 
   const featureTypes = {
@@ -41,6 +44,7 @@
     gates: { label: 'Gates', search: 'gates', icon: 'M3 21V5h4v16m10 0V5h4v16M7 8h10M7 17h10M12 8v9' },
     entrances: { label: 'Building entrances', search: 'entrances', icon: 'M13 4h6v16h-6M4 12h11m-4-4 4 4-4 4' },
     labels: { label: 'Labels', search: 'labels', icon: 'M4 7V4h16v3M12 4v16M8 20h8' },
+    rivers: { label: 'Rivers', search: 'rivers', icon: 'M2 8q2.5-4 5 0t5 0 5 0 5 0M2 16q2.5-4 5 0t5 0 5 0 5 0' },
     walkways: { label: 'Walkways', search: 'walkways', icon: 'M4 20c10 0 3-16 13-16m-7 16c10 0 3-16 11-16' },
   } as const;
   type FeatureType = keyof typeof featureTypes;
@@ -55,6 +59,7 @@
   const drawingTools = [
     { id: 'rect', label: 'Rectangle', activeLabel: 'Draw rectangle', icon: 'M4 6h16v12H4z' },
     { id: 'polygon', label: 'Polygon', activeLabel: 'Draw polygon', icon: 'M12 3 21 9l-3.5 11h-11L3 9z' },
+    { id: 'river', label: 'River', activeLabel: 'Draw river', icon: featureTypes.rivers.icon },
     { id: 'path', label: 'Walkway', activeLabel: 'Draw walkway', icon: 'M4 20c10 0 3-16 13-16m-7 16c10 0 3-16 11-16' },
   ] as const;
   const markerTools = [
@@ -82,7 +87,9 @@
   }
 
   const { data, form }: PageProps = $props();
-  const viewport = createMapViewport();
+  const activeBounds = $derived(parseViewBox(data.viewBox));
+  const viewport = createMapViewport(untrack(() => activeBounds));
+  let previousCampusId = untrack(() => data.campus.id);
 
   function formatViewBox(vb: ViewBoxRect): string {
     return `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
@@ -108,8 +115,14 @@
   let stagedInteractive = $state(true);
   let stagedFloors = $state('');
   let stagedSummary = $state('');
-  let stagedPaths = $state<string[]>([]);
-  let stagedCampus2Paths = $state<string[]>([]);
+  const stagedPaths = $state<Record<PathGroup, string[]>>({ main: [], campus2: [], river: [] });
+  const drawingLine = $derived(tool === 'path' || tool === 'river');
+
+  function resetPaths() {
+    stagedPaths.main = [...data.paths];
+    stagedPaths.campus2 = [...data.campus2Paths];
+    stagedPaths.river = [...data.waterPaths];
+  }
 
   let undoStack = $state<HistorySnapshot[]>([]);
   let redoStack = $state<HistorySnapshot[]>([]);
@@ -264,8 +277,13 @@
     resetPendingDraft();
   }
 
-  const handlePendingSubmit = () => async ({ update, result }: { update: (opts?: { reset?: boolean }) => Promise<void>; result: { type: string } }) => {
-    await update({ reset: false });
+  // Named actions omit the campus query. Apply their results in place, including failures.
+  function refreshMap(update: (options: { reset: boolean; navigate: boolean }) => Promise<void>) {
+    return update({ reset: false, navigate: false });
+  }
+
+  const handlePendingSubmit: SubmitFunction = () => async ({ update, result }) => {
+    await refreshMap(update);
     if (result.type === 'success') discardPendingShape();
   };
 
@@ -296,11 +314,27 @@
   let gateEdits = $state<Record<number, { name: string; x: number; y: number }>>({});
 
   $effect(() => {
-    const { paths, campus2Paths, labels } = data;
+    const nextBounds = activeBounds;
+    const nextCampusId = data.campus.id;
+    untrack(() => {
+      viewport.setBounds(nextBounds);
+      if (nextCampusId !== previousCampusId) {
+        previousCampusId = nextCampusId;
+        selection = null;
+        pendingShape = null;
+        directoryQuery = '';
+        searchFromInspector = false;
+        undoStack = [];
+        redoStack = [];
+      }
+    });
+  });
+
+  $effect(() => {
+    const { labels } = data;
     if (buildingContentRefreshes) return;
     stagedLabels = [...labels];
-    stagedPaths = [...paths];
-    stagedCampus2Paths = [...campus2Paths];
+    resetPaths();
     deletedBuildingIds = [];
     deletedParkIds = [];
     deletedGateIds = [];
@@ -558,10 +592,11 @@
     }
   }
 
-  const isPathsDirty = $derived(JSON.stringify(stagedPaths) !== JSON.stringify(data.paths));
-  const isCampus2PathsDirty = $derived(
-    JSON.stringify(stagedCampus2Paths) !== JSON.stringify(data.campus2Paths),
-  );
+  const changedPaths = $derived({
+    ...(JSON.stringify(stagedPaths.main) !== JSON.stringify(data.paths) ? { paths: stagedPaths.main } : {}),
+    ...(JSON.stringify(stagedPaths.campus2) !== JSON.stringify(data.campus2Paths) ? { campus2Paths: stagedPaths.campus2 } : {}),
+    ...(JSON.stringify(stagedPaths.river) !== JSON.stringify(data.waterPaths) ? { waterPaths: stagedPaths.river } : {}),
+  });
 
   const isCurrentDirty = $derived.by(() => {
     if (selection?.type === 'building' && selectedBuilding) {
@@ -596,8 +631,7 @@
 
   const isStagedDirty = $derived(
     labelsDirty ||
-    isPathsDirty ||
-      isCampus2PathsDirty ||
+      Object.keys(changedPaths).length > 0 ||
       isCurrentDirty ||
       deletedBuildingIds.length > 0 ||
       deletedParkIds.length > 0 ||
@@ -654,8 +688,7 @@
         .map(([id, g]) => ({ id: Number(id), ...g })),
       deletedGateIds,
       ...(labelsDirty ? { labels: currentLabels } : {}),
-      ...(isPathsDirty ? { paths: stagedPaths } : {}),
-      ...(isCampus2PathsDirty ? { campus2Paths: stagedCampus2Paths } : {}),
+      ...changedPaths,
     });
   });
 
@@ -668,8 +701,7 @@
 
   function discardStagedChanges() {
     stagedLabels = [...data.labels];
-    stagedPaths = [...data.paths];
-    stagedCampus2Paths = [...data.campus2Paths];
+    resetPaths();
     deletedBuildingIds = [];
     deletedParkIds = [];
     deletedGateIds = [];
@@ -681,6 +713,20 @@
     pendingShape = null;
     selection = null;
     clearHistory();
+  }
+
+  function pathName(group: PathGroup, index: number) {
+    const campus = group === 'campus2' ? 'Campus 2' : data.campus.name;
+    return `${campus} ${group === 'river' ? 'River' : 'Walkway'} #${index + 1}`;
+  }
+
+  function pathRows(group: PathGroup): FeatureRow[] {
+    return stagedPaths[group].map((_, index) => ({
+      key: `${group}:${index}`,
+      name: pathName(group, index),
+      target: { type: 'path', group, index },
+      type: group === 'river' ? 'rivers' : 'walkways',
+    }));
   }
 
   const markerRows = $derived(visibleGates.map((marker, index): FeatureRow => ({
@@ -709,14 +755,8 @@
       key: `label:${label.id}`, name: label.name,
       target: { type: 'label', index, placement: 0 }, type: 'labels',
     })),
-    walkways: [
-      ...stagedPaths.map((_, index): FeatureRow => ({
-        key: `main:${index}`, name: `Main Campus Walkway #${index + 1}`, target: { type: 'path', group: 'main', index }, type: 'walkways',
-      })),
-      ...stagedCampus2Paths.map((_, index): FeatureRow => ({
-        key: `campus2:${index}`, name: `Campus 2 Walkway #${index + 1}`, target: { type: 'path', group: 'campus2', index }, type: 'walkways',
-      })),
-    ],
+    walkways: [...pathRows('main'), ...pathRows('campus2')],
+    rivers: pathRows('river'),
   });
   const searchLabel = 'Search map features';
   const filteredFeatures = $derived.by(() => {
@@ -752,11 +792,7 @@
   function updateSelectedPath(nextPath: string) {
     const sel = selection;
     if (sel?.type !== 'path') return;
-    if (sel.group === 'campus2') {
-      stagedCampus2Paths = stagedCampus2Paths.map((p, i) => (i === sel.index ? nextPath : p));
-    } else {
-      stagedPaths = stagedPaths.map((p, i) => (i === sel.index ? nextPath : p));
-    }
+    stagedPaths[sel.group][sel.index] = nextPath;
   }
 
   function geometrySnapshot(): HistorySnapshot {
@@ -890,10 +926,9 @@
     clearHistory();
   }
 
-  function selectPath(index: number, group: 'main' | 'campus2' = 'main') {
+  function selectPath(index: number, group: PathGroup = 'main') {
     commitActiveEditsToMap();
-    const list = group === 'campus2' ? stagedCampus2Paths : stagedPaths;
-    const p = list[index];
+    const p = stagedPaths[group][index];
     if (p === undefined) return;
     pendingShape = null;
     selection = { type: 'path', group, index };
@@ -959,11 +994,11 @@
     colAbbr = '';
   }
 
-  async function refreshBuildingContents(update: (options: { reset: boolean }) => Promise<void>) {
+  async function refreshBuildingContents(update: Parameters<typeof refreshMap>[0]) {
     // Refresh the saved locations and colleges without clearing pending map edits.
     buildingContentRefreshes += 1;
     try {
-      await update({ reset: false });
+      await refreshMap(update);
       await tick();
     } finally {
       buildingContentRefreshes -= 1;
@@ -1003,13 +1038,11 @@
       const center = computeCentroid(polyPoints);
       polyPoints = [];
       startPendingClosed(svgPath, center);
-    } else if (tool === 'path') {
-      const svgPath = serializeVertices(polyPoints, false);
-      stagedPaths = [...stagedPaths, svgPath];
-      const newIndex = stagedPaths.length - 1;
-      polyPoints = [];
-      tool = 'select';
-      selectPath(newIndex);
+    } else if (drawingLine) {
+      const group = tool === 'river' ? 'river' : 'main';
+      const count = stagedPaths[group].push(serializeVertices(polyPoints, false));
+      setTool('select');
+      selectPath(count - 1, group);
     }
   }
 
@@ -1033,7 +1066,7 @@
       rectCurrent = pt;
       return;
     }
-    if (tool === 'polygon' || tool === 'path') {
+    if (tool === 'polygon' || drawingLine) {
       if (isNearPolygonStart(pt)) {
         finishPolyOrPath();
         return;
@@ -1384,6 +1417,34 @@
   }
 </script>
 
+{#snippet editableLines(group: PathGroup)}
+  {#each stagedPaths[group] as d, index (index)}
+    {@const active = selection?.type === 'path' && selection.group === group && selection.index === index}
+    <path
+      {d}
+      role="button"
+      tabindex={tool === 'select' ? 0 : -1}
+      aria-label={`Select ${group === 'river' ? 'river' : group === 'campus2' ? 'Campus 2 walkway' : 'walkway'} ${index + 1}`}
+      class={tool === 'select' ? active ? 'cursor-move' : 'cursor-pointer hover:stroke-brand-crimson' : ''}
+      stroke={active ? 'var(--color-brand-crimson)' : undefined}
+      stroke-opacity={active ? 1 : undefined}
+      onpointerdown={(event) => {
+        if (active) beginMoveActiveShape(event);
+      }}
+      onclick={(event) => {
+        if (tool !== 'select') return;
+        event.stopPropagation();
+        selectPath(index, group);
+      }}
+      onkeydown={(event) => {
+        if (tool !== 'select' || !['Enter', ' '].includes(event.key)) return;
+        event.preventDefault();
+        selectPath(index, group);
+      }}
+    />
+  {/each}
+{/snippet}
+
 {#snippet inspectorHeader(name: string, kind: string, remove?: () => void, type?: FeatureType, meta?: string, editableName = false)}
   <div class="flex shrink-0 items-start justify-between gap-2 px-4 pt-3.5 pb-3">
     <div class="min-w-0 grow">
@@ -1478,6 +1539,19 @@
 
 <div class="hidden min-h-0 flex-1 flex-col gap-3 md:flex">
     <div role="toolbar" aria-label="Map editing tools" class="flex flex-wrap items-center gap-1.5">
+      {#if data.campuses.length > 1}
+        <div class="mr-0.5 border-r border-border-subtle pr-2">
+          <CampusSwitcher
+            variant="admin"
+            campuses={data.campuses}
+            value={data.campus.id}
+            onSelect={(nextId) => {
+              const href = nextId === 'main' ? '/admin/map' : `/admin/map?${new URLSearchParams({ campus: nextId })}`;
+              void goto(href);
+            }}
+          />
+        </div>
+      {/if}
       <Button.Root type="button" aria-pressed={tool === 'select'} onclick={() => setTool('select')} class={`${toolButton} ${tool === 'select' ? activeTool : inactiveTool}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m5 3 14 10-7 1.5-3 6z" /></svg>
         Select
@@ -1509,7 +1583,7 @@
     </div>
 
   <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={() => async ({ update, result }) => {
-    await update({ reset: false });
+    await refreshMap(update);
     if (result.type === 'success') {
       buildingEdits = {};
       parkEdits = {};
@@ -1520,8 +1594,7 @@
       newEntrances = [];
       nextEntranceId = -1;
       stagedLabels = [...data.labels];
-      stagedPaths = [...data.paths];
-      stagedCampus2Paths = [...data.campus2Paths];
+      resetPaths();
       const sel = selection;
       if (sel?.type === 'building') {
         const b = data.buildings.find((item) => item.id === sel.id);
@@ -1538,6 +1611,7 @@
       }
     }
   }} class="hidden">
+    <input type="hidden" name="campusId" value={data.campus.id} />
     <input type="hidden" name="payloadJson" value={universalPayload} />
   </form>
 
@@ -1612,6 +1686,7 @@
               stagedPath = '';
               clearHistory();
             }}>
+              <input type="hidden" name="campusId" value={data.campus.id} />
               <input type="hidden" name="kind" value={shape.kind} />
               <label class="col-span-2 block text-sm">
                 <span class="font-medium text-ink-primary">{shape.kind === 'gate' ? 'Gate Name' : 'Entrance Name'}</span>
@@ -1656,6 +1731,7 @@
 
             {#if createTarget === 'building'}
               <form id={formId} method="POST" action="?/createBuilding" class="grid grid-cols-2 gap-3" use:enhance={handlePendingSubmit}>
+                <input type="hidden" name="campusId" value={data.campus.id} />
                 <input type="hidden" name="svgPath" value={shape.svgPath} />
                 <input type="hidden" name="centerX" value={shape.x} />
                 <input type="hidden" name="centerY" value={shape.y} />
@@ -1686,6 +1762,7 @@
               </form>
             {:else}
               <form id={formId} method="POST" action="?/savePark" class="grid grid-cols-1 gap-3" use:enhance={handlePendingSubmit}>
+                <input type="hidden" name="campusId" value={data.campus.id} />
                 <input type="hidden" name="svgPath" value={shape.svgPath} />
                 <input type="hidden" name="centerX" value={shape.x} />
                 <input type="hidden" name="centerY" value={shape.y} />
@@ -2006,21 +2083,18 @@
       {:else if selection?.type === 'path'}
         {@const pathIdx = selection.index}
         {@const pathGroup = selection.group}
+        {@const isRiver = pathGroup === 'river'}
         <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card">
-          {@render inspectorHeader(`${pathGroup === 'campus2' ? 'Campus 2' : 'Main Campus'} Walkway #${pathIdx + 1}`, 'Walkway', () => {
-            if (pathGroup === 'campus2') {
-              stagedCampus2Paths = stagedCampus2Paths.filter((_, i) => i !== pathIdx);
-            } else {
-              stagedPaths = stagedPaths.filter((_, i) => i !== pathIdx);
-            }
-          }, 'walkways')}
+          {@render inspectorHeader(pathName(pathGroup, pathIdx), isRiver ? 'River' : 'Walkway', () => {
+            stagedPaths[pathGroup].splice(pathIdx, 1);
+          }, isRiver ? 'rivers' : 'walkways')}
         </section>
       {/if}
       </aside>
       {:else}
         <aside aria-label="Map editor details" class="pointer-events-auto flex min-h-0 max-h-[42vh] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-md lg:max-h-[min(28rem,100%)]">
           <div class="px-3 py-2.5">
-            <p class="font-heading text-sm font-bold text-ink-primary lg:text-base">Main Campus</p>
+            <p class="font-heading text-sm font-bold text-ink-primary lg:text-base">{data.campus.name}</p>
             <p class="mt-0.5 text-xs text-ink-secondary">
               Select any building on the map to see the locations inside.
             </p>
@@ -2036,7 +2110,7 @@
         <Button.Root type="button" onclick={viewport.resetView} class="pointer-events-auto cursor-pointer rounded-lg border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-primary shadow-sm hover:border-brand-crimson">Reset</Button.Root>
       </div>
 
-      {#if (tool === 'polygon' || tool === 'path') && polyPoints.length > 0}
+      {#if (tool === 'polygon' || drawingLine) && polyPoints.length > 0}
         <div class="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border-subtle bg-surface-card px-3.5 py-1.5 shadow-md">
           <span class="text-xs text-ink-secondary">{polyPoints.length} points</span>
           <Button.Root type="button" onclick={finishPolyOrPath} class="cursor-pointer rounded-full bg-brand-crimson-solid px-3 py-1 text-xs font-semibold text-white">
@@ -2067,66 +2141,14 @@
       >
         <path d={data.perimeterPath} fill="var(--color-canvas-paper)" stroke="var(--color-border-strong)" stroke-width="2.5" />
 
+        <g fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+          {@render editableLines('river')}
+        </g>
+
         <g fill="none" stroke="var(--color-border-strong)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
-          {#each stagedPaths as d, idx (idx)}
-            {@const activePath = selection?.type === 'path' && selection.group === 'main' && selection.index === idx}
-            <path
-              {d}
-              role="button"
-              tabindex="-1"
-              aria-label={`Select walkway ${idx + 1}`}
-              class={tool === 'select'
-                ? activePath
-                  ? 'cursor-move'
-                  : 'cursor-pointer hover:stroke-brand-crimson'
-                : ''}
-              stroke={activePath ? 'var(--color-brand-crimson)' : undefined}
-              onpointerdown={(e) => {
-                if (tool === 'select' && activePath) {
-                  beginMoveActiveShape(e);
-                }
-              }}
-              onclick={(e) => {
-                if (tool === 'select') {
-                  e.stopPropagation();
-                  selectPath(idx, 'main');
-                }
-              }}
-              onkeydown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') selectPath(idx, 'main');
-              }}
-            />
-          {/each}
+          {@render editableLines('main')}
           {#if data.showCampus2}
-            {#each stagedCampus2Paths as d, idx (`c2-${idx}`)}
-              {@const activePath = selection?.type === 'path' && selection.group === 'campus2' && selection.index === idx}
-              <path
-                {d}
-                role="button"
-                tabindex="-1"
-                aria-label={`Select Campus 2 walkway ${idx + 1}`}
-                class={tool === 'select'
-                  ? activePath
-                    ? 'cursor-move'
-                    : 'cursor-pointer hover:stroke-brand-crimson'
-                  : ''}
-                stroke={activePath ? 'var(--color-brand-crimson)' : undefined}
-                onpointerdown={(e) => {
-                  if (tool === 'select' && activePath) {
-                    beginMoveActiveShape(e);
-                  }
-                }}
-                onclick={(e) => {
-                  if (tool === 'select') {
-                    e.stopPropagation();
-                    selectPath(idx, 'campus2');
-                  }
-                }}
-                onkeydown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') selectPath(idx, 'campus2');
-                }}
-              />
-            {/each}
+            {@render editableLines('campus2')}
           {/if}
         </g>
 
@@ -2611,13 +2633,13 @@
           />
         {/if}
 
-        {#if (tool === 'polygon' || tool === 'path') && polyPoints.length > 0}
+        {#if (tool === 'polygon' || drawingLine) && polyPoints.length > 0}
           <path
             d={serializeVertices(cursorPoint ? [...polyPoints, cursorPoint] : polyPoints, false)}
             fill={tool === 'polygon' ? 'var(--color-brand-crimson-wash)' : 'none'}
             fill-opacity="0.4"
-            stroke="var(--color-brand-crimson)"
-            stroke-width="2"
+            stroke={tool === 'river' ? '#38bdf8' : 'var(--color-brand-crimson)'}
+            stroke-width={tool === 'river' ? 6 : 2}
             stroke-dasharray="5 3"
           />
           {#each polyPoints as pt, i (i)}

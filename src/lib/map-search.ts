@@ -25,7 +25,7 @@ export interface ViewBoxRect {
   height: number;
 }
 
-function parseViewBox(raw: string): ViewBoxRect {
+export function parseViewBox(raw: string): ViewBoxRect {
   const [x = 0, y = 0, width = 1000, height = 850] = raw.trim().split(/\s+/).map(Number);
   return { x, y, width, height };
 }
@@ -33,8 +33,6 @@ function parseViewBox(raw: string): ViewBoxRect {
 export const DEFAULT_MAP_VIEWBOX: ViewBoxRect = parseViewBox(CAMPUS_MAP_VIEWBOX);
 
 const MIN_VIEWBOX_WIDTH = 280;
-const MAX_VIEWBOX_WIDTH = DEFAULT_MAP_VIEWBOX.width;
-const VIEWBOX_ASPECT = DEFAULT_MAP_VIEWBOX.height / DEFAULT_MAP_VIEWBOX.width;
 
 /**
  * Literal substring search across campus indoor locations and buildings.
@@ -198,16 +196,18 @@ function scoreLocationMatch(
 }
 
 /** Clamps SVG viewBox dimensions and pan coordinates within the campus canvas. */
-export function clampViewBox(vb: ViewBoxRect): ViewBoxRect {
-  const safeWidth = Number.isFinite(vb.width) && vb.width > 0 ? vb.width : DEFAULT_MAP_VIEWBOX.width;
-  const safeX = Number.isFinite(vb.x) ? vb.x : DEFAULT_MAP_VIEWBOX.x;
-  const safeY = Number.isFinite(vb.y) ? vb.y : DEFAULT_MAP_VIEWBOX.y;
-  const width = Math.min(MAX_VIEWBOX_WIDTH, Math.max(MIN_VIEWBOX_WIDTH, safeWidth));
-  const height = Math.round(width * VIEWBOX_ASPECT * 100) / 100;
-  const minX = DEFAULT_MAP_VIEWBOX.x;
-  const minY = DEFAULT_MAP_VIEWBOX.y;
-  const maxX = DEFAULT_MAP_VIEWBOX.x + Math.max(0, DEFAULT_MAP_VIEWBOX.width - width);
-  const maxY = DEFAULT_MAP_VIEWBOX.y + Math.max(0, DEFAULT_MAP_VIEWBOX.height - height);
+export function clampViewBox(vb: ViewBoxRect, bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX): ViewBoxRect {
+  const maxWidth = bounds.width;
+  const aspect = bounds.height / bounds.width;
+  const safeWidth = Number.isFinite(vb.width) && vb.width > 0 ? vb.width : bounds.width;
+  const safeX = Number.isFinite(vb.x) ? vb.x : bounds.x;
+  const safeY = Number.isFinite(vb.y) ? vb.y : bounds.y;
+  const width = Math.min(maxWidth, Math.max(MIN_VIEWBOX_WIDTH, safeWidth));
+  const height = Math.round(width * aspect * 100) / 100;
+  const minX = bounds.x;
+  const minY = bounds.y;
+  const maxX = bounds.x + Math.max(0, bounds.width - width);
+  const maxY = bounds.y + Math.max(0, bounds.height - height);
 
   return {
     x: Math.round(Math.min(maxX, Math.max(minX, safeX)) * 100) / 100,
@@ -224,13 +224,15 @@ export function clampViewBox(vb: ViewBoxRect): ViewBoxRect {
 export function computeZoomViewBox(
   current: ViewBoxRect,
   zoomMultiplier: number,
-  focalPoint?: { x: number; y: number }
+  focalPoint?: { x: number; y: number },
+  bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
 ): ViewBoxRect {
-  const safeCurrent = clampViewBox(current);
+  const safeCurrent = clampViewBox(current, bounds);
   if (!Number.isFinite(zoomMultiplier) || zoomMultiplier <= 0) {
     return safeCurrent;
   }
 
+  const aspect = bounds.height / bounds.width;
   const fx =
     focalPoint && Number.isFinite(focalPoint.x)
       ? focalPoint.x
@@ -241,19 +243,22 @@ export function computeZoomViewBox(
       : safeCurrent.y + safeCurrent.height / 2;
   const nextWidth = safeCurrent.width / zoomMultiplier;
   const clampedWidth = Math.min(
-    MAX_VIEWBOX_WIDTH,
+    bounds.width,
     Math.max(MIN_VIEWBOX_WIDTH, nextWidth)
   );
-  const nextHeight = clampedWidth * VIEWBOX_ASPECT;
+  const nextHeight = clampedWidth * aspect;
   const relX = (fx - safeCurrent.x) / safeCurrent.width;
   const relY = (fy - safeCurrent.y) / safeCurrent.height;
 
-  return clampViewBox({
-    x: fx - relX * clampedWidth,
-    y: fy - relY * nextHeight,
-    width: clampedWidth,
-    height: nextHeight,
-  });
+  return clampViewBox(
+    {
+      x: fx - relX * clampedWidth,
+      y: fy - relY * nextHeight,
+      width: clampedWidth,
+      height: nextHeight,
+    },
+    bounds,
+  );
 }
 
 export interface FocusViewBoxOffset {
@@ -267,24 +272,29 @@ export interface FocusViewBoxOffset {
 export function focusBuildingViewBox(
   building: Pick<CampusBuilding, 'center'>,
   targetWidth = 480,
-  offset?: FocusViewBoxOffset
+  offset?: FocusViewBoxOffset,
+  bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
 ): ViewBoxRect {
+  const aspect = bounds.height / bounds.width;
   const clampedWidth = Math.min(
-    MAX_VIEWBOX_WIDTH,
+    bounds.width,
     Math.max(MIN_VIEWBOX_WIDTH, targetWidth)
   );
-  const targetHeight = clampedWidth * VIEWBOX_ASPECT;
+  const targetHeight = clampedWidth * aspect;
   const rawX = offset?.offsetXRatio ?? 0;
   const rawY = offset?.offsetYRatio ?? 0;
   const offsetX = Number.isFinite(rawX) ? Math.min(0.35, Math.max(-0.35, rawX)) : 0;
   const offsetY = Number.isFinite(rawY) ? Math.min(0.35, Math.max(-0.35, rawY)) : 0;
 
-  return clampViewBox({
-    x: building.center.x - clampedWidth * (0.5 + offsetX),
-    y: building.center.y - targetHeight * (0.5 + offsetY),
-    width: clampedWidth,
-    height: targetHeight,
-  });
+  return clampViewBox(
+    {
+      x: building.center.x - clampedWidth * (0.5 + offsetX),
+      y: building.center.y - targetHeight * (0.5 + offsetY),
+      width: clampedWidth,
+      height: targetHeight,
+    },
+    bounds,
+  );
 }
 
 /**
@@ -295,7 +305,8 @@ export function computePanViewBox(
   startViewBox: ViewBoxRect,
   dxPx: number,
   dyPx: number,
-  svgRect: { width: number; height: number }
+  svgRect: { width: number; height: number },
+  bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
 ): ViewBoxRect {
   if (svgRect.width <= 0 || svgRect.height <= 0) {
     return startViewBox;
@@ -305,11 +316,14 @@ export function computePanViewBox(
     startViewBox.height / svgRect.height
   );
 
-  return clampViewBox({
-    ...startViewBox,
-    x: startViewBox.x - dxPx * unitsPerPx,
-    y: startViewBox.y - dyPx * unitsPerPx,
-  });
+  return clampViewBox(
+    {
+      ...startViewBox,
+      x: startViewBox.x - dxPx * unitsPerPx,
+      y: startViewBox.y - dyPx * unitsPerPx,
+    },
+    bounds,
+  );
 }
 
 /**
@@ -323,12 +337,14 @@ export function computePinchViewBox(
   startP1: { x: number; y: number },
   startP2: { x: number; y: number },
   currentP1: { x: number; y: number },
-  currentP2: { x: number; y: number }
+  currentP2: { x: number; y: number },
+  bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
 ): ViewBoxRect {
   if (svgRect.width <= 0 || svgRect.height <= 0) {
     return startViewBox;
   }
 
+  const aspect = bounds.height / bounds.width;
   const startDist = Math.hypot(startP2.x - startP1.x, startP2.y - startP1.y);
   const currentDist = Math.hypot(
     currentP2.x - currentP1.x,
@@ -337,10 +353,10 @@ export function computePinchViewBox(
   const scale = startDist > 4 && currentDist > 0 ? currentDist / startDist : 1;
 
   const nextWidth = Math.min(
-    MAX_VIEWBOX_WIDTH,
+    bounds.width,
     Math.max(MIN_VIEWBOX_WIDTH, startViewBox.width / scale)
   );
-  const nextHeight = nextWidth * VIEWBOX_ASPECT;
+  const nextHeight = nextWidth * aspect;
 
   const pxPerUnit = Math.min(
     svgRect.width / startViewBox.width,
@@ -363,12 +379,15 @@ export function computePinchViewBox(
   const anchorWorldX = startViewBox.x + startMidRelX * startViewBox.width;
   const anchorWorldY = startViewBox.y + startMidRelY * startViewBox.height;
 
-  return clampViewBox({
-    x: anchorWorldX - curMidRelX * nextWidth,
-    y: anchorWorldY - curMidRelY * nextHeight,
-    width: nextWidth,
-    height: nextHeight,
-  });
+  return clampViewBox(
+    {
+      x: anchorWorldX - curMidRelX * nextWidth,
+      y: anchorWorldY - curMidRelY * nextHeight,
+      width: nextWidth,
+      height: nextHeight,
+    },
+    bounds,
+  );
 }
 
 const TRAILING_ACRONYM_RE = /\(([^)]+)\)\s*$/;
