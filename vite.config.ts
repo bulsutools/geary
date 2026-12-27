@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import cloudflare from '@sveltejs/adapter-cloudflare';
 import vercel from '@sveltejs/adapter-vercel';
 import type { Adapter } from '@sveltejs/kit';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -40,8 +39,7 @@ const safeVercelAdapter: Adapter = {
   },
 };
 
-const adapter: Adapter =
-  process.env.DEPLOY_TARGET === 'cloudflare' ? cloudflare() : safeVercelAdapter;
+const adapter: Adapter = safeVercelAdapter;
 
 function validateArticlesPlugin(): Plugin {
   return {

@@ -80,9 +80,6 @@ jobs:
           path: .svelte-kit/output/
           retention-days: 1
 
-      - name: Production SSR build (Cloudflare)
-        run: bun run build:cloudflare
-
   e2e:
     name: E2E & Accessibility Smoke
     needs: verify
