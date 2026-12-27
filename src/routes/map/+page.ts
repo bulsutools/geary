@@ -13,5 +13,5 @@ export const load: PageLoad = async ({ fetch, data, url }) => {
     error(503, 'Campus map temporarily unavailable. Please try again.');
   }
   const map: MapApiResponse = await response.json();
-  return { map, locationDocuments: data.locationDocuments, relationships: data.relationships, officeContacts: data.officeContacts, turnstileSiteKey: data.turnstileSiteKey };
+  return { map, relationships: data.relationships, officeContacts: data.officeContacts, turnstileSiteKey: data.turnstileSiteKey };
 };

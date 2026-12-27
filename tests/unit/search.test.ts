@@ -149,9 +149,20 @@ describe('Pure buildSearchIndex() schema contract (TC-UNIT-05)', () => {
 
   test('derives location type labels and ranks unified articles, events, and locations', () => {
     expect(getLocationTypeLabel({ name: 'Office of the University Registrar', category: 'offices' })).toBe('Office');
+    expect(getLocationTypeLabel({ name: 'Gender and Development Center', category: 'offices' })).toBe('Center');
+    expect(getLocationTypeLabel({ name: 'Conference Room', category: 'offices' })).toBe('Room');
     expect(getLocationTypeLabel({ name: 'Canteen Stall 1', category: 'food' })).toBe('Food Stall');
+    expect(getLocationTypeLabel({ name: 'Bench Warmer Cafe', category: 'food' })).toBe('Cafe');
+    expect(getLocationTypeLabel({ name: 'Library Cafeteria', category: 'food' })).toBe('Cafeteria');
+    expect(getLocationTypeLabel({ name: 'Hwai Ting K-Mart', category: 'food' })).toBe('Store');
     expect(getLocationTypeLabel({ name: 'Main Library', category: 'libraries' })).toBe('Library');
+    expect(getLocationTypeLabel({ name: 'Smart Learning Room 1', category: 'libraries' })).toBe('Study Space');
+    expect(getLocationTypeLabel({ name: 'Book Gallery & Exhibit', category: 'libraries' })).toBe('Exhibit');
+    expect(getLocationTypeLabel({ name: 'Turnitin & Plagiarism Checking Desk', category: 'libraries' })).toBe('Desk');
     expect(getLocationTypeLabel({ name: 'University Clinic', category: 'student-services' })).toBe('Clinic');
+    expect(getLocationTypeLabel({ name: 'Office Depot', category: 'student-services' })).toBe('Store');
+    expect(getLocationTypeLabel({ name: 'Lactation Room', category: 'student-services' })).toBe('Room');
+    expect(getLocationTypeLabel({ name: 'Child-Minding Center', category: 'student-services' })).toBe('Center');
 
     const unified: UnifiedSearchItem[] = [
       {

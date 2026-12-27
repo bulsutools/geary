@@ -160,6 +160,8 @@ test('map location details show documents issued by the office', async ({ page }
   await page.goto('/map?building=flores-hall&location=registrar');
   await page.getByRole('button', { name: /Office of the University Registrar/ }).click();
   const details = page.getByRole('dialog', { name: 'Office of the University Registrar' });
+  await expect(details.getByRole('heading', { name: 'Related', exact: true })).toHaveCount(1);
+  await expect(details.getByText('Documents issued here')).toHaveCount(0);
   await expect(details.getByRole('link', { name: /Transcript of Records/ })).toHaveAttribute('href', '/documents/transcript-of-records');
 });
 

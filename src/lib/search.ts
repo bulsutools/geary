@@ -48,22 +48,43 @@ export function getLocationTypeLabel(location: Pick<CampusLocation, 'category' |
   const name = location.name.toLowerCase();
   switch (location.category) {
     case 'offices':
+      if (name.includes('room') || name.includes('lounge')) return 'Room';
+      if (name.includes('center') || name.includes('centre')) return 'Center';
       return 'Office';
     case 'student-services':
       if (name.includes('clinic') || name.includes('medical') || name.includes('dental')) {
         return 'Clinic';
       }
+      if (
+        name.includes('depot') ||
+        name.includes('tindahan') ||
+        name.includes('store') ||
+        name.includes('shop') ||
+        name.includes('centronet')
+      ) {
+        return 'Store';
+      }
+      if (name.includes('room')) return 'Room';
+      if (name.includes('center') || name.includes('centre')) return 'Center';
       return name.includes('office') ? 'Office' : 'Service';
     case 'laboratories':
       return 'Lab';
     case 'classrooms':
       return name.includes('college') ? 'College' : 'Classroom';
     case 'libraries':
+      if (name.includes('gallery') || name.includes('exhibit')) return 'Exhibit';
+      if (name.includes('desk')) return 'Desk';
+      if (name.includes('room') || name.includes('zone') || name.includes('commons')) {
+        return 'Study Space';
+      }
       return 'Library';
     case 'food':
       if (name.includes('dorm') || name.includes('housing') || name.includes('hostel')) {
         return 'Housing';
       }
+      if (name.includes('cafeteria')) return 'Cafeteria';
+      if (name.includes('cafe') || name.includes('coffee')) return 'Cafe';
+      if (name.includes('mart') || name.includes('store') || name.includes('kiosk')) return 'Store';
       return 'Food Stall';
     case 'events':
       return 'Venue';

@@ -44,7 +44,6 @@ export const load: PageServerLoad = async ({ platform, url }) => {
   const relationships = { ...buildingRelationships, ...locationRelationships };
   const { offices, buildings } = officeData;
   const officeById = new Map(offices.map((office) => [office.id, office]));
-  const locationDocuments: Record<string, { slug: string; name: string }[]> = {};
   for (const document of documents) {
     const office = document.issuingOffice;
     if (!office) continue;
@@ -55,9 +54,13 @@ export const load: PageServerLoad = async ({ platform, url }) => {
     const query = new URLSearchParams(href.slice('/map?'.length));
     const location = query.get('location');
     if (!location) continue;
-    const key = `${query.get('building')}/${location}`;
-    (locationDocuments[key] ??= []).push({ slug: document.slug, name: document.name });
+    const key = `location:${query.get('building')}::${location}`;
+    (relationships[key] ??= []).push({
+      href: '/documents/' + encodeURIComponent(document.slug),
+      label: document.name,
+      destination: 'document',
+    });
   }
   const resolvedCampusId = explicitCampus || buildingCampus || 'main';
-  return { resolvedCampusId, locationDocuments, relationships, officeContacts, turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey };
+  return { resolvedCampusId, relationships, officeContacts, turnstileSiteKey: getTurnstileKeys(platform?.env).siteKey };
 };

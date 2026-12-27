@@ -9,7 +9,6 @@
   import DirectoryRelatedRecords from '#lib/components/DirectoryRelatedRecords.svelte';
   import type { ResourceAction } from '#lib/resource-links';
   import type { LocationOfficeContact } from '#lib/server/directories/public-relations';
-  import GuideResourceCard from '#lib/components/GuideResourceCard.svelte';
   import { animateValue, type AnimationControl } from '#lib/animate';
   import type { Snippet } from 'svelte';
   import { fade, fly } from 'svelte/transition';
@@ -35,7 +34,6 @@
     relationships: Record<string, ResourceAction[]>;
     officeContacts?: Record<string, LocationOfficeContact[]>;
     turnstileSiteKey?: string;
-    locationDocuments: Record<string, { slug: string; name: string }[]>;
     attributionLinks: Snippet;
     attributionDismissed: boolean;
     onDismissAttribution: () => void;
@@ -49,7 +47,6 @@
   const {
     campus,
     hasInteractiveBuildings = true,
-    locationDocuments,
     relationships,
     officeContacts = {},
     turnstileSiteKey = '',
@@ -67,7 +64,7 @@
   let collegeName = $state('');
   let collegeTrigger = $state<HTMLButtonElement>();
   let detailsOpen = $state(false);
-  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string; documents?: { slug: string; name: string }[] }>();
+  let details = $state<{ title: string; description: string; notes?: string; links: DirectoryLink[]; buildingId: string; locationId: string; directoryRecordId: string }>();
   let detailsTrigger: HTMLButtonElement | undefined = $state();
   let contributionOpen = $state(false);
   let contributionContext = $state<{ slug: string; title: string; entityId: string }>();
@@ -511,7 +508,6 @@
                     buildingId: building.id,
                     locationId: loc.id,
                     directoryRecordId: building.id + '::' + loc.id,
-                    documents: locationDocuments[`${building.id}/${loc.id}`] ?? [],
                   })}
                   class="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left hover:bg-surface-subtle/60 focus-visible:outline-2 focus-visible:outline-brand-crimson"
                 >
@@ -552,10 +548,6 @@
 {#if details}
   {@const activeDetails = details}
   {@const contacts = officeContacts['location:' + activeDetails.directoryRecordId] ?? []}
-  {@const registrarModal = activeDetails.buildingId === 'flores-hall' && activeDetails.locationId === 'registrar'}
-  {@const issuedDocuments = registrarModal ? [] : (activeDetails.documents ?? [])}
-  {@const issuedHrefs = new Set(issuedDocuments.map((document) => '/documents/' + encodeURIComponent(document.slug)))}
-  {@const locationRelated = (relationships['location:' + activeDetails.directoryRecordId] ?? []).filter((action) => !issuedHrefs.has(action.href))}
   <EntryDetailsDialog bind:open={detailsOpen} title={activeDetails.title} description={activeDetails.description} origin="map" returnFocus={detailsTrigger}>
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <button
@@ -599,15 +591,7 @@
         {/each}
       </section>
     {/if}
-    <DirectoryRelatedRecords actions={locationRelated} variant="map" />
-    {#if issuedDocuments.length}
-      <section class="mt-4 space-y-2" aria-label="Documents issued here">
-        <h3 class="text-sm font-semibold">Documents issued here</h3>
-        {#each issuedDocuments as document (document.slug)}
-          <GuideResourceCard action={{ href: '/documents/' + encodeURIComponent(document.slug), label: document.name, destination: 'document' }} />
-        {/each}
-      </section>
-    {/if}
+    <DirectoryRelatedRecords actions={relationships['location:' + activeDetails.directoryRecordId]} variant="map" />
   </EntryDetailsDialog>
 {/if}
 
