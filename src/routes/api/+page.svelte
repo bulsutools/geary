@@ -23,7 +23,7 @@
   let calendarCategory = $state('');
   let calendarMonth = $state('');
   let queryText = $state('');
-  let limitText = $state('5');
+  let limitText = $state<string | number | null>('5');
   let snippetLang = $state<SnippetLang>('js');
   let referenceTab = $state<ExplorerDomain>('directories');
 
@@ -57,7 +57,8 @@
     const params = new URLSearchParams();
     if (domain === 'directories') {
       if (queryText.trim()) params.set('q', queryText.trim());
-      if (limitText.trim()) params.set('limit', limitText.trim());
+      const limitStr = String(limitText ?? '').trim();
+      if (limitStr) params.set('limit', limitStr);
       const qs = params.toString();
       return `/api/v1/directories/${encodeURIComponent(activeDirectorySlug)}${qs ? `?${qs}` : ''}`;
     }
