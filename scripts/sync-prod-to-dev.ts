@@ -78,6 +78,7 @@ async function main() {
     throw new Error('Source (prod) and target (dev) database URLs must be different.');
   }
 
+  console.log(`Direction:         PROD -> DEV (read-only on prod)`);
   console.log(`Reading from prod: ${new URL(prodUrl).host}`);
   console.log(`Writing to dev:    ${devUrl}`);
 
