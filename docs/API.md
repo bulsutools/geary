@@ -185,3 +185,10 @@ Returns only the metadata summary and `schema.fields` descriptor for `{slug}`.
 ## `GET /api/v1/directories/{slug}/entries`
 
 Returns only paginated/filterable `{ slug, entryCount, totalCount, limit, offset, entries }` for `{slug}` using the same query parameters as `GET /api/v1/directories/{slug}`.
+
+---
+
+## `GET /llms.txt`
+
+Returns a dynamically generated `text/plain; charset=utf-8` index following the [llmstxt.org](https://llmstxt.org/) format, listing core pages, public API and machine-readable endpoints, campuses, exposed directories, documents, and published student guides. Cached with `LONG_CACHE_HEADERS`.
+
