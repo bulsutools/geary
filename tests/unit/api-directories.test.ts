@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { apiCachedJson, checkApiRateLimit } from '../../src/lib/server/api';
+import { resetRateLimits } from '../../src/lib/server/rate-limit';
 import {
   isDirectoryApiExposed,
   serializeDirectoryDetail,
@@ -146,6 +148,36 @@ describe('v1 Directories API (/api/v1/directories*)', () => {
 
     const badField = await getDirectory(makeEvent('/api/v1/directories/student-organizations?fields=secretField', 'student-organizations'));
     expect(badField.status).toBe(400);
+
+    const longQuery = await getDirectory(makeEvent(`/api/v1/directories/student-organizations?q=${'a'.repeat(101)}`, 'student-organizations'));
+    expect(longQuery.status).toBe(400);
+  });
+
+  test('supports 304 Not Modified via ETag and returns 429 on excessive requests', () => {
+    resetRateLimits();
+    const initial = apiCachedJson({ ok: true });
+    const etag = initial.headers.get('etag');
+    expect(etag).toMatch(/^W\/"/);
+
+    const notModified = apiCachedJson(
+      { ok: true },
+      new Request('https://geary.bulsu.tools/api/v1/directories', {
+        headers: { 'if-none-match': etag! },
+      }),
+    );
+    expect(notModified.status).toBe(304);
+    expect(notModified.headers.get('etag')).toBe(etag);
+
+    const req = new Request('https://geary.bulsu.tools/api/v1/directories', {
+      headers: { 'cf-connecting-ip': '203.0.113.42' },
+    });
+    for (let i = 0; i < 120; i++) {
+      expect(checkApiRateLimit(req, 'v1')).toBeNull();
+    }
+    const blocked = checkApiRateLimit(req, 'v1');
+    expect(blocked?.status).toBe(429);
+    expect(Number(blocked?.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);
+    resetRateLimits();
   });
 
   test('OPTIONS preflight returns 204 with CORS headers on all directory routes', async () => {

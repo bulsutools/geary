@@ -6,13 +6,16 @@ import {
   type LocationCategory,
   type MapApiResponse,
 } from '#lib/map-types';
-import { apiError, apiJson, apiOptions } from '#lib/server/api';
+import { apiCachedJson, apiError, apiOptions, checkApiRateLimit, MAX_API_QUERY_LENGTH } from '#lib/server/api';
 import { logServerError } from '#lib/server/log';
 import { CampusNotFoundError, loadMapDataset } from '#lib/server/repositories/map';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
-export const GET: RequestHandler = async ({ url, platform }) => {
+export const GET: RequestHandler = async ({ url, platform, request, getClientAddress }) => {
+  const limited = checkApiRateLimit(request, 'v1', getClientAddress);
+  if (limited) return limited;
+
   const rawCategory = url.searchParams.get('category')?.trim() ?? '';
   let category: LocationCategory | 'all' = 'all';
   if (rawCategory) {
@@ -22,11 +25,15 @@ export const GET: RequestHandler = async ({ url, platform }) => {
     category = rawCategory as LocationCategory;
   }
 
+  const q = url.searchParams.get('q')?.trim() ?? '';
+  if (q.length > MAX_API_QUERY_LENGTH) {
+    return apiError(`Search query too long (max ${MAX_API_QUERY_LENGTH} characters).`, 400);
+  }
+
   const campusId = url.searchParams.get('campus')?.trim() || 'main';
 
   try {
     const dataset = await loadMapDataset(platform?.env, undefined, campusId);
-    const q = url.searchParams.get('q')?.trim() ?? '';
     const buildingId = url.searchParams.get('building')?.trim() ?? '';
 
     let buildings = dataset.buildings;
@@ -43,7 +50,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
       buildings,
     };
 
-    return apiJson({ ...payload, attribution: CAMPUS_MAP_DATA_ATTRIBUTION });
+    return apiCachedJson({ ...payload, attribution: CAMPUS_MAP_DATA_ATTRIBUTION }, request);
   } catch (err) {
     if (err instanceof CampusNotFoundError) {
       return apiError(err.message, 404);
