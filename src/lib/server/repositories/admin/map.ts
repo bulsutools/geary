@@ -115,18 +115,16 @@ export async function updateMapBuildings(
   if (!inputs.length) return;
   const buildings = z.array(buildingUpdateSchema).parse(inputs);
   const db = await getDb(runtimeEnv);
-  await db.transaction(async (tx) => {
-    for (const { id, ...data } of buildings) {
-      const updated = await tx.update(mapBuildings).set(data)
-        .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
-      if (!updated.length) throw new Error('Building not found.');
-      await indexResource(tx, 'building:' + id);
-      await recordAudit(tx, {
-        actorLogin, action: 'update', entityType: 'map_building', entityId: id,
-        summary: `Updated building "${data.name}"`,
-      });
-    }
-  });
+  for (const { id, ...data } of buildings) {
+    const updated = await db.update(mapBuildings).set(data)
+      .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
+    if (!updated.length) throw new Error('Building not found.');
+    await indexResource(db, 'building:' + id);
+    await recordAudit(db, {
+      actorLogin, action: 'update', entityType: 'map_building', entityId: id,
+      summary: `Updated building "${data.name}"`,
+    });
+  }
   await invalidatePublicCaches(runtimeEnv);
 }
 

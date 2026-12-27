@@ -196,13 +196,17 @@ function scoreLocationMatch(
 }
 
 /** Clamps SVG viewBox dimensions and pan coordinates within the campus canvas. */
-export function clampViewBox(vb: ViewBoxRect, bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX): ViewBoxRect {
+export function clampViewBox(
+  vb: ViewBoxRect,
+  bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
+  minViewBoxWidth = MIN_VIEWBOX_WIDTH,
+): ViewBoxRect {
   const maxWidth = bounds.width;
   const aspect = bounds.height / bounds.width;
   const safeWidth = Number.isFinite(vb.width) && vb.width > 0 ? vb.width : bounds.width;
   const safeX = Number.isFinite(vb.x) ? vb.x : bounds.x;
   const safeY = Number.isFinite(vb.y) ? vb.y : bounds.y;
-  const width = Math.min(maxWidth, Math.max(MIN_VIEWBOX_WIDTH, safeWidth));
+  const width = Math.min(maxWidth, Math.max(minViewBoxWidth, safeWidth));
   const height = Math.round(width * aspect * 100) / 100;
   const minX = bounds.x;
   const minY = bounds.y;
@@ -226,8 +230,9 @@ export function computeZoomViewBox(
   zoomMultiplier: number,
   focalPoint?: { x: number; y: number },
   bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
+  minViewBoxWidth = MIN_VIEWBOX_WIDTH,
 ): ViewBoxRect {
-  const safeCurrent = clampViewBox(current, bounds);
+  const safeCurrent = clampViewBox(current, bounds, minViewBoxWidth);
   if (!Number.isFinite(zoomMultiplier) || zoomMultiplier <= 0) {
     return safeCurrent;
   }
@@ -244,7 +249,7 @@ export function computeZoomViewBox(
   const nextWidth = safeCurrent.width / zoomMultiplier;
   const clampedWidth = Math.min(
     bounds.width,
-    Math.max(MIN_VIEWBOX_WIDTH, nextWidth)
+    Math.max(minViewBoxWidth, nextWidth)
   );
   const nextHeight = clampedWidth * aspect;
   const relX = (fx - safeCurrent.x) / safeCurrent.width;
@@ -258,6 +263,7 @@ export function computeZoomViewBox(
       height: nextHeight,
     },
     bounds,
+    minViewBoxWidth,
   );
 }
 
@@ -307,6 +313,7 @@ export function computePanViewBox(
   dyPx: number,
   svgRect: { width: number; height: number },
   bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
+  minViewBoxWidth = MIN_VIEWBOX_WIDTH,
 ): ViewBoxRect {
   if (svgRect.width <= 0 || svgRect.height <= 0) {
     return startViewBox;
@@ -323,6 +330,7 @@ export function computePanViewBox(
       y: startViewBox.y - dyPx * unitsPerPx,
     },
     bounds,
+    minViewBoxWidth,
   );
 }
 
@@ -339,6 +347,7 @@ export function computePinchViewBox(
   currentP1: { x: number; y: number },
   currentP2: { x: number; y: number },
   bounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
+  minViewBoxWidth = MIN_VIEWBOX_WIDTH,
 ): ViewBoxRect {
   if (svgRect.width <= 0 || svgRect.height <= 0) {
     return startViewBox;
@@ -354,7 +363,7 @@ export function computePinchViewBox(
 
   const nextWidth = Math.min(
     bounds.width,
-    Math.max(MIN_VIEWBOX_WIDTH, startViewBox.width / scale)
+    Math.max(minViewBoxWidth, startViewBox.width / scale)
   );
   const nextHeight = nextWidth * aspect;
 
@@ -387,6 +396,7 @@ export function computePinchViewBox(
       height: nextHeight,
     },
     bounds,
+    minViewBoxWidth,
   );
 }
 
