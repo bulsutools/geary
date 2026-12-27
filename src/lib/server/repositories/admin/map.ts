@@ -115,18 +115,16 @@ export async function updateMapBuildings(
   if (!inputs.length) return;
   const buildings = z.array(buildingUpdateSchema).parse(inputs);
   const db = await getDb(runtimeEnv);
-  await db.transaction(async (tx) => {
-    for (const { id, ...data } of buildings) {
-      const updated = await tx.update(mapBuildings).set(data)
-        .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
-      if (!updated.length) throw new Error('Building not found.');
-      await indexResource(tx, 'building:' + id);
-      await recordAudit(tx, {
-        actorLogin, action: 'update', entityType: 'map_building', entityId: id,
-        summary: `Updated building "${data.name}"`,
-      });
-    }
-  });
+  for (const { id, ...data } of buildings) {
+    const updated = await db.update(mapBuildings).set(data)
+      .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
+    if (!updated.length) throw new Error('Building not found.');
+    await indexResource(db, 'building:' + id);
+    await recordAudit(db, {
+      actorLogin, action: 'update', entityType: 'map_building', entityId: id,
+      summary: `Updated building "${data.name}"`,
+    });
+  }
   await invalidatePublicCaches(runtimeEnv);
 }
 
@@ -425,10 +423,11 @@ export async function updateMapLabels(
 
 const mapPathsSchema = z.object({
   campusId: z.string().trim().regex(slugPattern).optional(),
+  perimeterPath: svgPathSchema.optional(),
   paths: z.array(svgPathSchema).optional(),
   campus2Paths: z.array(svgPathSchema).optional(),
   waterPaths: z.array(svgPathSchema).optional(),
-}).refine((data) => data.paths || data.campus2Paths || data.waterPaths, 'No map paths provided.');
+}).refine((data) => data.perimeterPath || data.paths || data.campus2Paths || data.waterPaths, 'No map paths provided.');
 
 export async function updateMapConfigPaths(
   input: z.input<typeof mapPathsSchema>,
@@ -447,9 +446,12 @@ export async function updateMapConfigPaths(
   if (!existing) throw new Error('Map configuration not found.');
 
   await db.transaction(async (tx) => {
-    if (data.waterPaths) {
+    if (data.waterPaths || data.perimeterPath) {
       await tx.update(mapConfig)
-        .set({ waterPathsJson: JSON.stringify(data.waterPaths) })
+        .set({
+          ...(data.waterPaths ? { waterPathsJson: JSON.stringify(data.waterPaths) } : {}),
+          ...(data.perimeterPath ? { perimeterPath: data.perimeterPath } : {}),
+        })
         .where(eq(mapConfig.id, existing.id));
     }
     for (const [campus, paths] of [['main', data.paths], ['campus2', data.campus2Paths]] as const) {

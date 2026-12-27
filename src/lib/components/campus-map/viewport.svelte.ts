@@ -64,7 +64,11 @@ function clientToViewBoxPoint(
   };
 }
 
-export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX) {
+export function createMapViewport(
+  initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX,
+  options?: { minViewBoxWidth?: number },
+) {
+  const minViewBoxWidth = options?.minViewBoxWidth;
   let bounds = $state<ViewBoxRect>(initialBounds);
   let viewBox = $state<ViewBoxRect>(initialBounds);
   let isDragging = $state(false);
@@ -76,8 +80,7 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
   let didGestureMove = false;
   let focusAnimation: AnimationControl | undefined;
   let targetViewBox: ViewBoxRect | null = null;
-  let wheelRaf: number | undefined;
-  let wheelLastTime = 0;
+  let zoomRaf: number | undefined;
   let inertiaRaf: number | undefined;
 
   const isZoomed = $derived(viewBox.width < bounds.width - 1);
@@ -86,9 +89,9 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
     focusAnimation?.stop();
     focusAnimation = undefined;
     targetViewBox = null;
-    if (wheelRaf !== undefined) {
-      cancelAnimationFrame(wheelRaf);
-      wheelRaf = undefined;
+    if (zoomRaf !== undefined) {
+      cancelAnimationFrame(zoomRaf);
+      zoomRaf = undefined;
     }
     if (inertiaRaf !== undefined) {
       cancelAnimationFrame(inertiaRaf);
@@ -96,18 +99,28 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
     }
   }
 
-  function startWheelSmoothing() {
-    if (wheelRaf !== undefined) return;
-    wheelLastTime = performance.now();
+  function smoothZoomTo(nextTarget: ViewBoxRect) {
+    if (prefersReducedMotion()) {
+      updateViewBox(nextTarget);
+      return;
+    }
+    // Retarget the running zoom without restarting its easing on every click.
+    if (zoomRaf !== undefined) {
+      targetViewBox = nextTarget;
+      return;
+    }
+    stopMotion();
+    targetViewBox = nextTarget;
+    let lastTime = performance.now();
 
     function step(now: number) {
       const target = targetViewBox;
       if (!target) {
-        wheelRaf = undefined;
+        zoomRaf = undefined;
         return;
       }
-      const dt = Math.min(Math.max(now - wheelLastTime, 1), 64);
-      wheelLastTime = now;
+      const dt = Math.min(Math.max(now - lastTime, 0), 64);
+      lastTime = Math.max(lastTime, now);
       const alpha = 1 - Math.exp(-dt * 0.018);
 
       const next: ViewBoxRect = {
@@ -125,15 +138,15 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
       if (done) {
         viewBox = target;
         targetViewBox = null;
-        wheelRaf = undefined;
+        zoomRaf = undefined;
         return;
       }
 
       viewBox = next;
-      wheelRaf = requestAnimationFrame(step);
+      zoomRaf = requestAnimationFrame(step);
     }
 
-    wheelRaf = requestAnimationFrame(step);
+    zoomRaf = requestAnimationFrame(step);
   }
 
   function updateViewBox(updater: ViewBoxRect | ((prev: ViewBoxRect) => ViewBoxRect)) {
@@ -183,7 +196,7 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
       const dxPx = currentVx * dt;
       const dyPx = currentVy * dt;
 
-      viewBox = computePanViewBox(viewBox, dxPx, dyPx, rect, bounds);
+      viewBox = computePanViewBox(viewBox, dxPx, dyPx, rect, bounds, minViewBoxWidth);
 
       const decay = Math.pow(INERTIA_FRICTION, dt / 16);
       currentVx *= decay;
@@ -206,15 +219,6 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
     observer.observe(svg);
     function handleWheel(event: WheelEvent) {
       event.preventDefault();
-      if (focusAnimation) {
-        focusAnimation.stop();
-        focusAnimation = undefined;
-      }
-      if (inertiaRaf !== undefined) {
-        cancelAnimationFrame(inertiaRaf);
-        inertiaRaf = undefined;
-      }
-
       const normalizedDelta =
         event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
       const factor = Math.min(Math.max(Math.exp(-normalizedDelta * 0.002), 0.72), 1.4);
@@ -228,15 +232,7 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
       const focal = clientToViewBoxPoint(svg, event.clientX, event.clientY, base);
       if (!focal) return;
 
-      const nextTarget = computeZoomViewBox(base, factor, focal, bounds);
-      if (prefersReducedMotion()) {
-        stopMotion();
-        viewBox = nextTarget;
-        return;
-      }
-
-      targetViewBox = nextTarget;
-      startWheelSmoothing();
+      smoothZoomTo(computeZoomViewBox(base, factor, focal, bounds, minViewBoxWidth));
     }
 
     function preventTouchScroll(event: TouchEvent) {
@@ -318,6 +314,7 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
           cur1,
           cur2,
           bounds,
+          minViewBoxWidth,
         ),
       );
       return;
@@ -345,7 +342,7 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
       gesture.samples.shift();
     }
 
-    updateViewBox(computePanViewBox(gesture.startViewBox, dxPx, dyPx, rect, bounds));
+    updateViewBox(computePanViewBox(gesture.startViewBox, dxPx, dyPx, rect, bounds, minViewBoxWidth));
   }
 
   function handlePointerEnd(event: PointerEvent) {
@@ -457,11 +454,11 @@ export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWB
   }
 
   function zoomIn() {
-    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1.35, undefined, bounds), 0.28);
+    smoothZoomTo(computeZoomViewBox(targetViewBox ?? viewBox, 1.35, undefined, bounds, minViewBoxWidth));
   }
 
   function zoomOut() {
-    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1 / 1.35, undefined, bounds), 0.28);
+    smoothZoomTo(computeZoomViewBox(targetViewBox ?? viewBox, 1 / 1.35, undefined, bounds, minViewBoxWidth));
   }
 
   function resetView() {

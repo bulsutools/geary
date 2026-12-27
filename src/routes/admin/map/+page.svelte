@@ -28,7 +28,7 @@
   const registerWorkspaceActions = getContext<RegisterWorkspaceActions>(workspaceHeaderActions);
   onMount(() => registerWorkspaceActions(mapSaveControls));
 
-  type ToolMode = 'label' | 'select' | 'rect' | 'polygon' | 'path' | 'river' | 'gate' | 'building-entrance';
+  type ToolMode = 'label' | 'select' | 'transform' | 'rect' | 'polygon' | 'path' | 'river' | 'gate' | 'building-entrance';
   type PathGroup = 'main' | 'campus2' | 'river';
   type Selection =
     | { type: 'building'; id: string }
@@ -55,7 +55,7 @@
     type: FeatureType;
     detail?: string;
   }
-  type CreationTool = Exclude<ToolMode, 'select'>;
+  type CreationTool = Exclude<ToolMode, 'select' | 'transform'>;
   const drawingTools = [
     { id: 'rect', label: 'Rectangle', activeLabel: 'Draw rectangle', icon: 'M4 6h16v12H4z' },
     { id: 'polygon', label: 'Polygon', activeLabel: 'Draw polygon', icon: 'M12 3 21 9l-3.5 11h-11L3 9z' },
@@ -88,7 +88,7 @@
 
   const { data, form }: PageProps = $props();
   const activeBounds = $derived(parseViewBox(data.viewBox));
-  const viewport = createMapViewport(untrack(() => activeBounds));
+  const viewport = createMapViewport(untrack(() => activeBounds), { minViewBoxWidth: 40 });
   let previousCampusId = untrack(() => data.campus.id);
 
   function formatViewBox(vb: ViewBoxRect): string {
@@ -96,6 +96,8 @@
   }
 
   let tool = $state<ToolMode>('select');
+  let transformMode = $state<'scale' | 'warp'>('scale');
+  const isSelectOrTransform = $derived(tool === 'select' || tool === 'transform');
   let selection = $state<Selection>(null);
   let directoryQuery = $state('');
   let searchFromInspector = $state(false);
@@ -116,12 +118,28 @@
   let stagedFloors = $state('');
   let stagedSummary = $state('');
   const stagedPaths = $state<Record<PathGroup, string[]>>({ main: [], campus2: [], river: [] });
+  let stagedPerimeterPath = $state('');
+  let editingBoundaries = $state(false);
+  let addingBoundary = $state(false);
+  let boundaryDrag = $state<{ ring: number; vertex: number } | null>(null);
+  const boundaryRings = $derived(parseMultiSubpathPolygons(stagedPerimeterPath || data.perimeterPath) ?? []);
   const drawingLine = $derived(tool === 'path' || tool === 'river');
 
   function resetPaths() {
     stagedPaths.main = [...data.paths];
     stagedPaths.campus2 = [...data.campus2Paths];
     stagedPaths.river = [...data.waterPaths];
+    stagedPerimeterPath = data.perimeterPath;
+  }
+
+  function finishBoundaryPolygon() {
+    if (polyPoints.length < 3) return;
+    const nextRing = serializeVertices(polyPoints, true);
+    const current = (stagedPerimeterPath || data.perimeterPath).trim();
+    stagedPerimeterPath = current ? `${current} ${nextRing}` : nextRing;
+    polyPoints = [];
+    cursorPoint = null;
+    addingBoundary = false;
   }
 
   let undoStack = $state<HistorySnapshot[]>([]);
@@ -352,9 +370,12 @@
   });
 
   $effect(() => {
-    if (form?.createdBuildingId) {
-      pendingShape = null;
-      selectBuilding(form.createdBuildingId);
+    const createdId = form?.createdBuildingId;
+    if (createdId) {
+      untrack(() => {
+        pendingShape = null;
+        selectBuilding(createdId);
+      });
     } else if (form?.saved || form?.deleted) {
       pendingShape = null;
     }
@@ -593,6 +614,7 @@
   }
 
   const changedPaths = $derived({
+    ...(stagedPerimeterPath && stagedPerimeterPath !== data.perimeterPath ? { perimeterPath: stagedPerimeterPath } : {}),
     ...(JSON.stringify(stagedPaths.main) !== JSON.stringify(data.paths) ? { paths: stagedPaths.main } : {}),
     ...(JSON.stringify(stagedPaths.campus2) !== JSON.stringify(data.campus2Paths) ? { campus2Paths: stagedPaths.campus2 } : {}),
     ...(JSON.stringify(stagedPaths.river) !== JSON.stringify(data.waterPaths) ? { waterPaths: stagedPaths.river } : {}),
@@ -1061,6 +1083,11 @@
     const pt = clientPointToSvg(viewport.svgEl ?? null, event.clientX, event.clientY);
     if (!pt) return;
 
+    if (editingBoundaries && addingBoundary && pt) {
+      polyPoints = [...polyPoints, pt];
+      return;
+    }
+
     if (tool === 'rect') {
       rectStart = pt;
       rectCurrent = pt;
@@ -1117,6 +1144,16 @@
         labelRotation = Math.round(normalized * 10) / 10;
         return;
       }
+    }
+
+    if (boundaryDrag && pt) {
+      const updated = boundaryRings.map((ring, rIdx) =>
+        rIdx === boundaryDrag!.ring
+          ? ring.map((p, vIdx) => (vIdx === boundaryDrag!.vertex ? pt : p))
+          : ring,
+      );
+      stagedPerimeterPath = serializeMultiSubpathPolygons(updated);
+      return;
     }
 
     if (dragKind === 'vertex' && pt && editablePath && dragVertexIdx >= 0) {
@@ -1341,16 +1378,31 @@
     }
 
     if (tool === 'rect' && rectStart && pt) {
-      rectCurrent = pt;
+      if (event.shiftKey) {
+        const dx = pt.x - rectStart.x;
+        const dy = pt.y - rectStart.y;
+        const side = Math.max(Math.abs(dx), Math.abs(dy));
+        rectCurrent = {
+          x: rectStart.x + (dx < 0 ? -side : side),
+          y: rectStart.y + (dy < 0 ? -side : side),
+        };
+      } else {
+        rectCurrent = pt;
+      }
       return;
     }
 
-    if (tool === 'select') {
+    if (isSelectOrTransform || editingBoundaries) {
       viewport.handlePointerMove(event);
     }
   }
 
   function handleCanvasPointerUp(event: PointerEvent) {
+    if (boundaryDrag) {
+      boundaryDrag = null;
+      return;
+    }
+
     if (dragKind) {
       if (
         dragSnapshot &&
@@ -1384,7 +1436,7 @@
       return;
     }
 
-    if (tool === 'select') {
+    if (isSelectOrTransform || editingBoundaries) {
       viewport.handlePointerEnd(event);
     }
   }
@@ -1552,10 +1604,105 @@
           />
         </div>
       {/if}
+      {#if editingBoundaries}
+        <div role="group" aria-label="Boundary editor controls" class="flex flex-wrap items-center gap-1.5">
+          {#if addingBoundary}
+            <Button.Root
+              type="button"
+              disabled={polyPoints.length < 3}
+              onclick={finishBoundaryPolygon}
+              class={`${toolButton} ${activeTool}`}
+            >
+              Finish Boundary ({polyPoints.length})
+            </Button.Root>
+            <Button.Root
+              type="button"
+              onclick={() => {
+                polyPoints = [];
+                cursorPoint = null;
+                addingBoundary = false;
+              }}
+              class={`${toolButton} ${inactiveTool}`}
+            >
+              Cancel
+            </Button.Root>
+          {:else}
+            <Button.Root
+              type="button"
+              onclick={() => {
+                polyPoints = [];
+                cursorPoint = null;
+                addingBoundary = true;
+              }}
+              class={`${toolButton} ${inactiveTool}`}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M12 5v14M5 12h14" /></svg>
+              Add Boundary
+            </Button.Root>
+          {/if}
+          <Button.Root
+            type="button"
+            onclick={() => {
+              editingBoundaries = false;
+              addingBoundary = false;
+              boundaryDrag = null;
+              polyPoints = [];
+              cursorPoint = null;
+            }}
+            class={`${toolButton} ${activeTool}`}
+          >
+            Done
+          </Button.Root>
+        </div>
+      {:else}
       <Button.Root type="button" aria-pressed={tool === 'select'} onclick={() => setTool('select')} class={`${toolButton} ${tool === 'select' ? activeTool : inactiveTool}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m5 3 14 10-7 1.5-3 6z" /></svg>
         Select
       </Button.Root>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger
+          type="button"
+          aria-pressed={tool === 'transform'}
+          title="Transform selected shape"
+          class={`${toolButton} w-[124px] shrink-0 justify-between ${tool === 'transform' ? activeTool : inactiveTool}`}
+        >
+          <span class="inline-flex items-center gap-1.5">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M15 3h6v6M10 14 21 3" /></svg>
+            {tool === 'transform' ? (transformMode === 'scale' ? 'Scale' : 'Warp') : 'Transform'}
+          </span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 opacity-70"><path d="m6 9 6 6 6-6" /></svg>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content align="start" sideOffset={6} class="z-50 min-w-[140px] rounded-xl border border-border-subtle bg-surface-card p-1 shadow-lg">
+            <DropdownMenu.Item
+              textValue="Scale"
+              onSelect={() => {
+                transformMode = 'scale';
+                setTool('transform');
+              }}
+              class={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold outline-none hover:bg-canvas-paper ${tool === 'transform' && transformMode === 'scale' ? 'text-brand-crimson' : 'text-ink-primary'}`}
+            >
+              Scale
+              {#if tool === 'transform' && transformMode === 'scale'}
+                <span aria-hidden="true">✓</span>
+              {/if}
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              textValue="Warp"
+              onSelect={() => {
+                transformMode = 'warp';
+                setTool('transform');
+              }}
+              class={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold outline-none hover:bg-canvas-paper ${tool === 'transform' && transformMode === 'warp' ? 'text-brand-crimson' : 'text-ink-primary'}`}
+            >
+              Warp
+              {#if tool === 'transform' && transformMode === 'warp'}
+                <span aria-hidden="true">✓</span>
+              {/if}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
       <div role="group" aria-label="Draw shapes" class="ml-0.5 flex flex-wrap items-center gap-1.5 border-l border-border-subtle pl-2">
         {#each drawingTools as option (option.id)}
           <Button.Root type="button" aria-pressed={tool === option.id} title={option.activeLabel} onclick={() => setTool(option.id)} class={`${toolButton} ${tool === option.id ? activeTool : inactiveTool}`}>
@@ -1573,6 +1720,21 @@
         {/each}
       </div>
       <div role="group" aria-label="Edit history" class="ml-0.5 flex shrink-0 items-center gap-1.5 border-l border-border-subtle pl-2">
+        <Button.Root
+          type="button"
+          onclick={() => {
+            selection = null;
+            pendingShape = null;
+            if (!stagedPerimeterPath) stagedPerimeterPath = data.perimeterPath;
+            editingBoundaries = true;
+            addingBoundary = false;
+            setTool('select');
+          }}
+          class={`${toolButton} ${inactiveTool}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M4 6a2 2 0 0 1 2-2h2m8 0h2a2 2 0 0 1 2 2v2m0 8v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M12 4v16M4 12h16" /></svg>
+          Edit boundaries
+        </Button.Root>
         <Button.Root type="button" aria-label="Undo" title="Undo" disabled={!undoStack.length} onclick={undo} class={`${toolButton} ${inactiveTool} size-9 justify-center p-0`}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m9 5-5 5 5 5m-5-5h10a5 5 0 0 1 0 10h-2" /></svg>
         </Button.Root>
@@ -1580,6 +1742,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h2" /></svg>
         </Button.Root>
       </div>
+      {/if}
     </div>
 
   <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={() => async ({ update, result }) => {
@@ -2127,7 +2290,7 @@
         role="application"
         aria-label="Interactive campus map editor"
         viewBox={formatViewBox(viewport.viewBox)}
-        class={`h-full w-full touch-none select-none ${tool === 'select' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`}
+        class={`h-full w-full touch-none select-none ${isSelectOrTransform ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'}`}
         onclickcapture={placeLabel}
         onpointerdown={handleCanvasPointerDown}
         onpointermove={handleCanvasPointerMove}
@@ -2139,7 +2302,15 @@
           viewport.handlePointerEnd(e);
         }}
       >
-        <path d={data.perimeterPath} fill="var(--color-canvas-paper)" stroke="var(--color-border-strong)" stroke-width="2.5" />
+        <path
+          d={stagedPerimeterPath || data.perimeterPath}
+          fill="var(--color-canvas-paper)"
+          stroke={editingBoundaries ? 'var(--color-brand-crimson)' : 'var(--color-border-strong)'}
+          stroke-width={editingBoundaries ? '3' : '2.5'}
+          stroke-dasharray={editingBoundaries ? '6 4' : undefined}
+        />
+
+        <g class={editingBoundaries ? 'pointer-events-none opacity-30' : ''}>
 
         <g fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
           {@render editableLines('river')}
@@ -2189,14 +2360,14 @@
             role="button"
             tabindex="-1"
             aria-label={`Select building ${b.name}`}
-            class={tool === 'select' ? `group ${active ? 'cursor-move' : 'cursor-pointer'}` : ''}
+            class={isSelectOrTransform ? `group ${active ? 'cursor-move' : 'cursor-pointer'}` : ''}
             onpointerdown={(e) => {
-              if (tool === 'select' && active) {
+              if (isSelectOrTransform && active) {
                 beginMoveActiveShape(e);
               }
             }}
             onclick={(e) => {
-              if (tool === 'select') {
+              if (isSelectOrTransform) {
                 e.stopPropagation();
                 selectBuilding(b.id);
               }
@@ -2211,7 +2382,7 @@
               stroke={active ? 'var(--color-brand-crimson)' : 'var(--color-border-strong)'}
               stroke-width={active ? '2.5' : '1.5'}
               stroke-linejoin="round"
-              class={tool === 'select' ? 'transition-colors group-hover:fill-brand-crimson-wash group-hover:stroke-brand-crimson' : ''}
+              class={isSelectOrTransform ? 'transition-colors group-hover:fill-brand-crimson-wash group-hover:stroke-brand-crimson' : ''}
             />
             <text
               x={bx}
@@ -2338,12 +2509,18 @@
         {/if}
 
         <!-- Active vertex handles & center pin -->
-        {#if selectedBounds}
+        {#if selectedBounds && tool === 'transform'}
+          {@const selZoom = viewport.viewBox.width / Math.max(1, activeBounds.width)}
+          {@const selScale = Math.max(0.2, Math.min(1, Math.pow(selZoom, 0.55)))}
+          {@const selHandle = 7 * selScale}
+          {@const selHalf = selHandle / 2}
+          {@const selStick = 20 * selScale}
+          {@const selRotR = 5 * selScale}
           {@const rotX = (selectedBounds.minX + selectedBounds.maxX) / 2}
-          {@const rotY = selectedBounds.minY - 22}
+          {@const rotY = selectedBounds.minY - selStick}
           {@const rotDeg = (selectedRotation * 180) / Math.PI}
           <g transform={`rotate(${rotDeg} ${selectedBounds.cx} ${selectedBounds.cy})`}>
-            {#if !editablePath}
+            {#if transformMode === 'scale'}
               <rect
                 x={selectedBounds.minX}
                 y={selectedBounds.minY}
@@ -2351,46 +2528,46 @@
                 height={selectedBounds.maxY - selectedBounds.minY}
                 fill="none"
                 stroke="var(--color-brand-crimson)"
-                stroke-width="1.2"
-                stroke-dasharray="4 3"
+                stroke-width={1.2 * selScale}
+                stroke-dasharray={`${4 * selScale} ${3 * selScale}`}
                 pointer-events="none"
               />
+              {#each selectedTransformHandles as handle (handle.id)}
+                <rect
+                  role="presentation"
+                  x={handle.x - selHalf}
+                  y={handle.y - selHalf}
+                  width={selHandle}
+                  height={selHandle}
+                  rx={1.5 * selScale}
+                  fill="#fff"
+                  stroke="var(--color-brand-crimson)"
+                  stroke-width={1.5 * selScale}
+                  class={handle.cursor}
+                  onpointerdown={(e) => startSelectedScale(e, handle.id)}
+                >
+                  <title>Resize shape (hold Shift on corners to keep aspect ratio)</title>
+                </rect>
+              {/each}
             {/if}
-            {#each selectedTransformHandles as handle (handle.id)}
-              <rect
-                role="presentation"
-                x={handle.x - 4}
-                y={handle.y - 4}
-                width="8"
-                height="8"
-                rx="1.5"
-                fill="#fff"
-                stroke="var(--color-brand-crimson)"
-                stroke-width="1.5"
-                class={handle.cursor}
-                onpointerdown={(e) => startSelectedScale(e, handle.id)}
-              >
-                <title>Resize shape (hold Shift on corners to keep aspect ratio)</title>
-              </rect>
-            {/each}
             <line
               x1={rotX}
               y1={selectedBounds.minY}
               x2={rotX}
               y2={rotY}
               stroke="var(--color-brand-crimson)"
-              stroke-width="1.5"
-              stroke-dasharray="3 2"
+              stroke-width={1.5 * selScale}
+              stroke-dasharray={`${3 * selScale} ${2 * selScale}`}
               pointer-events="none"
             />
             <circle
               role="presentation"
               cx={rotX}
               cy={rotY}
-              r="6"
+              r={selRotR}
               fill="#fff"
               stroke="var(--color-brand-crimson)"
-              stroke-width="2"
+              stroke-width={2 * selScale}
               class="cursor-grab active:cursor-grabbing"
               onpointerdown={startSelectedRotate}
             >
@@ -2398,7 +2575,8 @@
             </circle>
           </g>
         {/if}
-        {#if editablePath}
+        {#if editablePath && tool === 'transform' && transformMode === 'warp'}
+          {@const vScale = Math.max(0.2, Math.min(1, Math.pow(viewport.viewBox.width / Math.max(1, activeBounds.width), 0.55)))}
           {#each editablePath.points as pt, idx (idx)}
             {@const nextIdx = (idx + 1) % editablePath.points.length}
             {#if editablePath.closed || nextIdx !== 0}
@@ -2407,10 +2585,10 @@
                 role="presentation"
                 cx={(pt.x + nextPt.x) / 2}
                 cy={(pt.y + nextPt.y) / 2}
-                r="4"
+                r={3.5 * vScale}
                 fill="var(--color-surface-card)"
                 stroke="var(--color-brand-crimson)"
-                stroke-width="1.5"
+                stroke-width={1.25 * vScale}
                 class="cursor-copy opacity-75 hover:opacity-100"
                 onpointerdown={(e) => {
                   e.stopPropagation();
@@ -2422,10 +2600,10 @@
               role="presentation"
               cx={pt.x}
               cy={pt.y}
-              r="5.5"
+              r={4.5 * vScale}
               fill="#fff"
               stroke="var(--color-brand-crimson)"
-              stroke-width="2"
+              stroke-width={1.5 * vScale}
               class="cursor-move"
               onpointerdown={(e) => {
                 e.stopPropagation();
@@ -2493,8 +2671,12 @@
           </text>
 
           {#if pendingBounds}
+            {@const pendScale = Math.max(0.2, Math.min(1, Math.pow(viewport.viewBox.width / Math.max(1, activeBounds.width), 0.55)))}
+            {@const pendHandle = 8 * pendScale}
+            {@const pendHalf = pendHandle / 2}
+            {@const pendStick = 22 * pendScale}
             {@const rotX = (pendingBounds.minX + pendingBounds.maxX) / 2}
-            {@const rotY = pendingBounds.minY - 22}
+            {@const rotY = pendingBounds.minY - pendStick}
             {@const rotDeg = (pendingRotation * 180) / Math.PI}
             <g transform={`rotate(${rotDeg} ${pendingBounds.cx} ${pendingBounds.cy})`}>
               <rect
@@ -2504,8 +2686,8 @@
                 height={pendingBounds.maxY - pendingBounds.minY}
                 fill="none"
                 stroke="var(--color-brand-crimson)"
-                stroke-width="1"
-                stroke-dasharray="4 3"
+                stroke-width={1 * pendScale}
+                stroke-dasharray={`${4 * pendScale} ${3 * pendScale}`}
                 class="pointer-events-none"
               />
               <line
@@ -2514,17 +2696,17 @@
                 x2={rotX}
                 y2={rotY}
                 stroke="var(--color-brand-crimson)"
-                stroke-width="1"
+                stroke-width={1 * pendScale}
                 class="pointer-events-none"
               />
               <circle
                 role="presentation"
                 cx={rotX}
                 cy={rotY}
-                r="4.5"
+                r={4.5 * pendScale}
                 fill="#fff"
                 stroke="var(--color-brand-crimson)"
-                stroke-width="1.5"
+                stroke-width={1.5 * pendScale}
                 class="cursor-grab active:cursor-grabbing"
                 onpointerdown={startPendingRotate}
               />
@@ -2533,7 +2715,7 @@
                   role="presentation"
                   cx={z.x}
                   cy={z.y}
-                  r="10"
+                  r={10 * pendScale}
                   fill="transparent"
                   class="cursor-grab active:cursor-grabbing"
                   onpointerdown={startPendingRotate}
@@ -2542,13 +2724,13 @@
               {#each pendingTransformHandles as h (h.id)}
                 <rect
                   role="presentation"
-                  x={h.x - 4}
-                  y={h.y - 4}
-                  width="8"
-                  height="8"
+                  x={h.x - pendHalf}
+                  y={h.y - pendHalf}
+                  width={pendHandle}
+                  height={pendHandle}
                   fill="#fff"
                   stroke="var(--color-brand-crimson)"
-                  stroke-width="1.5"
+                  stroke-width={1.5 * pendScale}
                   class={h.cursor}
                   onpointerdown={(e) => {
                     if (!pendingParsed || !pendingBounds) return;
@@ -2652,6 +2834,59 @@
               stroke="#fff"
               stroke-width="1.5"
             />
+          {/each}
+        {/if}
+        </g>
+
+        {#if editingBoundaries}
+          {@const bScale = Math.max(0.25, Math.min(1, Math.pow(viewport.viewBox.width / Math.max(1, activeBounds.width), 0.55)))}
+          {#each boundaryRings as ring, rIdx (rIdx)}
+            {#each ring as pt, vIdx (vIdx)}
+              {@const nextPt = ring[(vIdx + 1) % ring.length]!}
+              <circle
+                role="presentation"
+                cx={(pt.x + nextPt.x) / 2}
+                cy={(pt.y + nextPt.y) / 2}
+                r={3.5 * bScale}
+                fill="var(--color-surface-card)"
+                stroke="var(--color-brand-crimson)"
+                stroke-width={1.25 * bScale}
+                class="cursor-copy opacity-80 hover:opacity-100"
+                onpointerdown={(e) => {
+                  e.stopPropagation();
+                  const next = boundaryRings.map((r, ri) =>
+                    ri === rIdx
+                      ? [...r.slice(0, vIdx + 1), { x: (pt.x + nextPt.x) / 2, y: (pt.y + nextPt.y) / 2 }, ...r.slice(vIdx + 1)]
+                      : r,
+                  );
+                  stagedPerimeterPath = serializeMultiSubpathPolygons(next);
+                }}
+              />
+              <circle
+                role="presentation"
+                cx={pt.x}
+                cy={pt.y}
+                r={5 * bScale}
+                fill="#fff"
+                stroke="var(--color-brand-crimson)"
+                stroke-width={1.75 * bScale}
+                class="cursor-move"
+                onpointerdown={(e) => {
+                  e.stopPropagation();
+                  boundaryDrag = { ring: rIdx, vertex: vIdx };
+                }}
+                ondblclick={(e) => {
+                  e.stopPropagation();
+                  if (ring.length <= 3) return;
+                  const next = boundaryRings.map((r, ri) =>
+                    ri === rIdx ? r.filter((_, vi) => vi !== vIdx) : r,
+                  );
+                  stagedPerimeterPath = serializeMultiSubpathPolygons(next);
+                }}
+              >
+                <title>Drag to move vertex (double-click to remove)</title>
+              </circle>
+            {/each}
           {/each}
         {/if}
       </svg>

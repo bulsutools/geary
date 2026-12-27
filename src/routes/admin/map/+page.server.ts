@@ -327,6 +327,7 @@ export const actions: Actions = {
         updatedGates?: Array<{ id: number; name: string; x: number; y: number; kind?: 'gate' | 'building-entrance' }>;
         deletedGateIds?: number[];
         labels?: unknown;
+        perimeterPath?: string;
         paths?: string[];
         campus2Paths?: string[];
         waterPaths?: string[];
@@ -377,10 +378,16 @@ export const actions: Actions = {
         await deleteMapGate(id, actor, platform?.env);
       }
 
-      if (payload.paths !== undefined || payload.campus2Paths !== undefined || payload.waterPaths !== undefined) {
+      if (
+        payload.perimeterPath !== undefined ||
+        payload.paths !== undefined ||
+        payload.campus2Paths !== undefined ||
+        payload.waterPaths !== undefined
+      ) {
         await updateMapConfigPaths(
           {
             campusId,
+            perimeterPath: payload.perimeterPath,
             paths: payload.paths,
             campus2Paths: payload.campus2Paths,
             waterPaths: payload.waterPaths,
