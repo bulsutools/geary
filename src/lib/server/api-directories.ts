@@ -1,6 +1,9 @@
 import { cellText, toDirectoryRow, type DirectoryCell, type DirectoryColumn, type DirectoryRow } from '#lib/directory-columns';
 import type { DirectoryLink, DirectorySource } from '#lib/directory-schema';
+import { buildWeakEtag, MAX_API_QUERY_LENGTH } from '#lib/server/api';
 import type { DirectoryWithLayout } from '#lib/server/repositories/directories';
+
+export { buildWeakEtag };
 
 export type ApiFieldType = 'string' | 'number' | 'boolean' | 'enum' | 'date' | 'url' | 'contact_map';
 
@@ -257,16 +260,6 @@ function isoDate(date: Date): string {
   return Number.isNaN(parsed.getTime()) ? new Date(0).toISOString().slice(0, 10) : parsed.toISOString().slice(0, 10);
 }
 
-/** Deterministic lightweight ETag safe for Cloudflare Workers and Node/Bun runtimes. */
-export function buildWeakEtag(payload: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `W/"${payload.length.toString(16)}-${(hash >>> 0).toString(16)}"`;
-}
-
 export function serializeDirectorySummary(directory: DirectoryWithLayout): ApiDirectorySummary {
   const rows = publicRows(directory);
   const fields = buildFields(directory, rows);
@@ -315,6 +308,9 @@ export function parseDirectoryQueryParams(
   directory: DirectoryWithLayout,
 ): { ok: true; options: DirectoryQueryOptions } | { ok: false; error: string } {
   const q = url.searchParams.get('q')?.trim() ?? '';
+  if (q.length > MAX_API_QUERY_LENGTH) {
+    return { ok: false, error: `Search query too long (max ${MAX_API_QUERY_LENGTH} characters).` };
+  }
   const limitRaw = url.searchParams.get('limit')?.trim();
   const offsetRaw = url.searchParams.get('offset')?.trim();
 

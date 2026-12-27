@@ -1,7 +1,6 @@
 import type { RequestHandler } from './$types';
-import { apiError, apiJson, apiOptions } from '#lib/server/api';
+import { apiCachedJson, apiError, apiOptions, checkApiRateLimit } from '#lib/server/api';
 import {
-  buildWeakEtag,
   isDirectoryApiExposed,
   serializeDirectorySchema,
 } from '#lib/server/api-directories';
@@ -10,7 +9,9 @@ import { loadDirectoryBySlugFromDb } from '#lib/server/repositories/directories'
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
-export const GET: RequestHandler = async ({ params, platform, url }) => {
+export const GET: RequestHandler = async ({ params, platform, url, request, getClientAddress }) => {
+  const limited = checkApiRateLimit(request, 'v1', getClientAddress);
+  if (limited) return limited;
   try {
     const directory = await loadDirectoryBySlugFromDb(params.slug, platform?.env, false);
     if (!directory || !isDirectoryApiExposed(directory)) {
@@ -18,7 +19,7 @@ export const GET: RequestHandler = async ({ params, platform, url }) => {
     }
 
     const payload = serializeDirectorySchema(directory);
-    return apiJson(payload, 200, { etag: buildWeakEtag(JSON.stringify(payload)) });
+    return apiCachedJson(payload, request);
   } catch (err) {
     logServerError(err, {
       scope: 'api.v1.directories.schema.GET',

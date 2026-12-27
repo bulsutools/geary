@@ -5,13 +5,16 @@ import {
   type CalendarApiResponse,
   type CalendarCategory,
 } from '#lib/calendar-types';
-import { apiError, apiJson, apiOptions } from '#lib/server/api';
+import { apiCachedJson, apiError, apiOptions, checkApiRateLimit, MAX_API_QUERY_LENGTH } from '#lib/server/api';
 import { logServerError } from '#lib/server/log';
 import { loadCalendarDataset } from '#lib/server/repositories/calendar';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
-export const GET: RequestHandler = async ({ url, platform }) => {
+export const GET: RequestHandler = async ({ url, platform, request, getClientAddress }) => {
+  const limited = checkApiRateLimit(request, 'v1', getClientAddress);
+  if (limited) return limited;
+
   const rawCategories = url.searchParams
     .getAll('category')
     .flatMap((v) => v.split(','))
@@ -31,9 +34,13 @@ export const GET: RequestHandler = async ({ url, platform }) => {
     return apiError(`Invalid month: ${month}`, 400);
   }
 
+  const q = url.searchParams.get('q') ?? '';
+  if (q.trim().length > MAX_API_QUERY_LENGTH) {
+    return apiError(`Search query too long (max ${MAX_API_QUERY_LENGTH} characters).`, 400);
+  }
+
   try {
     const dataset = await loadCalendarDataset(platform?.env);
-    const q = url.searchParams.get('q') ?? '';
     let events =
       categories.length > 0 || q.trim()
         ? filterCalendarEvents(dataset.events, q, categories)
@@ -49,7 +56,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
       events,
     };
 
-    return apiJson(payload);
+    return apiCachedJson(payload, request);
   } catch (err) {
     logServerError(err, { scope: 'api.v1.calendar.GET', route: url.pathname });
     return apiError('Calendar service temporarily unavailable', 503);
