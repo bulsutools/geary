@@ -1,16 +1,18 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
   import { CAMPUS_MAP_DATA_ATTRIBUTION as mapAttribution } from '#lib/map-attribution';
   import type { CampusBuilding, MapApiResponse } from '#lib/map-types';
   import {
-    DEFAULT_MAP_VIEWBOX,
+    parseViewBox,
     searchCampusLocations,
     type MapSearchMatch,
     type ViewBoxRect,
   } from '#lib/map-search';
   import BuildingInspector from './campus-map/BuildingInspector.svelte';
   import CampusMapSearch from './campus-map/CampusMapSearch.svelte';
+  import CampusSwitcher from './campus-map/CampusSwitcher.svelte';
   import { createMapViewport } from './campus-map/viewport.svelte';
 
   import type { ResourceAction } from '#lib/resource-links';
@@ -45,13 +47,33 @@
   let hoveredBuildingId = $state<string | null>(null);
   let mapContainerEl: HTMLElement | undefined = $state();
 
-  const viewport = createMapViewport();
+  const activeBounds = $derived(parseViewBox(map.viewBox));
+  const viewport = createMapViewport(untrack(() => activeBounds));
+  const roadPaths = $derived(map.paths.map(viewport.roadPath));
+  const campus2RoadPaths = $derived(map.campus2Paths.map(viewport.roadPath));
+  let previousCampusId = untrack(() => map.campus.id);
+
+  $effect(() => {
+    const nextBounds = activeBounds;
+    const nextCampusId = map.campus.id;
+    untrack(() => {
+      viewport.setBounds(nextBounds);
+      if (nextCampusId !== previousCampusId) {
+        previousCampusId = nextCampusId;
+        selectedBuildingId = null;
+        highlightedLocationId = null;
+        query = '';
+      }
+    });
+  });
 
   $effect(() => {
     const svg = viewport.svgEl;
     if (!svg) return;
     return viewport.attachWheelAndTouch(svg);
   });
+
+  const hasInteractiveBuildings = $derived(buildingById.size > 0);
 
   const selectedBuilding = $derived(
     selectedBuildingId ? (buildingById.get(selectedBuildingId) ?? null) : null,
@@ -71,9 +93,14 @@
 
   const isAtDefaultView = $derived(
     !viewport.isZoomed &&
-      viewport.viewBox.x === DEFAULT_MAP_VIEWBOX.x &&
-      viewport.viewBox.y === DEFAULT_MAP_VIEWBOX.y,
+      viewport.viewBox.x === activeBounds.x &&
+      viewport.viewBox.y === activeBounds.y,
   );
+
+  function handleSelectCampus(nextCampusId: string) {
+    const href = nextCampusId === 'main' ? '/map' : `/map?${new URLSearchParams({ campus: nextCampusId })}`;
+    void goto(href);
+  }
 
   function selectBuilding(
     buildingId: string,
@@ -146,14 +173,14 @@
 
 <section
   bind:this={mapContainerEl}
-  aria-label="Interactive BulSU Malolos Main Campus Map"
+  aria-label={`Interactive BulSU ${map.campus.name} Map`}
   class="relative h-full w-full overflow-hidden bg-surface-subtle select-none"
 >
   <svg
     bind:this={viewport.svgEl}
     viewBox={formatViewBox(viewport.viewBox)}
     role="group"
-    aria-label="Interactive 2D map of BulSU Malolos Main Campus buildings and pathways"
+    aria-label={`Interactive 2D map of BulSU ${map.campus.name} buildings and pathways`}
     onpointerdown={viewport.handlePointerDown}
     onpointermove={viewport.handlePointerMove}
     onpointerup={viewport.handlePointerEnd}
@@ -171,6 +198,22 @@
       stroke-width="2.5"
       style="pointer-events: none"
     />
+
+    {#if map.waterPaths?.length}
+      <g
+        fill="none"
+        stroke="#38bdf8"
+        stroke-opacity="0.32"
+        stroke-width="22"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        style="pointer-events: none"
+      >
+        {#each map.waterPaths as d, index (`water-${index}`)}
+          <path {d} />
+        {/each}
+      </g>
+    {/if}
 
     {#each map.parks as park (`${park.name}-fill`)}
       <path
@@ -190,11 +233,11 @@
       stroke-linejoin="round"
       style="pointer-events: none"
     >
-      {#each map.paths as d, index (index)}
+      {#each roadPaths as d, index (index)}
         <path {d} />
       {/each}
       {#if map.showCampus2}
-        {#each map.campus2Paths as d, index (`c2-${index}`)}
+        {#each campus2RoadPaths as d, index (`c2-${index}`)}
           <path {d} />
         {/each}
       {/if}
@@ -208,11 +251,11 @@
       stroke-linejoin="round"
       style="pointer-events: none"
     >
-      {#each map.paths as d, index (index)}
+      {#each roadPaths as d, index (index)}
         <path {d} />
       {/each}
       {#if map.showCampus2}
-        {#each map.campus2Paths as d, index (`c2-${index}`)}
+        {#each campus2RoadPaths as d, index (`c2-${index}`)}
           <path {d} />
         {/each}
       {/if}
@@ -392,18 +435,29 @@
     </g>
   </svg>
 
-  <div class="pointer-events-none absolute inset-0 z-20 flex flex-col lg:right-auto lg:bottom-12 lg:w-[392px] lg:gap-2.5 lg:p-4 xl:w-[412px]">
-    <div class="pointer-events-auto shrink-0 p-3 pb-0 lg:p-0">
-      <CampusMapSearch
-        {query}
-        matches={searchMatches}
-        onQueryChange={handleQueryChange}
-        onSelectMatch={handleSelectMatch}
-        onClear={handleClearSearch}
-      />
+  <div class="pointer-events-none absolute inset-0 z-20 flex flex-col lg:right-auto lg:bottom-12 lg:w-[412px] lg:gap-2.5 lg:p-4 xl:w-[432px]">
+    <div class="pointer-events-auto flex shrink-0 items-start gap-2 p-3 pb-0 lg:p-0">
+      <div class="min-w-0 flex-1">
+        <CampusMapSearch
+          {query}
+          matches={searchMatches}
+          onQueryChange={handleQueryChange}
+          onSelectMatch={handleSelectMatch}
+          onClear={handleClearSearch}
+        />
+      </div>
+      {#if map.campuses.length > 1}
+        <CampusSwitcher
+          campuses={map.campuses}
+          value={map.campus.id}
+          onSelect={handleSelectCampus}
+        />
+      {/if}
     </div>
 
     <BuildingInspector
+      campus={map.campus}
+      {hasInteractiveBuildings}
       {locationDocuments}
       {relationships}
       {officeContacts}

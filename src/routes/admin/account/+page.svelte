@@ -1,8 +1,5 @@
 <script lang="ts">
   import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
-  let formDirty = $state(false);
-  let formSubmitting = $state(false);
-  useUnsavedChangesGuard(() => formDirty, { isBypassed: () => formSubmitting });
   import { Button } from 'bits-ui';
   import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
@@ -13,6 +10,12 @@
   let position = $state('');
   let saving = $state(false);
   let savedNotice = $state(false);
+
+  useUnsavedChangesGuard(() =>
+    firstName !== data.profile.firstName ||
+    lastName !== data.profile.lastName ||
+    position !== data.profile.position,
+  );
 
   $effect(() => {
     firstName = data.profile.firstName;
@@ -30,7 +33,7 @@
     </p>
   {/if}
 
-  <form oninput={() => (formDirty = true)} onsubmit={() => (formSubmitting = true)}
+  <form
     method="POST"
     use:enhance={() => {
       saving = true;

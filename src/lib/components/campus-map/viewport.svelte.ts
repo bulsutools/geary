@@ -7,6 +7,7 @@ import {
   type ViewBoxRect,
 } from '#lib/map-search';
 import type { CampusBuilding } from '#lib/map-types';
+import { roadForCanvas } from '#lib/map-editor';
 import { animateValue, type AnimationControl } from '#lib/animate';
 
 const INERTIA_FRICTION = 0.92; // per 16ms frame
@@ -63,10 +64,12 @@ function clientToViewBoxPoint(
   };
 }
 
-export function createMapViewport() {
-  let viewBox = $state<ViewBoxRect>(DEFAULT_MAP_VIEWBOX);
+export function createMapViewport(initialBounds: ViewBoxRect = DEFAULT_MAP_VIEWBOX) {
+  let bounds = $state<ViewBoxRect>(initialBounds);
+  let viewBox = $state<ViewBoxRect>(initialBounds);
   let isDragging = $state(false);
   let svgEl: SVGSVGElement | undefined = $state();
+  let canvasAspect = $state(0);
 
   const activePointers = new Map<number, { x: number; y: number }>();
   let gesture: GestureState | null = null;
@@ -77,7 +80,7 @@ export function createMapViewport() {
   let wheelLastTime = 0;
   let inertiaRaf: number | undefined;
 
-  const isZoomed = $derived(viewBox.width < DEFAULT_MAP_VIEWBOX.width - 1);
+  const isZoomed = $derived(viewBox.width < bounds.width - 1);
 
   function stopMotion() {
     focusAnimation?.stop();
@@ -180,7 +183,7 @@ export function createMapViewport() {
       const dxPx = currentVx * dt;
       const dyPx = currentVy * dt;
 
-      viewBox = computePanViewBox(viewBox, dxPx, dyPx, rect);
+      viewBox = computePanViewBox(viewBox, dxPx, dyPx, rect, bounds);
 
       const decay = Math.pow(INERTIA_FRICTION, dt / 16);
       currentVx *= decay;
@@ -197,6 +200,10 @@ export function createMapViewport() {
   }
 
   function attachWheelAndTouch(svg: SVGSVGElement): () => void {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) canvasAspect = entry.contentRect.width / entry.contentRect.height;
+    });
+    observer.observe(svg);
     function handleWheel(event: WheelEvent) {
       event.preventDefault();
       if (focusAnimation) {
@@ -221,7 +228,7 @@ export function createMapViewport() {
       const focal = clientToViewBoxPoint(svg, event.clientX, event.clientY, base);
       if (!focal) return;
 
-      const nextTarget = computeZoomViewBox(base, factor, focal);
+      const nextTarget = computeZoomViewBox(base, factor, focal, bounds);
       if (prefersReducedMotion()) {
         stopMotion();
         viewBox = nextTarget;
@@ -240,6 +247,7 @@ export function createMapViewport() {
     svg.addEventListener('touchmove', preventTouchScroll, { passive: false });
 
     return () => {
+      observer.disconnect();
       stopMotion();
       svg.removeEventListener('wheel', handleWheel);
       svg.removeEventListener('touchmove', preventTouchScroll);
@@ -309,6 +317,7 @@ export function createMapViewport() {
           gesture.startP2,
           cur1,
           cur2,
+          bounds,
         ),
       );
       return;
@@ -336,7 +345,7 @@ export function createMapViewport() {
       gesture.samples.shift();
     }
 
-    updateViewBox(computePanViewBox(gesture.startViewBox, dxPx, dyPx, rect));
+    updateViewBox(computePanViewBox(gesture.startViewBox, dxPx, dyPx, rect, bounds));
   }
 
   function handlePointerEnd(event: PointerEvent) {
@@ -432,16 +441,31 @@ export function createMapViewport() {
     return true;
   }
 
+  function setBounds(nextBounds: ViewBoxRect) {
+    const same =
+      bounds.x === nextBounds.x &&
+      bounds.y === nextBounds.y &&
+      bounds.width === nextBounds.width &&
+      bounds.height === nextBounds.height;
+    bounds = nextBounds;
+    if (!same) {
+      stopMotion();
+      gesture = null;
+      isDragging = false;
+      viewBox = nextBounds;
+    }
+  }
+
   function zoomIn() {
-    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1.35), 0.28);
+    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1.35, undefined, bounds), 0.28);
   }
 
   function zoomOut() {
-    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1 / 1.35), 0.28);
+    glideTo(computeZoomViewBox(targetViewBox ?? viewBox, 1 / 1.35, undefined, bounds), 0.28);
   }
 
   function resetView() {
-    glideTo(DEFAULT_MAP_VIEWBOX, 0.45);
+    glideTo(bounds, 0.45);
   }
 
   function focusBuilding(building: Pick<CampusBuilding, 'center'>) {
@@ -449,11 +473,14 @@ export function createMapViewport() {
     const offset = isDesktop
       ? { offsetXRatio: 0.14, offsetYRatio: 0 }
       : { offsetXRatio: 0, offsetYRatio: -0.16 };
-    const target = focusBuildingViewBox(building, 480, offset);
+    const target = focusBuildingViewBox(building, 480, offset, bounds);
     glideTo(target, 0.55);
   }
 
   return {
+    get bounds() {
+      return bounds;
+    },
     get viewBox() {
       return viewBox;
     },
@@ -469,6 +496,8 @@ export function createMapViewport() {
     set svgEl(el: SVGSVGElement | undefined) {
       svgEl = el;
     },
+    setBounds,
+    roadPath: (path: string) => roadForCanvas(path, bounds, canvasAspect),
     attachWheelAndTouch,
     zoomIn,
     zoomOut,

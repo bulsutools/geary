@@ -5,16 +5,26 @@
 
   const { data }: PageProps = $props();
 
-  const canonicalUrl = $derived(new URL('/map', data.siteOrigin).href);
+  const campus = $derived(data.map.campus);
+  const canonicalUrl = $derived.by(() => {
+    const u = new URL('/map', data.siteOrigin);
+    if (campus.id !== 'main') u.searchParams.set('campus', campus.id);
+    return u.href;
+  });
   const ogImageUrl = $derived(new URL('/og-image.png', data.siteOrigin).href);
+  const seoDescription = $derived(
+    campus.id === 'main'
+      ? 'Interactive 2D map of Bulacan State University Malolos Main Campus. Search offices, clinics, libraries, and student facilities to see which building they are in.'
+      : `Interactive 2D map of Bulacan State University ${campus.name} (${campus.municipality}).`,
+  );
 </script>
 
 <SeoHead
-  title="Main Campus - Geary"
-  description="Interactive 2D map of Bulacan State University Malolos Main Campus. Search offices, clinics, libraries, and student facilities to see which building they are in."
+  title={`${campus.name} - Geary`}
+  description={seoDescription}
   {canonicalUrl}
   {ogImageUrl}
 />
 
-<h1 class="sr-only">Main Campus</h1>
+<h1 class="sr-only">{campus.name}</h1>
 <CampusMap map={data.map} locationDocuments={data.locationDocuments} relationships={data.relationships} officeContacts={data.officeContacts} turnstileSiteKey={data.turnstileSiteKey} />

@@ -1,8 +1,5 @@
 <script lang="ts">
   import { useUnsavedChangesGuard } from '#lib/unsaved-changes.svelte';
-  let formDirty = $state(false);
-  let formSubmitting = $state(false);
-  useUnsavedChangesGuard(() => formDirty, { isBypassed: () => formSubmitting });
   import type { PageProps } from './$types';
   import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
   import SeoHead from '#lib/components/SeoHead.svelte';
@@ -23,6 +20,8 @@
   let verificationAttempt = $state(0);
   let submitting = $state(false);
   let submitError = $state('');
+  useUnsavedChangesGuard(() => Boolean(type || message || sourceUrl || name || email || privacyAccepted));
+
   function resetWidget() {
     token = '';
     verificationAttempt += 1;
@@ -58,7 +57,7 @@
       {#if form?.success}
         <p role="status" class="mb-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-ink-primary">Thank you. Your contribution has been received.</p>
       {/if}
-      <form oninput={() => (formDirty = true)} onsubmit={() => (formSubmitting = true)} method="POST" class="space-y-4" use:enhance={() => {
+      <form method="POST" class="space-y-4" use:enhance={() => {
         submitting = true;
         submitError = '';
         return async ({ result, update }) => {
@@ -68,7 +67,7 @@
               resetWidget();
               return;
             }
-            await update({ reset: false });
+            await update({ reset: false, navigate: false });
             if (result.type === 'success') { type = ''; message = ''; sourceUrl = ''; name = ''; email = ''; privacyAccepted = false; }
             resetWidget();
           } finally { submitting = false; }

@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { LOCATION_CATEGORY_LABELS, type LocationCategory } from '#lib/map-types';
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
@@ -22,8 +22,18 @@ const svgPathSchema = z
   .regex(/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/, 'SVG path contains unsupported characters.');
 
 
+function normalizeCampusId(raw?: string): string {
+  const trimmed = raw?.trim() ?? '';
+  return !trimmed || trimmed === 'default' ? 'main' : trimmed;
+}
+
+function campusConfigCandidates(campusId: string): string[] {
+  return campusId === 'main' ? ['main', 'default'] : [campusId];
+}
+
 const buildingCreateSchema = z.object({
   id: z.string().trim().regex(slugPattern, 'Building ID must use lowercase letters, numbers, and hyphens.'),
+  campusId: z.string().trim().regex(slugPattern).optional(),
   name: z.string().trim().min(1),
   shortLabel: z.string().trim().min(1),
   interactive: z.boolean(),
@@ -41,17 +51,20 @@ export async function createMapBuilding(
   runtimeEnv?: AdminRuntimeEnv,
 ) {
   const data = buildingCreateSchema.parse(input);
+  const campusId = normalizeCampusId(data.campusId);
   const db = await getDb(runtimeEnv);
   const [existing] = await db.select().from(mapBuildings).where(eq(mapBuildings.id, data.id)).limit(1);
   if (existing) throw new Error(`Building "${data.id}" already exists.`);
 
   const [maxRow] = await db
     .select({ maxSort: sql<number>`coalesce(max(${mapBuildings.sortOrder}), -1)` })
-    .from(mapBuildings);
+    .from(mapBuildings)
+    .where(inArray(mapBuildings.campusId, campusConfigCandidates(campusId)));
   const sortOrder = (maxRow?.maxSort ?? -1) + 1;
 
   await db.insert(mapBuildings).values({
     id: data.id,
+    campusId,
     name: data.name,
     shortLabel: data.shortLabel,
     interactive: data.interactive,
@@ -209,6 +222,7 @@ export async function deleteMapCollege(
 
 const mapParkSchema = z.object({
   id: z.number().int().positive().optional(),
+  campusId: z.string().trim().regex(slugPattern).optional(),
   name: z.string().trim().min(1),
   svgPath: svgPathSchema,
   centerX: z.number().finite(),
@@ -247,13 +261,16 @@ export async function upsertMapPark(
     return data.id;
   }
 
+  const campusId = normalizeCampusId(data.campusId);
   const [maxRow] = await db
     .select({ maxSort: sql<number>`coalesce(max(${mapParks.sortOrder}), -1)` })
-    .from(mapParks);
+    .from(mapParks)
+    .where(inArray(mapParks.campusId, campusConfigCandidates(campusId)));
   const sortOrder = (maxRow?.maxSort ?? -1) + 1;
   const [inserted] = await db
     .insert(mapParks)
     .values({
+      campusId,
       name: data.name,
       svgPath: data.svgPath,
       centerX: data.centerX,
@@ -293,6 +310,7 @@ export async function deleteMapPark(id: number, actorLogin: string, runtimeEnv?:
 
 const mapGateSchema = z.object({
   id: z.number().int().positive().optional(),
+  campusId: z.string().trim().regex(slugPattern).optional(),
   kind: z.enum(['gate', 'building-entrance']).optional(),
   name: z.string().trim().min(1),
   x: z.number().finite(),
@@ -326,13 +344,15 @@ export async function upsertMapGate(
     return data.id;
   }
 
+  const campusId = normalizeCampusId(data.campusId);
   const [maxRow] = await db
     .select({ maxSort: sql<number>`coalesce(max(${mapGates.sortOrder}), -1)` })
-    .from(mapGates);
+    .from(mapGates)
+    .where(inArray(mapGates.campusId, campusConfigCandidates(campusId)));
   const sortOrder = (maxRow?.maxSort ?? -1) + 1;
   const [inserted] = await db
     .insert(mapGates)
-    .values({ name: data.name, x: data.x, y: data.y, kind: data.kind ?? 'gate', sortOrder })
+    .values({ campusId, name: data.name, x: data.x, y: data.y, kind: data.kind ?? 'gate', sortOrder })
     .returning({ id: mapGates.id });
 
   const newId = inserted?.id ?? 0;
@@ -377,24 +397,38 @@ const mapLabelsSchema = z.array(z.object({
   })).min(1),
 })).refine((labels) => new Set(labels.map((label) => label.id)).size === labels.length, 'Duplicate label ID.');
 
-export async function updateMapLabels(input: unknown, actorLogin: string, runtimeEnv?: AdminRuntimeEnv) {
+export async function updateMapLabels(
+  input: unknown,
+  actorLogin: string,
+  runtimeEnv?: AdminRuntimeEnv,
+  rawCampusId?: string,
+) {
   const labels = mapLabelsSchema.parse(input);
+  const campusId = normalizeCampusId(rawCampusId);
   const db = await getDb(runtimeEnv);
-  await db.update(mapConfig).set({ labelsJson: JSON.stringify(labels) }).where(eq(mapConfig.id, 'default'));
+  const [existing] = await db
+    .select({ id: mapConfig.id })
+    .from(mapConfig)
+    .where(inArray(mapConfig.id, campusConfigCandidates(campusId)))
+    .limit(1);
+  if (!existing) throw new Error('Map configuration not found.');
+  await db.update(mapConfig).set({ labelsJson: JSON.stringify(labels) }).where(eq(mapConfig.id, existing.id));
   await recordAudit(db, {
     actorLogin,
     action: 'update',
     entityType: 'map_config',
-    entityId: 'default',
-    summary: `Updated campus map labels (${labels.length} labels)`,
+    entityId: existing.id,
+    summary: `Updated ${campusId} campus map labels (${labels.length} labels)`,
   });
   await invalidatePublicCaches(runtimeEnv);
 }
 
 const mapPathsSchema = z.object({
-  paths: z.array(svgPathSchema),
+  campusId: z.string().trim().regex(slugPattern).optional(),
+  paths: z.array(svgPathSchema).optional(),
   campus2Paths: z.array(svgPathSchema).optional(),
-});
+  waterPaths: z.array(svgPathSchema).optional(),
+}).refine((data) => data.paths || data.campus2Paths || data.waterPaths, 'No map paths provided.');
 
 export async function updateMapConfigPaths(
   input: z.input<typeof mapPathsSchema>,
@@ -402,14 +436,29 @@ export async function updateMapConfigPaths(
   runtimeEnv?: AdminRuntimeEnv,
 ) {
   const data = mapPathsSchema.parse(input);
+  const campusId = normalizeCampusId(data.campusId);
+  const matchCampusIds = campusConfigCandidates(campusId);
   const db = await getDb(runtimeEnv);
-  const [existing] = await db.select().from(mapConfig).where(eq(mapConfig.id, 'default')).limit(1);
+  const [existing] = await db
+    .select()
+    .from(mapConfig)
+    .where(inArray(mapConfig.id, matchCampusIds))
+    .limit(1);
   if (!existing) throw new Error('Map configuration not found.');
 
   await db.transaction(async (tx) => {
+    if (data.waterPaths) {
+      await tx.update(mapConfig)
+        .set({ waterPathsJson: JSON.stringify(data.waterPaths) })
+        .where(eq(mapConfig.id, existing.id));
+    }
     for (const [campus, paths] of [['main', data.paths], ['campus2', data.campus2Paths]] as const) {
       if (!paths) continue;
-      const previous = await tx.select().from(mapPaths).where(eq(mapPaths.campus, campus)).orderBy(asc(mapPaths.sortOrder));
+      const previous = await tx
+        .select()
+        .from(mapPaths)
+        .where(and(inArray(mapPaths.campusId, matchCampusIds), eq(mapPaths.campus, campus)))
+        .orderBy(asc(mapPaths.sortOrder));
       const remaining = new Map(previous.map((path) => [path.id, path]));
       // Reserve unchanged paths before assigning IDs to edited paths.
       const ids = paths.map((path) => {
@@ -423,8 +472,10 @@ export async function updateMapConfigPaths(
         const reused = previousAtIndex && remaining.has(previousAtIndex.id) ? previousAtIndex : [...remaining.values()][0];
         const id = unchangedId ?? reused?.id ?? crypto.randomUUID();
         if (!unchangedId) remaining.delete(id);
-        await tx.insert(mapPaths).values({ id, campus, svgPath: paths[index]!, sortOrder: index })
-          .onConflictDoUpdate({ target: mapPaths.id, set: { svgPath: paths[index]!, sortOrder: index } });
+        await tx
+          .insert(mapPaths)
+          .values({ id, campusId, campus, svgPath: paths[index]!, sortOrder: index })
+          .onConflictDoUpdate({ target: mapPaths.id, set: { campusId, svgPath: paths[index]!, sortOrder: index } });
       }
       for (const id of remaining.keys()) await tx.delete(mapPaths).where(eq(mapPaths.id, id));
     }
@@ -434,8 +485,12 @@ export async function updateMapConfigPaths(
     actorLogin,
     action: 'update',
     entityType: 'map_config',
-    entityId: 'default',
-    summary: `Updated campus walkway paths (${data.paths.length} paths)`,
+    entityId: existing.id,
+    summary: `Updated ${campusId} campus paths (${[
+      data.paths && `${data.paths.length} walkways`,
+      data.campus2Paths && `${data.campus2Paths.length} Campus 2 walkways`,
+      data.waterPaths && `${data.waterPaths.length} rivers`,
+    ].filter(Boolean).join(', ')})`,
   });
   await invalidatePublicCaches(runtimeEnv);
 }

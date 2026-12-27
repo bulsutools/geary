@@ -12,6 +12,10 @@ const migrationsWithoutReferences = new Set([
   '0036_remove_freshness_and_verification',
   '0037_resource_categories',
   '0038_map_labels',
+  '0039_review_state',
+  '0040_multi_campus_map',
+  '0041_campus_approach_roads',
+  '0042_campus_road_connections',
 ]);
 
 const db = await getDb();

@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import {
   CAMPUS_MAP_VIEWBOX,
   LOCATION_CATEGORY_LABELS,
@@ -8,6 +8,7 @@ import {
   type CampusGate,
   type CampusLocation,
   type CampusPark,
+  type CampusSummary,
   type LocationCategory,
   type MapApiResponse,
 } from '#lib/map-types';
@@ -21,6 +22,36 @@ import {
   mapParks,
   mapPaths,
 } from '#lib/server/db/schema';
+
+export class CampusNotFoundError extends Error {
+  readonly campusId: string;
+  constructor(campusId: string) {
+    super(`Campus not found: ${campusId}`);
+    this.name = 'CampusNotFoundError';
+    this.campusId = campusId;
+  }
+}
+
+function normalizeCampusId(id: string): string {
+  return id === 'default' || !id ? 'main' : id;
+}
+
+function campusMatchValues(campusId: string): string[] {
+  return campusId === 'main' ? ['main', 'default'] : [campusId];
+}
+
+function toCampusSummary(row: typeof mapConfig.$inferSelect): CampusSummary {
+  const id = normalizeCampusId(row.id);
+  return {
+    id,
+    name: row.name || 'Main Campus',
+    shortName: row.shortName || 'Main',
+    municipality: row.municipality || 'Malolos',
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
+    isPublished: row.isPublished !== false,
+  };
+}
 
 function parseStringArray(raw: string): string[] {
   try {
@@ -43,6 +74,7 @@ function hydrateBuilding(
 ): CampusBuilding {
   return {
     id: row.id,
+    campusId: normalizeCampusId(row.campusId),
     name: row.name,
     shortLabel: row.shortLabel,
     ...(row.interactive ? {} : { interactive: false }),
@@ -55,22 +87,64 @@ function hydrateBuilding(
   };
 }
 
-export async function loadMapDataset(runtimeEnv?: DbEnv, existingDb?: GearyDb): Promise<MapApiResponse> {
+export async function resolveBuildingCampusId(
+  buildingId: string,
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+): Promise<string | null> {
   const db = existingDb ?? (await getDb(runtimeEnv));
+  const [row] = await db
+    .select({ campusId: mapBuildings.campusId })
+    .from(mapBuildings)
+    .where(eq(mapBuildings.id, buildingId))
+    .limit(1);
+  return row ? normalizeCampusId(row.campusId) : null;
+}
 
-  const [configRow] = await db.select().from(mapConfig).limit(1);
-  if (!configRow) {
+export async function loadMapDataset(
+  runtimeEnv?: DbEnv,
+  existingDb?: GearyDb,
+  campusId = 'main',
+  options?: { includeUnpublished?: boolean },
+): Promise<MapApiResponse> {
+  const db = existingDb ?? (await getDb(runtimeEnv));
+  const targetId = normalizeCampusId(campusId.trim());
+
+  const configRows = await db
+    .select()
+    .from(mapConfig)
+    .orderBy(asc(mapConfig.sortOrder), asc(mapConfig.id));
+
+  if (configRows.length === 0) {
     throw new Error('Map configuration not found in database. Run `bun run db:seed`.');
   }
 
-  const [parkRows, gateRows, buildingRows, collegeRows, locationRows, pathRows] = await Promise.all([
-    db.select().from(mapParks).orderBy(asc(mapParks.sortOrder)),
-    db.select().from(mapGates).orderBy(asc(mapGates.sortOrder)),
-    db.select().from(mapBuildings).orderBy(asc(mapBuildings.sortOrder)),
-    db.select().from(mapColleges).orderBy(asc(mapColleges.sortOrder)),
-    db.select().from(mapLocations).orderBy(asc(mapLocations.sortOrder)),
-    db.select().from(mapPaths).orderBy(asc(mapPaths.sortOrder)),
+  const visibleConfigs = options?.includeUnpublished
+    ? configRows
+    : configRows.filter((row) => row.isPublished !== false);
+  const campuses = visibleConfigs.map(toCampusSummary);
+
+  const configRow = visibleConfigs.find((row) => normalizeCampusId(row.id) === targetId);
+  if (!configRow) {
+    throw new CampusNotFoundError(targetId);
+  }
+
+  const matchIds = campusMatchValues(targetId);
+  const [parkRows, gateRows, buildingRows, pathRows] = await Promise.all([
+    db.select().from(mapParks).where(inArray(mapParks.campusId, matchIds)).orderBy(asc(mapParks.sortOrder)),
+    db.select().from(mapGates).where(inArray(mapGates.campusId, matchIds)).orderBy(asc(mapGates.sortOrder)),
+    db.select().from(mapBuildings).where(inArray(mapBuildings.campusId, matchIds)).orderBy(asc(mapBuildings.sortOrder)),
+    db.select().from(mapPaths).where(inArray(mapPaths.campusId, matchIds)).orderBy(asc(mapPaths.sortOrder)),
   ]);
+
+  const buildingIds = buildingRows.map((b) => b.id);
+  const [collegeRows, locationRows] =
+    buildingIds.length > 0
+      ? await Promise.all([
+          db.select().from(mapColleges).where(inArray(mapColleges.buildingId, buildingIds)).orderBy(asc(mapColleges.sortOrder)),
+          db.select().from(mapLocations).where(inArray(mapLocations.buildingId, buildingIds)).orderBy(asc(mapLocations.sortOrder)),
+        ])
+      : [[], []];
 
   const collegesByBuilding = new Map<string, CampusCollege[]>();
   for (const row of collegeRows) {
@@ -131,12 +205,15 @@ export async function loadMapDataset(runtimeEnv?: DbEnv, existingDb?: GearyDb): 
   );
 
   return {
-    showCampus2: configRow.showCampus2 ?? SHOW_CAMPUS_2,
-    viewBox: configRow.viewBox || CAMPUS_MAP_VIEWBOX,
+    campus: toCampusSummary(configRow),
+    campuses,
+    showCampus2: configRow.showCampus2 ?? (targetId === 'main' ? SHOW_CAMPUS_2 : false),
+    viewBox: configRow.viewBox || (targetId === 'main' ? CAMPUS_MAP_VIEWBOX : '0 0 1000 850'),
     categoryLabels: LOCATION_CATEGORY_LABELS,
     perimeterPath: configRow.perimeterPath,
     paths: pathRows.filter((path) => path.campus === 'main').map((path) => path.svgPath),
     campus2Paths: pathRows.filter((path) => path.campus === 'campus2').map((path) => path.svgPath),
+    waterPaths: parseStringArray(configRow.waterPathsJson ?? '[]'),
     labels: JSON.parse(configRow.labelsJson),
     parks,
     gates,

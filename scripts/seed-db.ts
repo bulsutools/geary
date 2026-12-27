@@ -1,7 +1,7 @@
 import { backfillCanonicalReferences } from '../src/lib/server/directories/backfill';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { getDb } from '../src/lib/server/db';
 import {
   articles,
@@ -29,6 +29,7 @@ import {
   CAMPUS_PERIMETER_PATH,
   SHOW_CAMPUS_2,
 } from '../src/lib/server/data/campus-map';
+import { SATELLITE_CAMPUSES } from '../src/lib/server/data/satellite-campuses';
 import { ensureDirectoriesSeeded } from '../src/lib/server/repositories/directories';
 import { ensureDocumentsSeeded } from '../src/lib/server/repositories/documents';
 import { loadArticlesFromRawMap } from '../src/lib/server/markdown';
@@ -79,93 +80,177 @@ export async function seedDatabase(url?: string, authToken?: string) {
   });
 
   await db.transaction(async (tx) => {
-    const [existingMap] = await tx.select({ id: mapConfig.id }).from(mapConfig).limit(1);
-    if (existingMap) return;
-    await tx.insert(mapConfig).values({
-      id: 'default',
-      showCampus2: SHOW_CAMPUS_2,
-      viewBox: CAMPUS_MAP_VIEWBOX,
-      perimeterPath: CAMPUS_PERIMETER_PATH,
-      labelsJson: JSON.stringify([
-        {id: "lovers-lane", name: "Lover's Lane", placements: [{x: 239.4, y: 519.2, rotation: -42}]},
-        {id: "mojon-diversion-road", name: "Mojon Diversion Road", placements: [{x: 225.9, y: 294.1, rotation: -43.6}, {x: 686.3, y: -135.3, rotation: -43, campus2: true}]},
-        {id: "macarthur-highway", name: "MacArthur Highway", style: "highway", placements: [{x: 64, y: 674, rotation: 52}]},
-      ]),
-      pathsJson: JSON.stringify(CAMPUS_PATHS),
-      campus2PathsJson: JSON.stringify(CAMPUS_2_PATHS),
-    });
+    const existingConfigs = await tx.select({ id: mapConfig.id }).from(mapConfig);
+    const existingIds = new Set(existingConfigs.map((r) => r.id));
 
-    if (CAMPUS_PARKS.length > 0) {
-      await tx.insert(mapParks).values(
-        CAMPUS_PARKS.map((park, index) => ({
-          name: park.name,
-          svgPath: park.svgPath,
-          centerX: park.center.x,
-          centerY: park.center.y,
+    if (!existingIds.has('main') && !existingIds.has('default')) {
+      await tx.insert(mapConfig).values({
+        id: 'main',
+        name: 'Main Campus',
+        shortName: 'Main',
+        municipality: 'Malolos',
+        latitude: 14.858,
+        longitude: 120.8139,
+        sortOrder: 0,
+        isPublished: true,
+        showCampus2: SHOW_CAMPUS_2,
+        viewBox: CAMPUS_MAP_VIEWBOX,
+        perimeterPath: CAMPUS_PERIMETER_PATH,
+        labelsJson: JSON.stringify([
+          {id: "lovers-lane", name: "Lover's Lane", placements: [{x: 239.4, y: 519.2, rotation: -42}]},
+          {id: "mojon-diversion-road", name: "Mojon Diversion Road", placements: [{x: 225.9, y: 294.1, rotation: -43.6}, {x: 686.3, y: -135.3, rotation: -43, campus2: true}]},
+          {id: "macarthur-highway", name: "MacArthur Highway", style: "highway", placements: [{x: 64, y: 674, rotation: 52}]},
+        ]),
+        waterPathsJson: '[]',
+        pathsJson: JSON.stringify(CAMPUS_PATHS),
+        campus2PathsJson: JSON.stringify(CAMPUS_2_PATHS),
+      });
+
+      if (CAMPUS_PARKS.length > 0) {
+        await tx.insert(mapParks).values(
+          CAMPUS_PARKS.map((park, index) => ({
+            campusId: 'main',
+            name: park.name,
+            svgPath: park.svgPath,
+            centerX: park.center.x,
+            centerY: park.center.y,
+            sortOrder: index,
+          })),
+        );
+      }
+
+      if (CAMPUS_GATES.length > 0) {
+        await tx.insert(mapGates).values(
+          CAMPUS_GATES.map((gate, index) => ({
+            campusId: 'main',
+            name: gate.name,
+            x: gate.x,
+            y: gate.y,
+            kind: gate.kind ?? 'gate',
+            sortOrder: index,
+          })),
+        );
+      }
+
+      if (CAMPUS_BUILDINGS.length > 0) {
+        await tx.insert(mapBuildings).values(
+          CAMPUS_BUILDINGS.map((building, index) => ({
+            id: building.id,
+            campusId: 'main',
+            name: building.name,
+            shortLabel: building.shortLabel,
+            interactive: building.interactive !== false,
+            floors: building.floors ?? null,
+            svgPath: building.svgPath,
+            centerX: building.center.x,
+            centerY: building.center.y,
+            summary: building.summary,
+            sortOrder: index,
+          })),
+        );
+      }
+
+      const collegeRows = CAMPUS_BUILDINGS.flatMap((building) =>
+        (building.colleges ?? []).map((college, index) => ({
+          id: `${building.id}::${college.id}`,
+          buildingId: building.id,
+          name: college.name,
+          keywordsJson: JSON.stringify(college.keywords ?? []),
           sortOrder: index,
         })),
       );
-    }
+      if (collegeRows.length > 0) {
+        await tx.insert(mapColleges).values(collegeRows);
+      }
 
-    if (CAMPUS_GATES.length > 0) {
-      await tx.insert(mapGates).values(
-        CAMPUS_GATES.map((gate, index) => ({
-          name: gate.name,
-          x: gate.x,
-          y: gate.y,
-          kind: gate.kind ?? 'gate',
+      const locationRows = CAMPUS_BUILDINGS.flatMap((building) =>
+        building.locations.map((location, index) => ({
+          id: `${building.id}::${location.id}`,
+          buildingId: building.id,
+          name: location.name,
+          floor: location.floor ?? null,
+          category: location.category,
+          keywordsJson: JSON.stringify(location.keywords ?? []),
+          notes: location.notes ?? null,
+          articleSlug: location.articleSlug ?? null,
           sortOrder: index,
         })),
       );
+      if (locationRows.length > 0) {
+        await tx.insert(mapLocations).values(locationRows);
+      }
     }
 
-    if (CAMPUS_BUILDINGS.length > 0) {
-      await tx.insert(mapBuildings).values(
-        CAMPUS_BUILDINGS.map((building, index) => ({
-          id: building.id,
-          name: building.name,
-          shortLabel: building.shortLabel,
-          interactive: building.interactive !== false,
-          floors: building.floors ?? null,
-          svgPath: building.svgPath,
-          centerX: building.center.x,
-          centerY: building.center.y,
-          summary: building.summary,
-          sortOrder: index,
-        })),
-      );
-    }
+    for (const sat of SATELLITE_CAMPUSES) {
+      if (existingIds.has(sat.id)) continue;
+      await tx.insert(mapConfig).values({
+        id: sat.id,
+        name: sat.name,
+        shortName: sat.shortName,
+        municipality: sat.municipality,
+        latitude: sat.latitude,
+        longitude: sat.longitude,
+        sortOrder: sat.sortOrder,
+        isPublished: true,
+        showCampus2: false,
+        viewBox: sat.viewBox,
+        perimeterPath: sat.perimeterPath,
+        labelsJson: JSON.stringify(sat.labels),
+        waterPathsJson: JSON.stringify(sat.waterPaths),
+        pathsJson: JSON.stringify(sat.paths),
+        campus2PathsJson: '[]',
+      }).onConflictDoNothing();
 
-    const collegeRows = CAMPUS_BUILDINGS.flatMap((building) =>
-      (building.colleges ?? []).map((college, index) => ({
-        id: `${building.id}::${college.id}`,
-        buildingId: building.id,
-        name: college.name,
-        keywordsJson: JSON.stringify(college.keywords ?? []),
-        sortOrder: index,
-      })),
-    );
-    if (collegeRows.length > 0) {
-      await tx.insert(mapColleges).values(collegeRows);
-    }
+      if (sat.parks.length > 0) {
+        const existingParks = await tx.select({ id: mapParks.id }).from(mapParks).where(inArray(mapParks.campusId, [sat.id])).limit(1);
+        if (existingParks.length === 0) {
+          await tx.insert(mapParks).values(
+            sat.parks.map((park, index) => ({
+              campusId: sat.id,
+              name: park.name,
+              svgPath: park.svgPath,
+              centerX: park.center.x,
+              centerY: park.center.y,
+              sortOrder: index,
+            })),
+          );
+        }
+      }
 
-    const locationRows = CAMPUS_BUILDINGS.flatMap((building) =>
-      building.locations.map((location, index) => ({
-        id: `${building.id}::${location.id}`,
-        buildingId: building.id,
-        name: location.name,
-        floor: location.floor ?? null,
-        category: location.category,
-        keywordsJson: JSON.stringify(location.keywords ?? []),
-        notes: location.notes ?? null,
-        articleSlug: location.articleSlug ?? null,
-        sortOrder: index,
-      })),
-    );
-    if (locationRows.length > 0) {
-      await tx.insert(mapLocations).values(locationRows);
-    }
+      if (sat.gates.length > 0) {
+        const existingGates = await tx.select({ id: mapGates.id }).from(mapGates).where(inArray(mapGates.campusId, [sat.id])).limit(1);
+        if (existingGates.length === 0) {
+          await tx.insert(mapGates).values(
+            sat.gates.map((gate, index) => ({
+              campusId: sat.id,
+              name: gate.name,
+              x: gate.x,
+              y: gate.y,
+              kind: gate.kind ?? 'gate',
+              sortOrder: index,
+            })),
+          );
+        }
+      }
 
+      if (sat.buildings.length > 0) {
+        await tx.insert(mapBuildings).values(
+          sat.buildings.map((building, index) => ({
+            id: building.id,
+            campusId: sat.id,
+            name: building.name,
+            shortLabel: building.shortLabel,
+            interactive: building.interactive !== false,
+            floors: building.floors ?? null,
+            svgPath: building.svgPath,
+            centerX: building.center.x,
+            centerY: building.center.y,
+            summary: building.summary,
+            sortOrder: index,
+          })),
+        ).onConflictDoNothing();
+      }
+    }
   });
 
   const parsedArticles = loadArticlesFromRawMap(

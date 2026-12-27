@@ -290,9 +290,12 @@
     validationMessage = '';
     isSubmitting = true;
     return async ({ result, update }) => {
-      await update({ reset: false });
-      if (result.type === 'success') openSection = undefined;
-      isSubmitting = false;
+      try {
+        await update({ reset: false, navigate: false });
+        if (result.type === 'success') openSection = undefined;
+      } finally {
+        isSubmitting = false;
+      }
     };
   }}
   class="flex min-h-0 flex-1 flex-col gap-4"

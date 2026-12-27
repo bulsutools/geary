@@ -59,28 +59,42 @@ curl "https://geary.bulsu.tools/api/v1/calendar?category=holiday&month=2026-12"
 
 ## `GET /api/v1/map`
 
-Returns BulSU Malolos campus map geometry, parks, gates, and building/office directory entries.
+Returns BulSU campus map geometry, parks, gates, and building/office directory entries for the requested campus (defaults to `main` — Malolos Main Campus).
 
 ### Query Parameters
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
+| `campus` | `string` | Campus slug (`main`, `sarmiento`, `bustos`, `meneses`, `hagonoy`, `san-rafael`). Defaults to `main`. Unknown values return `404 Not Found`. |
 | `q` | `string` | Search across building names, short labels, summaries, colleges, and indoor locations. |
-| `category` | `string` | Filter by location category (`administration`, `student-services`, `academic`, `library`, `food-housing`, `sports-events`). |
+| `category` | `string` | Filter by location category (`offices`, `classrooms`, `laboratories`, `student-services`, `libraries`, `food`, `events`). |
 | `building` | `string` | Filter to a single building `id`. |
 
-Invalid `category` values return `400 Bad Request`.
+Invalid `category` values return `400 Bad Request`; unknown `campus` values return `404 Not Found`.
 
 ### Response (`200 OK`)
 
 ```ts
+interface CampusSummary {
+  id: string;
+  name: string;
+  shortName: string;
+  municipality: string;
+  latitude: number | null;
+  longitude: number | null;
+  isPublished: boolean;
+}
+
 interface MapApiResponse {
+  campus: CampusSummary;
+  campuses: CampusSummary[];
   showCampus2: boolean;
   viewBox: string;
   categoryLabels: Record<LocationCategory, string>;
   perimeterPath: string;
   paths: string[];
   campus2Paths: string[];
+  waterPaths: string[];
   labels: Array<{
     id: string;
     name: string;

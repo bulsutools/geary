@@ -7,6 +7,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { loadArticlesFromRawMap } from './src/lib/server/markdown.ts';
+import { defaultDevDatabaseUrl, isLocalDatabaseUrl } from './scripts/dev-database.ts';
 
 const vercelAdapter = vercel({
   runtime: 'nodejs22.x',
@@ -59,7 +60,7 @@ function validateArticlesPlugin(): Plugin {
   };
 }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command, mode, isPreview }) => {
   if (command === 'serve') {
     const localEnv = loadEnv(mode, process.cwd(), '');
     for (const key of [
@@ -77,6 +78,13 @@ export default defineConfig(({ command, mode }) => {
       'CLOUDFLARE_API_TOKEN',
     ]) {
       if (!process.env[key] && localEnv[key]) process.env[key] = localEnv[key];
+    }
+    if (!isPreview) {
+      const configured = process.env.TURSO_DATABASE_URL ?? '';
+      const devUrl = isLocalDatabaseUrl(configured) ? configured : localEnv.DEV_DATABASE_URL || defaultDevDatabaseUrl;
+      if (!isLocalDatabaseUrl(devUrl)) throw new Error('DEV_DATABASE_URL must point to a local database.');
+      process.env.TURSO_DATABASE_URL = devUrl;
+      process.env.TURSO_AUTH_TOKEN = '';
     }
   }
   return {

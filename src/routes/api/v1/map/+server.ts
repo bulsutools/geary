@@ -8,7 +8,7 @@ import {
 } from '#lib/map-types';
 import { apiError, apiJson, apiOptions } from '#lib/server/api';
 import { logServerError } from '#lib/server/log';
-import { loadMapDataset } from '#lib/server/repositories/map';
+import { CampusNotFoundError, loadMapDataset } from '#lib/server/repositories/map';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
@@ -22,8 +22,10 @@ export const GET: RequestHandler = async ({ url, platform }) => {
     category = rawCategory as LocationCategory;
   }
 
+  const campusId = url.searchParams.get('campus')?.trim() || 'main';
+
   try {
-    const dataset = await loadMapDataset(platform?.env);
+    const dataset = await loadMapDataset(platform?.env, undefined, campusId);
     const q = url.searchParams.get('q')?.trim() ?? '';
     const buildingId = url.searchParams.get('building')?.trim() ?? '';
 
@@ -43,6 +45,9 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 
     return apiJson({ ...payload, attribution: CAMPUS_MAP_DATA_ATTRIBUTION });
   } catch (err) {
+    if (err instanceof CampusNotFoundError) {
+      return apiError(err.message, 404);
+    }
     logServerError(err, { scope: 'api.v1.map.GET', route: url.pathname });
     return apiError('Map service temporarily unavailable', 503);
   }

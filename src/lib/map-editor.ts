@@ -1,3 +1,5 @@
+import type { ViewBoxRect } from './map-search';
+
 export interface MapPoint {
   x: number;
   y: number;
@@ -107,6 +109,36 @@ export function serializeVertices(points: readonly MapPoint[], closed: boolean):
   const parts = points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${roundCoord(pt.x)} ${roundCoord(pt.y)}`);
   if (closed) parts.push('Z');
   return parts.join(' ');
+}
+
+/** Roads clipped at the map bounds must also span the extra space from SVG's
+ * xMidYMid meet scaling. Only extend outward-facing ends, and only for display.
+ */
+export function roadForCanvas(svgPath: string, bounds: ViewBoxRect, aspect: number): string {
+  if (!(aspect > 0)) return svgPath;
+  const extraX = Math.max(0, (bounds.height * aspect - bounds.width) / 2);
+  const extraY = Math.max(0, (bounds.width / aspect - bounds.height) / 2);
+  const parsed = parseEditableVertices(svgPath);
+  if (!parsed || parsed.closed) return svgPath;
+  const { points } = parsed;
+  let changed = false;
+  for (const index of [0, points.length - 1]) {
+    const end = points[index]!;
+    const previous = points[index === 0 ? 1 : index - 1]!;
+    const dx = end.x - previous.x;
+    const dy = end.y - previous.y;
+    const exitsX = (dx < 0 && end.x <= bounds.x) || (dx > 0 && end.x >= bounds.x + bounds.width);
+    const exitsY = (dy < 0 && end.y <= bounds.y) || (dy > 0 && end.y >= bounds.y + bounds.height);
+    if (!exitsX && !exitsY) continue;
+
+    const edgeX = dx < 0 ? bounds.x - extraX : bounds.x + bounds.width + extraX;
+    const edgeY = dy < 0 ? bounds.y - extraY : bounds.y + bounds.height + extraY;
+    const distance = Math.min(dx ? (edgeX - end.x) / dx : Infinity, dy ? (edgeY - end.y) / dy : Infinity);
+    if (distance <= 0) continue;
+    points[index] = { x: end.x + dx * distance, y: end.y + dy * distance };
+    changed = true;
+  }
+  return changed ? serializeVertices(points, false) : svgPath;
 }
 
 /**

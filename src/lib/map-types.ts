@@ -38,6 +38,7 @@ export interface CampusCollege {
 
 export interface CampusBuilding {
   id: string;
+  campusId?: string;
   name: string;
   shortLabel: string;
   interactive?: boolean;
@@ -74,13 +75,26 @@ export interface CampusLabel {
 export const SHOW_CAMPUS_2 = true;
 export const CAMPUS_MAP_VIEWBOX = SHOW_CAMPUS_2 ? '-120 -520 1240 1380' : '0 0 1000 850';
 
+export interface CampusSummary {
+  id: string;
+  name: string;
+  shortName: string;
+  municipality: string;
+  latitude: number | null;
+  longitude: number | null;
+  isPublished: boolean;
+}
+
 export interface MapApiResponse {
+  campus: CampusSummary;
+  campuses: readonly CampusSummary[];
   showCampus2: boolean;
   viewBox: string;
   categoryLabels: Record<LocationCategory, string>;
   perimeterPath: string;
   paths: readonly string[];
   campus2Paths: readonly string[];
+  waterPaths: readonly string[];
   labels: readonly CampusLabel[];
   parks: readonly CampusPark[];
   gates: readonly CampusGate[];

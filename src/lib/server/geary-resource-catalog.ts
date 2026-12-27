@@ -20,9 +20,12 @@ const catalog = sql`
   union all select 'directory', r.id, json_extract(r.data_json,'$.name'), c.slug, c.title,
     coalesce(json_extract(r.data_json,'$.campus'),''), '', '', 1, '[]'
     from directory_records r join directory_collections c on c.slug=r.directory_slug
-  union all select 'map', id, name, '', case when id like 'campus2-%' then 'Campus 2 building' else 'Building' end, 'Main Campus', '', '', interactive, '[]' from map_buildings
-  union all select 'map', l.id, l.name, b.id, b.name || coalesce(' · ' || l.floor,''), 'Main Campus', '', '',
-    b.interactive, '[]' from map_locations l join map_buildings b on b.id=l.building_id
+  union all select 'map', b.id, b.name, '', case when b.id like 'campus2-%' then 'Campus 2 building' else 'Building' end,
+    coalesce(mc.name, 'Main Campus'), case when b.campus_id in ('main', 'default') then '' else b.campus_id end, '', b.interactive, '[]'
+    from map_buildings b left join map_config mc on mc.id=b.campus_id
+  union all select 'map', l.id, l.name, b.id, b.name || coalesce(' · ' || l.floor,''),
+    coalesce(mc.name, 'Main Campus'), case when b.campus_id in ('main', 'default') then '' else b.campus_id end, '',
+    b.interactive, '[]' from map_locations l join map_buildings b on b.id=l.building_id left join map_config mc on mc.id=b.campus_id
   union all select 'calendar', e.id, e.title, e.month, e.month_label || ' · ' || e.date_text, '',
     coalesce(e.academic_cycle, (select academic_year from calendar_meta limit 1), 'AY 2026–2027'),
     e.category, e.lifecycle='active', '[]' from calendar_events e
@@ -51,7 +54,9 @@ function resource(row: ResourceRow): GearyResource {
       }
       break;
     case 'map': {
-      const query: Record<string, string> = { building: row.parent || row.id };
+      const query: Record<string, string> = {};
+      if (row.cycle) query.campus = row.cycle;
+      query.building = row.parent || row.id;
       if (row.parent) query.location = row.id.slice(row.parent.length + 2);
       href = withQuery('/map', query);
       break;
