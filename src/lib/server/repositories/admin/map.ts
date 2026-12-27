@@ -533,11 +533,14 @@ export async function upsertMapLocation(
   const compositeId = `${data.buildingId}::${data.locationId}`;
   const db = await getDb(runtimeEnv);
 
-  const [existing] = await db
+  const matches = await db
     .select()
     .from(mapLocations)
-    .where(eq(mapLocations.id, compositeId))
-    .limit(1);
+    .where(and(eq(mapLocations.buildingId, data.buildingId), inArray(mapLocations.id, [compositeId, data.locationId])))
+    .limit(2);
+  if (matches.length > 1) throw new Error('Multiple locations match this ID. Resolve the duplicate before editing.');
+  const [existing] = matches;
+  const recordId = existing?.id ?? compositeId;
 
   let sortOrder = existing?.sortOrder;
   if (sortOrder === undefined) {
@@ -549,7 +552,7 @@ export async function upsertMapLocation(
   }
 
   const row = {
-    id: compositeId,
+    id: recordId,
     buildingId: data.buildingId,
     name: data.name,
     floor: data.floor || null,
@@ -561,16 +564,17 @@ export async function upsertMapLocation(
   };
 
   await db.insert(mapLocations).values(row).onConflictDoUpdate({ target: mapLocations.id, set: row });
-  await indexResource(db, 'location:' + compositeId);
+  await indexResource(db, 'location:' + recordId);
 
   await recordAudit(db, {
     actorLogin,
     action: existing ? 'update' : 'create',
     entityType: 'map_location',
-    entityId: compositeId,
+    entityId: recordId,
     summary: `${existing ? 'Updated' : 'Added'} location "${data.name}" in ${data.buildingId}`,
   });
   await invalidatePublicCaches(runtimeEnv);
+  return recordId;
 }
 
 export async function deleteMapLocation(
@@ -581,16 +585,19 @@ export async function deleteMapLocation(
 ) {
   const compositeId = `${buildingId}::${locationId}`;
   const db = await getDb(runtimeEnv);
-  const [existing] = await db.select().from(mapLocations).where(eq(mapLocations.id, compositeId)).limit(1);
+  const matches = await db.select().from(mapLocations)
+    .where(and(eq(mapLocations.buildingId, buildingId), inArray(mapLocations.id, [compositeId, locationId]))).limit(2);
+  if (matches.length > 1) throw new Error('Multiple locations match this ID. Resolve the duplicate before deleting.');
+  const [existing] = matches;
   if (!existing) throw new Error('Location not found.');
 
-  await db.delete(mapLocations).where(eq(mapLocations.id, compositeId));
-  await clearAcreState(db, 'location:' + compositeId);
+  await db.delete(mapLocations).where(eq(mapLocations.id, existing.id));
+  await clearAcreState(db, 'location:' + existing.id);
   await recordAudit(db, {
     actorLogin,
     action: 'delete',
     entityType: 'map_location',
-    entityId: compositeId,
+    entityId: existing.id,
     summary: `Deleted location "${existing.name}" from ${buildingId}`,
   });
   await invalidatePublicCaches(runtimeEnv);

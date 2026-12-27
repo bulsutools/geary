@@ -6,7 +6,7 @@ import { migrate } from 'drizzle-orm/libsql/migrator';
 import { ADMIN_TOOL_DEFINITIONS, handleAdminJsonRpc } from '../../scripts/mcp-admin';
 import { getDb } from '../../src/lib/server/db';
 import { upsertMapGate } from '../../src/lib/server/repositories/admin';
-import { mapGates } from '../../src/lib/server/db/schema';
+import { mapGates, mapLocations } from '../../src/lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 
 const TEST_DB_PATH = resolve(import.meta.dir, '.tmp-mcp-admin.db');
@@ -262,6 +262,35 @@ describe('Local Admin MCP Server (scripts/mcp-admin.ts)', () => {
       TEST_ACTOR,
     );
     expect(parseToolPayload(bldgRes).isError).toBe(false);
+
+    const db = await getDb(TEST_ENV);
+    await db.insert(mapLocations).values({
+      id: 'legacy-location', buildingId: 'mcp-hall', name: 'Rooms 1–2',
+      category: 'classrooms', keywordsJson: '[]', sortOrder: 0,
+    });
+    const legacyUpdate = await handleAdminJsonRpc({
+      jsonrpc: '2.0', id: 35, method: 'tools/call',
+      params: { name: 'upsert_map_location', arguments: {
+        buildingId: 'mcp-hall', locationId: 'legacy-location', name: 'Room 1', category: 'classrooms',
+      } },
+    }, TEST_ENV, TEST_ACTOR);
+    expect(parseToolPayload(legacyUpdate).data.id).toBe('legacy-location');
+    expect((await db.select().from(mapLocations)).filter((row) => row.id.includes('legacy-location')).map((row) => row.name)).toEqual(['Room 1']);
+    await db.insert(mapLocations).values({
+      id: 'mcp-hall::legacy-location', buildingId: 'mcp-hall', name: 'Another room',
+      category: 'classrooms', keywordsJson: '[]', sortOrder: 1,
+    });
+    const ambiguousDelete = await handleAdminJsonRpc({
+      jsonrpc: '2.0', id: 37, method: 'tools/call',
+      params: { name: 'delete_map_location', arguments: { buildingId: 'mcp-hall', locationId: 'legacy-location' } },
+    }, TEST_ENV, TEST_ACTOR);
+    expect(parseToolPayload(ambiguousDelete).isError).toBe(true);
+    await db.delete(mapLocations).where(eq(mapLocations.id, 'mcp-hall::legacy-location'));
+    const legacyDelete = await handleAdminJsonRpc({
+      jsonrpc: '2.0', id: 36, method: 'tools/call',
+      params: { name: 'delete_map_location', arguments: { buildingId: 'mcp-hall', locationId: 'legacy-location' } },
+    }, TEST_ENV, TEST_ACTOR);
+    expect(parseToolPayload(legacyDelete).isError).toBe(false);
 
     const locRes = await handleAdminJsonRpc(
       {

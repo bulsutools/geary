@@ -601,8 +601,8 @@ async function callAdminTool(
       }
 
       case 'upsert_map_location': {
-        await upsertMapLocation(args as Parameters<typeof upsertMapLocation>[0], actor, env);
-        return toolResult({ saved: true, id: `${args.buildingId}::${args.locationId}` });
+        const id = await upsertMapLocation(args as Parameters<typeof upsertMapLocation>[0], actor, env);
+        return toolResult({ saved: true, id });
       }
 
       case 'delete_map_location': {
