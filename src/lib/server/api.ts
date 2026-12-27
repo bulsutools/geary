@@ -1,4 +1,4 @@
-import { CACHE_HEADERS } from '#lib/server/cache';
+import { API_CACHE_HEADERS } from '#lib/server/cache';
 import { checkRateLimit, resolveClientIp } from '#lib/server/rate-limit';
 
 export const MAX_API_QUERY_LENGTH = 100;
@@ -18,13 +18,61 @@ const PROBLEM_TITLES: Record<400 | 404 | 429 | 503, string> = {
   503: 'Service Unavailable',
 };
 
+function getWorkersEdgeCache(): Cache | null {
+  try {
+    const cacheStorage = (globalThis as unknown as { caches?: { default?: Cache } }).caches;
+    return cacheStorage?.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function edgeCacheKey(request: Request): Request {
+  // Normalize cache key by URL only so varying request headers don't fragment entries.
+  return new Request(request.url, { method: 'GET' });
+}
+
+/** Check Cloudflare Workers Cache API before hitting Turso/libSQL. No-op outside Workers. */
+export async function matchEdgeCache(request?: Request): Promise<Response | null> {
+  if (!request || request.method !== 'GET') return null;
+  const cache = getWorkersEdgeCache();
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(edgeCacheKey(request));
+    if (!hit) return null;
+    const etag = hit.headers.get('etag');
+    if (etag && request.headers.get('if-none-match') === etag) {
+      return new Response(null, {
+        status: 304,
+        headers: { etag, ...CORS_HEADERS, ...API_CACHE_HEADERS, 'x-geary-cache': 'HIT' },
+      });
+    }
+    const headers = new Headers(hit.headers);
+    headers.set('x-geary-cache', 'HIT');
+    return new Response(hit.body, { status: hit.status, headers });
+  } catch {
+    return null;
+  }
+}
+
+function storeEdgeCache(request: Request | undefined, response: Response): void {
+  if (!request || request.method !== 'GET' || response.status !== 200) return;
+  const cache = getWorkersEdgeCache();
+  if (!cache) return;
+  try {
+    void cache.put(edgeCacheKey(request), response.clone()).catch(() => {});
+  } catch {
+    // Cache writes are best-effort.
+  }
+}
+
 export function apiJson(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       ...CORS_HEADERS,
-      ...(status === 200 ? CACHE_HEADERS : { 'cache-control': 'no-store' }),
+      ...(status === 200 ? API_CACHE_HEADERS : { 'cache-control': 'no-store' }),
       ...extraHeaders,
     },
   });
@@ -40,7 +88,7 @@ export function buildWeakEtag(payload: string): string {
   return `W/"${payload.length.toString(16)}-${(hash >>> 0).toString(16)}"`;
 }
 
-/** Return JSON with weak ETag, or 304 Not Modified when If-None-Match matches. */
+/** Return JSON with weak ETag, store in Workers Cache API, or return 304 when If-None-Match matches. */
 export function apiCachedJson(body: unknown, request?: Request): Response {
   const serialized = JSON.stringify(body);
   const etag = buildWeakEtag(serialized);
@@ -50,19 +98,21 @@ export function apiCachedJson(body: unknown, request?: Request): Response {
       headers: {
         etag,
         ...CORS_HEADERS,
-        ...CACHE_HEADERS,
+        ...API_CACHE_HEADERS,
       },
     });
   }
-  return new Response(serialized, {
+  const response = new Response(serialized, {
     status: 200,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       etag,
       ...CORS_HEADERS,
-      ...CACHE_HEADERS,
+      ...API_CACHE_HEADERS,
     },
   });
+  storeEdgeCache(request, response);
+  return response;
 }
 
 /** Defense-in-depth per-isolate rate limiter for public read-only /api/v1/* endpoints. */

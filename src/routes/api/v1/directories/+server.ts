@@ -1,21 +1,23 @@
 import type { RequestHandler } from './$types';
-import { apiCachedJson, apiError, apiOptions, checkApiRateLimit } from '#lib/server/api';
+import { apiCachedJson, apiError, apiOptions, checkApiRateLimit, matchEdgeCache } from '#lib/server/api';
 import {
   isDirectoryApiExposed,
-  serializeDirectorySummary,
+  serializeDirectoryMetaSummary,
 } from '#lib/server/api-directories';
 import { logServerError } from '#lib/server/log';
-import { loadAllDirectoriesFromDb } from '#lib/server/repositories/directories';
+import { loadDirectoryApiMetaFromDb } from '#lib/server/repositories/directories';
 
 export const OPTIONS: RequestHandler = () => apiOptions();
 
 export const GET: RequestHandler = async ({ platform, url, request, getClientAddress }) => {
   const limited = checkApiRateLimit(request, 'v1', getClientAddress);
   if (limited) return limited;
+  const cached = await matchEdgeCache(request);
+  if (cached) return cached;
   try {
-    const directories = (await loadAllDirectoriesFromDb(platform?.env, false))
+    const directories = (await loadDirectoryApiMetaFromDb(platform?.env))
       .filter(isDirectoryApiExposed)
-      .map(serializeDirectorySummary);
+      .map(serializeDirectoryMetaSummary);
 
     return apiCachedJson({ directories, totalCount: directories.length }, request);
   } catch (err) {
