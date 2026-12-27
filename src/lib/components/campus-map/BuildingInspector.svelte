@@ -376,7 +376,6 @@
                   type="button"
                   data-no-drag="true"
                   aria-haspopup="dialog"
-                  aria-label={college.name}
                   data-search-match={isHighlightedCollege ? 'true' : undefined}
                   onclick={(event) => {
                     collegeName = college.name;

@@ -748,6 +748,19 @@ Test body.
     const inspector = page.locator('main aside');
     await expect(inspector.locator('h2')).toHaveText('Pimentel Hall');
     await expect(inspector.locator('[data-search-match="true"]')).toContainText('CICT');
+    const colleges = inspector.getByRole('list', { name: 'Colleges in this building' });
+    for (const [abbreviation, fullName] of [
+      ['CICT', 'College of Information & Communications Technology (CICT)'],
+      ['CON', 'College of Nursing (CON)'],
+    ] as const) {
+      const chip = colleges.getByRole('button', { name: abbreviation, exact: true });
+      await chip.click();
+      const dialog = page.getByRole('dialog', { name: fullName, exact: true });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(chip).toBeFocused();
+    }
     await expect(page.locator('[data-building-id="pimentel-hall"]')).toHaveAttribute(
       'aria-current',
       'true',
