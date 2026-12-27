@@ -11,7 +11,7 @@ import { actions as publicActions } from '../../src/routes/contribute/+page.serv
 import { actions as adminActions } from '../../src/routes/admin/contributions/[id]/+page.server';
 
 const dbPath = resolve(import.meta.dir, '.tmp-contributions.db');
-const env = { TURSO_DATABASE_URL: `file:${dbPath}`, TURNSTILE_SECRET_KEY: 'unit-test-secret' };
+const env = { TURSO_DATABASE_URL: `file:${dbPath}`, HCAPTCHA_SECRET_KEY: 'unit-test-secret' };
 const valid = { type: 'correction' as const, message: 'Please check the deadline.', sourceUrl: 'https://example.com/source', name: '', email: '' };
 
 describe('Contribution submission and review', () => {
@@ -25,9 +25,10 @@ describe('Contribution submission and review', () => {
     }
   });
 
-  test('Turnstile requires successful server verification and handles outages', async () => {
-    const ok = (async (_input: unknown, init?: RequestInit) => {
-      expect(JSON.parse(String(init?.body))).toEqual({ secret: 'secret', response: 'token' });
+  test('hCaptcha requires successful server verification and handles outages', async () => {
+    const ok = (async (input: unknown, init?: RequestInit) => {
+      expect(String(input)).toBe('https://api.hcaptcha.com/siteverify');
+      expect(String(init?.body)).toBe('secret=secret&response=token');
       return Response.json({ success: true });
     }) as typeof fetch;
     expect(await verifyTurnstile('token', 'secret', ok)).toBe(true);
@@ -55,7 +56,7 @@ describe('Contribution submission and review', () => {
     const submit = async (guideSlug: string, accepted = true) => {
       const request = new Request('http://localhost/contribute', { method: 'POST',
         body: new URLSearchParams({ ...valid, guideSlug, improvement: 'Missing information',
-          privacyAccepted: 'yes', 'cf-turnstile-response': 'token' }),
+          privacyAccepted: 'yes', 'h-captcha-response': 'token' }),
       });
       return publicActions.default({ request,
         fetch: (async () => Response.json({ success: accepted })) as unknown as typeof fetch,
@@ -81,16 +82,16 @@ describe('Contribution submission and review', () => {
       const fetch = (async () => Response.json({ success: accepted })) as unknown as typeof globalThis.fetch;
       return publicActions.default({ request, fetch, platform: { env }, getClientAddress: () => '127.0.0.45' } as unknown as Parameters<typeof publicActions.default>[0]);
     };
-    const noConsent = await submit({ ...valid, 'cf-turnstile-response': 'token' }, true);
+    const noConsent = await submit({ ...valid, 'h-captcha-response': 'token' }, true);
     expect(noConsent).toMatchObject({ status: 400 });
     expect(await listContributions(env)).toHaveLength(0);
-    const rejected = await submit({ ...valid, privacyAccepted: 'yes', 'cf-turnstile-response': 'rejected' }, false);
+    const rejected = await submit({ ...valid, privacyAccepted: 'yes', 'h-captcha-response': 'rejected' }, false);
     expect(rejected).toMatchObject({ status: 400, data: { values: { ...valid, privacyAccepted: 'yes' } } });
     expect(await listContributions(env)).toHaveLength(0);
-    const invalid = await submit({ ...valid, privacyAccepted: 'yes', sourceUrl: 'javascript:alert(1)', 'cf-turnstile-response': 'token' }, true);
+    const invalid = await submit({ ...valid, privacyAccepted: 'yes', sourceUrl: 'javascript:alert(1)', 'h-captcha-response': 'token' }, true);
     expect(invalid).toMatchObject({ status: 400 });
     expect(await listContributions(env)).toHaveLength(0);
-    const accepted = await submit({ ...valid, privacyAccepted: 'yes', 'cf-turnstile-response': 'token' }, true);
+    const accepted = await submit({ ...valid, privacyAccepted: 'yes', 'h-captcha-response': 'token' }, true);
     expect(accepted).toEqual({ success: true });
     const [item] = await listContributions(env);
     expect(item).toMatchObject({ type: 'correction', message: valid.message, name: null, email: null, status: 'new' });

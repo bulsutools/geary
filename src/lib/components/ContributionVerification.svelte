@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   let { siteKey, token = $bindable('') }: { siteKey: string; token?: string } = $props();
   let widgetError = $state(false);
-  type Turnstile = {
+  type HCaptcha = {
     render: (element: HTMLElement, options: Record<string, unknown>) => string;
     reset: (id: string) => void;
     remove: (id: string) => void;
@@ -11,33 +11,33 @@
   let widgetId: string | undefined;
   let disposed = false;
   let scriptTimer: ReturnType<typeof setTimeout> | undefined;
-  const turnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
+  const hcaptcha = () => (window as Window & { hcaptcha?: HCaptcha }).hcaptcha;
 
   function resetWidget() {
     token = '';
-    if (widgetId) turnstile()?.reset(widgetId);
+    if (widgetId) hcaptcha()?.reset(widgetId);
   }
 
   function loadWidget() {
     if (!siteKey || disposed) { widgetError = true; return; }
     widgetError = false;
     const render = () => {
-      const api = turnstile();
+      const api = hcaptcha();
       if (!api || disposed || !widgetContainer) return;
       if (widgetId) api.remove(widgetId);
       try { widgetId = api.render(widgetContainer, {
         sitekey: siteKey,
-        size: 'flexible',
-        'response-field': false,
+        size: 'normal',
         callback: (value: string) => { token = value; widgetError = false; },
         'expired-callback': () => { token = ''; },
         'error-callback': () => { token = ''; widgetError = true; },
       }); } catch { widgetError = true; }
     };
-    if (turnstile()) { render(); return; }
+    if (hcaptcha()) { render(); return; }
     const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.src = 'https://js.hcaptcha.com/1/api.js?render=explicit';
     script.async = true;
+    script.defer = true;
     script.onload = () => { clearTimeout(scriptTimer); render(); };
     script.onerror = () => { clearTimeout(scriptTimer); script.remove(); if (!disposed) widgetError = true; };
     clearTimeout(scriptTimer);
@@ -48,7 +48,7 @@
   onMount(() => {
     token = '';
     loadWidget();
-    return () => { token = ''; disposed = true; clearTimeout(scriptTimer); if (widgetId) turnstile()?.remove(widgetId); };
+    return () => { token = ''; disposed = true; clearTimeout(scriptTimer); if (widgetId) hcaptcha()?.remove(widgetId); };
   });
 
 </script>

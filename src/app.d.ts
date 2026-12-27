@@ -18,16 +18,14 @@ declare global {
         AI?: {
           run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
         };
-        PUBLIC_TURNSTILE_SITE_KEY?: string;
-        TURNSTILE_SECRET_KEY?: string;
+        PUBLIC_HCAPTCHA_SITE_KEY?: string;
+        HCAPTCHA_SECRET_KEY?: string;
         TURSO_DATABASE_URL?: string;
         TURSO_AUTH_TOKEN?: string;
         GITHUB_CLIENT_ID?: string;
         GITHUB_CLIENT_SECRET?: string;
         SESSION_SECRET?: string;
         ADMIN_GITHUB_USERNAMES?: string;
-        CLOUDFLARE_ZONE_ID?: string;
-        CLOUDFLARE_API_TOKEN?: string;
       };
     }
   }

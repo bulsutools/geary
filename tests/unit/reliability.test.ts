@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { apiError } from '#lib/server/api';
 import { LONG_CACHE_HEADERS, CACHE_HEADERS } from '#lib/server/cache';
-import { invalidatePublicCaches } from '#lib/server/cache-purge';
+import { clearCachedAskIndex, getCachedAskIndex, invalidatePublicCaches, setCachedAskIndex } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import {
   loadPublicRelationshipsByPrefix,
@@ -31,46 +31,30 @@ describe('Reliability & availability guardrails', () => {
   });
 
   test('cache headers expose explicit CDN-Cache-Control', () => {
-    expect(CACHE_HEADERS['cdn-cache-control']).toContain('s-maxage=');
+    expect(CACHE_HEADERS['cdn-cache-control']).toBe('public, s-maxage=60, stale-while-revalidate=300');
     expect(LONG_CACHE_HEADERS['cdn-cache-control']).toContain('s-maxage=21600');
   });
 
-  test('invalidatePublicCaches uses targeted file purge and logs non-OK responses', async () => {
+  test('invalidatePublicCaches clears in-memory Ask index without outbound HTTP calls', async () => {
     const originalFetch = globalThis.fetch;
-    const originalError = console.error;
-    const calls: Array<{ url: string; body: unknown; hasSignal: boolean }> = [];
-    const logged: string[] = [];
+    let fetchCalled = false;
+    globalThis.fetch = (async () => {
+      fetchCalled = true;
+      throw new Error('fetch should not be called');
+    }) as unknown as typeof fetch;
 
-    globalThis.fetch = (async (input, init) => {
-      calls.push({
-        url: String(input),
-        body: JSON.parse(String(init?.body ?? '{}')),
-        hasSignal: Boolean(init?.signal),
-      });
-      return new Response('forbidden', { status: 403 });
-    }) as typeof fetch;
-    console.error = (...args: unknown[]) => {
-      logged.push(args.map(String).join(' '));
-    };
+    setCachedAskIndex([]);
+    expect(getCachedAskIndex()).toEqual([]);
 
     try {
-      await invalidatePublicCaches(
-        { CLOUDFLARE_ZONE_ID: 'zone-test', CLOUDFLARE_API_TOKEN: 'token-test' },
-        { urls: ['/guides/test', '/sitemap.xml'] },
-      );
+      await invalidatePublicCaches(undefined, { urls: ['/guides/test', '/sitemap.xml'] });
     } finally {
       globalThis.fetch = originalFetch;
-      console.error = originalError;
+      clearCachedAskIndex();
     }
 
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.hasSignal).toBe(true);
-    expect(calls[0]?.body).toEqual({
-      files: ['https://geary.bulsu.tools/guides/test', 'https://geary.bulsu.tools/sitemap.xml'],
-    });
-    expect(logged.length).toBeGreaterThan(0);
-    expect(logged[0]).toContain('"scope":"cache-purge"');
-    expect(logged[0]).toContain('"status":403');
+    expect(fetchCalled).toBe(false);
+    expect(getCachedAskIndex()).toBeNull();
   });
 
   test('sitemap entry loaders return lightweight slug/updatedDate rows', async () => {

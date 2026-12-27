@@ -56,6 +56,7 @@ describe('/llms.txt and /robots.txt', () => {
 
     expect(res.status).toBe(200);
     const body = await res.text();
+    expect(body).toContain('Disallow: /admin');
     expect(body).toContain('Sitemap: https://geary.bulsu.tools/sitemap.xml');
     expect(body).toContain('# LLM index: https://geary.bulsu.tools/llms.txt');
   });

@@ -66,16 +66,14 @@ export default defineConfig(({ command, mode, isPreview }) => {
     for (const key of [
       'CLOUDFLARE_ACCOUNT_ID',
       'CLOUDFLARE_AI_API_TOKEN',
-      'PUBLIC_TURNSTILE_SITE_KEY',
-      'TURNSTILE_SECRET_KEY',
+      'PUBLIC_HCAPTCHA_SITE_KEY',
+      'HCAPTCHA_SECRET_KEY',
       'TURSO_DATABASE_URL',
       'TURSO_AUTH_TOKEN',
       'GITHUB_CLIENT_ID',
       'GITHUB_CLIENT_SECRET',
       'SESSION_SECRET',
       'ADMIN_GITHUB_USERNAMES',
-      'CLOUDFLARE_ZONE_ID',
-      'CLOUDFLARE_API_TOKEN',
     ]) {
       if (!process.env[key] && localEnv[key]) process.env[key] = localEnv[key];
     }
@@ -101,10 +99,10 @@ export default defineConfig(({ command, mode, isPreview }) => {
             'object-src': ['none'],
             'frame-ancestors': ['none'],
             'form-action': ['self', 'https://github.com'],
-            'frame-src': ['self', 'https://docs.google.com', 'https://challenges.cloudflare.com'],
+            'frame-src': ['self', 'https://docs.google.com', 'https://newassets.hcaptcha.com', 'https://*.hcaptcha.com'],
             'img-src': ['self', 'data:', 'https:'],
             'style-src': ['self', 'unsafe-inline'],
-            'script-src': ['self', 'https://cloud.umami.is', 'https://challenges.cloudflare.com'],
+            'script-src': ['self', 'https://cloud.umami.is', 'https://js.hcaptcha.com'],
             'connect-src': ['self', 'https://cloud.umami.is', 'https://api-gateway.umami.dev'],
           },
         },

@@ -103,7 +103,7 @@
           <input type="checkbox" name="privacyAccepted" value="yes" bind:checked={privacyAccepted} required class="mt-0.5 h-4 w-4 shrink-0 accent-brand-crimson" />
           <span>I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" class="text-brand-crimson underline">Privacy Policy</a>.</span>
         </label>
-        <input type="hidden" name="cf-turnstile-response" value={token} />
+        <input type="hidden" name="h-captcha-response" value={token} />
         {#if submitError || form?.error}<p role="alert" class="text-sm text-brand-crimson">{submitError || form?.error}</p>{/if}
         <button type="submit" disabled={submitting || !type || !message.trim() || !privacyAccepted || !token} class="rounded-lg bg-brand-crimson-solid px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Sending…' : 'Submit contribution'}</button>
       </form>

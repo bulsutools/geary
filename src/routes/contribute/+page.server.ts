@@ -114,7 +114,7 @@ ${values.message}`;
     const parsed = contributionSchema.safeParse(values);
     if (!parsed.success) return fail(400, { error: 'Check the contribution type, message, link, and contact details, then try again.', values });
     const { secretKey } = getTurnstileKeys(platform?.env);
-    const token = String(form.get('cf-turnstile-response') ?? '');
+    const token = String(form.get('h-captcha-response') ?? '');
     if (!(await verifyTurnstile(token, secretKey, fetch))) {
       return fail(400, { error: 'Verification could not be completed. Please try again.', values });
     }

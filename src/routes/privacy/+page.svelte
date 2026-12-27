@@ -49,7 +49,7 @@
       <li>No Geary-set advertising trackers, behavioral profiling, or tracking cookies.</li>
     </ul>
     <p>
-      The optional Contribute form stores the type, message, any link, and the name and email you choose to provide. Geary maintainers can review and delete submissions. Submissions remain until a maintainer deletes them. Geary uses Cloudflare Turnstile to help prevent spam, so your browser connects to Cloudflare for verification. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Optional contact details may be used to follow up and are not sold or shared for marketing.
+      The optional Contribute form stores the type, message, any link, and the name and email you choose to provide. Geary maintainers can review and delete submissions. Submissions remain until a maintainer deletes them. Geary uses hCaptcha to help prevent spam, so your browser connects to hCaptcha for verification. See <a href="https://www.hcaptcha.com/privacy">hCaptcha's privacy policy</a>. Optional contact details may be used to follow up and are not sold or shared for marketing.
     </p>
 
     <h2>3. Client-Side Search, Campus Map, Daily Rotation &amp; Ask Geary</h2>

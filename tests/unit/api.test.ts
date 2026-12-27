@@ -30,7 +30,7 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
     const res = await getCalendar(makeEvent('/api/v1/calendar'));
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
-    expect(res.headers.get('cache-control')).toContain('s-maxage=3600');
+    expect(res.headers.get('cache-control')).toContain('s-maxage=60');
 
     const body = (await res.json()) as CalendarApiResponse;
     expect(body.meta.academicYear).toBe('AY 2026–2027');
@@ -57,7 +57,7 @@ describe('v1 API endpoints (/api/v1/calendar, /api/v1/map)', () => {
     const res = await getMap(makeEvent('/api/v1/map'));
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
-    expect(res.headers.get('cache-control')).toContain('s-maxage=3600');
+    expect(res.headers.get('cache-control')).toContain('s-maxage=60');
 
     const body = (await res.json()) as MapApiResponse & { attribution: unknown };
     expect(body.attribution).toMatchObject({

@@ -34,7 +34,7 @@
     body.set('message', message);
     body.set('sourceUrl', sourceUrl);
     body.set('privacyAccepted', privacyAccepted ? 'yes' : '');
-    body.set('cf-turnstile-response', token);
+    body.set('h-captcha-response', token);
     try {
       const response = await fetch('/contribute', {
         method: 'POST', body, headers: { 'x-sveltekit-action': 'true' },

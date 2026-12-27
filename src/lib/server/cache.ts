@@ -1,9 +1,9 @@
 /** Shared CDN edge cache policy for public SSR routes and API endpoints. */
 export const CACHE_CONTROL_HEADER =
-  'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
+  'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 
 export const CDN_CACHE_CONTROL_HEADER =
-  'public, s-maxage=3600, stale-while-revalidate=86400';
+  'public, s-maxage=60, stale-while-revalidate=300';
 
 export const CACHE_HEADERS = {
   'cache-control': CACHE_CONTROL_HEADER,
@@ -12,7 +12,7 @@ export const CACHE_HEADERS = {
 
 /** Edge + short browser cache policy for public read-only JSON API endpoints (/api/v1/*). */
 export const API_CACHE_CONTROL_HEADER =
-  'public, max-age=60, s-maxage=3600, stale-while-revalidate=86400';
+  'public, max-age=60, s-maxage=60, stale-while-revalidate=300';
 
 export const API_CACHE_HEADERS = {
   'cache-control': API_CACHE_CONTROL_HEADER,

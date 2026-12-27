@@ -92,8 +92,6 @@ test('calendar reseeding preserves edited and deleted rows and admin updates inv
   const dir = mkdtempSync(join(tmpdir(), 'geary-resource-validation-'));
   const env = {
     TURSO_DATABASE_URL: `file:${join(dir, 'test.db')}`,
-    CLOUDFLARE_ZONE_ID: 'test-zone',
-    CLOUDFLARE_API_TOKEN: 'test-token',
   };
   const cacheRequests: string[] = [];
   const mockFetch = Object.assign(async (input: Parameters<typeof fetch>[0]) => {
@@ -124,7 +122,7 @@ test('calendar reseeding preserves edited and deleted rows and admin updates inv
     await expect(validateGuideCardResources(db, missing)).rejects.toThrow('unavailable destination');
     await upsertDocument(tor, 'test-admin', env);
     expect(getCachedAskIndex()).toBeNull();
-    expect(cacheRequests.filter((url) => url.endsWith('/purge_cache'))).toHaveLength(3);
+    expect(cacheRequests.filter((url) => url.endsWith('/purge_cache'))).toHaveLength(0);
 
     await seedDatabase(env.TURSO_DATABASE_URL);
     const { events } = await loadCalendarDataset(env);

@@ -1,22 +1,23 @@
-interface TurnstileEnv {
-  PUBLIC_TURNSTILE_SITE_KEY?: string;
-  TURNSTILE_SECRET_KEY?: string;
+interface VerificationEnv {
+  PUBLIC_HCAPTCHA_SITE_KEY?: string;
+  HCAPTCHA_SECRET_KEY?: string;
 }
 
-export function getTurnstileKeys(env?: TurnstileEnv) {
+export function getTurnstileKeys(env?: VerificationEnv) {
   return {
-    siteKey: env?.PUBLIC_TURNSTILE_SITE_KEY || process.env.PUBLIC_TURNSTILE_SITE_KEY || '',
-    secretKey: env?.TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY || '',
+    siteKey: env?.PUBLIC_HCAPTCHA_SITE_KEY || process.env.PUBLIC_HCAPTCHA_SITE_KEY || '',
+    secretKey: env?.HCAPTCHA_SECRET_KEY || process.env.HCAPTCHA_SECRET_KEY || '',
   };
 }
 
 export async function verifyTurnstile(token: string, secret: string, request: typeof fetch = fetch): Promise<boolean> {
-  if (!token || token.length > 2048 || !secret) return false;
+  if (!token || token.length > 4096 || !secret) return false;
   try {
-    const response = await request('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    const body = new URLSearchParams({ secret, response: token });
+    const response = await request('https://api.hcaptcha.com/siteverify', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ secret, response: token }),
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body,
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return false;

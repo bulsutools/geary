@@ -6,7 +6,7 @@ export const GET: RequestHandler = ({ url }) => {
   const baseUrl = requestOrigin(url ?? new URL('https://geary.bulsu.tools'));
   const sitemapUrl = new URL('sitemap.xml', baseUrl).href;
   const llmsUrl = new URL('llms.txt', baseUrl).href;
-  const body = `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl}\n# LLM index: ${llmsUrl}\n`;
+  const body = `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${sitemapUrl}\n# LLM index: ${llmsUrl}\n`;
 
   return new Response(body, {
     headers: {
