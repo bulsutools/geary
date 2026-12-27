@@ -15,9 +15,9 @@ test('map data credit appears on desktop and can be dismissed from the mobile sh
   const bar = page.getByRole('group', { name: 'Map attribution' });
   await expect(attribution).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   await expect(attribution).toHaveCSS('text-decoration-line', 'none');
-  const directory = bar.getByRole('link', { name: 'Directory by Geary' });
+  const directory = bar.getByRole('link', { name: '© Geary' });
   await expect(directory).toHaveCSS('text-decoration-line', 'none');
-  await expect(directory.locator('img')).toHaveAttribute('src', '/favicon.svg');
+  await expect(directory.locator('img')).toHaveCount(0);
   await expect(attribution).toBeInViewport({ ratio: 0.98 });
   await attribution.click({ trial: true });
 
