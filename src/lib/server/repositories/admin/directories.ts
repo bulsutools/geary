@@ -25,6 +25,40 @@ import { indexResource, clearAcreState } from '#lib/server/directories/acre';
 import { ensureDirectoriesSeeded } from '#lib/server/repositories/directories';
 import { recordAudit, slugPattern, type AdminRuntimeEnv } from './shared';
 
+const UUID_COLUMN_KEY_RE = /^column-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Convert newly added admin UUID column keys (`column-<uuid>`) into clean kebab-case
+ * keys derived from the column label while keeping already-saved keys intact.
+ */
+function normalizeNewColumnKeys(
+  columns: DirectoryColumn[],
+  existingKeys: ReadonlySet<string> = new Set(),
+): DirectoryColumn[] {
+  const used = new Set<string>(['id', 'name', 'subtitle', 'aliases']);
+  for (const col of columns) {
+    if (!UUID_COLUMN_KEY_RE.test(col.key) || existingKeys.has(col.key)) {
+      used.add(col.key);
+    }
+  }
+  return columns.map((col) => {
+    if (!UUID_COLUMN_KEY_RE.test(col.key) || existingKeys.has(col.key)) return col;
+    const base =
+      col.label
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || col.key;
+    let candidate = base;
+    let suffix = 2;
+    while (used.has(candidate)) {
+      candidate = `${base}-${suffix++}`;
+    }
+    used.add(candidate);
+    return { ...col, key: candidate };
+  });
+}
+
 export async function createDirectoryCollection(
   input: {
     slug: string;
@@ -74,7 +108,7 @@ export async function createDirectoryCollection(
       title,
       description,
       icon,
-      columnsJson: JSON.stringify(directoryColumnsSchema.parse(input.columns ?? defaultColumns)),
+      columnsJson: JSON.stringify(normalizeNewColumnKeys(directoryColumnsSchema.parse(input.columns ?? defaultColumns))),
       notes: z.string().trim().max(6000).parse(input.notes ?? '') || null,
       showEntryDetails: input.showEntryDetails ?? false,
       updatedDate: input.updatedDate && /^\d{4}-\d{2}-\d{2}$/.test(input.updatedDate) ? input.updatedDate : today,
@@ -123,10 +157,27 @@ export async function updateDirectoryCollection(
       ...(input.showEntryDetails !== undefined ? { showEntryDetails: input.showEntryDetails } : {}),
     });
   }
-  if (input.columns !== undefined) changes.columnsJson = JSON.stringify(directoryColumnsSchema.parse(input.columns));
-
   const db = await getDb(runtimeEnv);
   await ensureDirectoriesSeeded(db);
+  if (input.columns !== undefined) {
+    const parsedColumns = directoryColumnsSchema.parse(input.columns);
+    const [existing] = await db
+      .select({ columnsJson: directoryCollections.columnsJson })
+      .from(directoryCollections)
+      .where(eq(directoryCollections.slug, input.slug))
+      .limit(1);
+    const existingKeys = new Set<string>();
+    if (existing?.columnsJson) {
+      try {
+        for (const col of JSON.parse(existing.columnsJson) as Array<{ key?: string }>) {
+          if (col?.key) existingKeys.add(col.key);
+        }
+      } catch {
+        // Ignore malformed legacy JSON; normalization still preserves valid keys.
+      }
+    }
+    changes.columnsJson = JSON.stringify(normalizeNewColumnKeys(parsedColumns, existingKeys));
+  }
   const updated = await db.transaction(async (tx) => {
     const rows = await tx
       .update(directoryCollections)

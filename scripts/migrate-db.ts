@@ -16,6 +16,7 @@ const migrationsWithoutReferences = new Set([
   '0040_multi_campus_map',
   '0041_campus_approach_roads',
   '0042_campus_road_connections',
+  '0043_clean_directory_column_keys',
 ]);
 
 const db = await getDb();
