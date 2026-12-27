@@ -39,6 +39,7 @@
     if (pathname === '/map') return 'map';
     if (pathname === '/booths') return 'booths';
     if (pathname === '/about') return 'about';
+    if (pathname === '/api') return 'api';
     if (pathname === '/contribute') return 'contribute';
     return undefined;
   });

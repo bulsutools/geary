@@ -6,7 +6,7 @@
   import SearchBar from './SearchBar.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
-  export type NavSection = 'home' | 'articles' | 'documents' | 'directories' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths' | 'gwa-calculator';
+  export type NavSection = 'home' | 'articles' | 'documents' | 'directories' | 'calendar' | 'contribute' | 'map' | 'about' | 'booths' | 'gwa-calculator' | 'api';
 
   export interface HeaderAdminUser {
     githubLogin: string;
@@ -33,7 +33,7 @@
   ];
 
   const MISC_LINKS = [
-    { label: 'Geary API', key: 'api', disabled: true, icon: 'M8 8 4 12l4 4 M16 8l4 4-4 4 M14 4l-4 16' },
+    { label: 'Geary API', href: '/api', key: 'api', icon: 'M8 8 4 12l4 4 M16 8l4 4-4 4 M14 4l-4 16' },
     { label: 'About Geary', href: '/about', key: 'about', icon: 'M12 17v-5 M12 8h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z' },
     { label: 'Contribute', href: '/contribute', key: 'contribute', icon: 'M12 5v14 M5 12h14' },
   ];
@@ -184,17 +184,10 @@
           </button>
           <div inert={!miscOpen} class={`absolute left-0 top-full z-50 mt-2 w-52 origin-top-left rounded-xl border border-border-subtle bg-surface-card p-1.5 shadow-lg motion-safe:transition-[opacity,transform,visibility] motion-safe:duration-150 ease-out ${miscOpen ? 'visible pointer-events-auto translate-y-0 scale-100 opacity-100' : 'invisible pointer-events-none -translate-y-1 scale-[0.97] opacity-0'}`}>
             {#each MISC_LINKS as item (item.key)}
-              {#if item.disabled}
-                <span aria-disabled="true" title="Coming soon" class="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d={item.icon} /></svg>
-                  <span>{item.label}</span>
-                </span>
-              {:else}
-                <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted"><path d={item.icon} /></svg>
-                  <span>{item.label}</span>
-                </a>
-              {/if}
+              <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${currentSection === item.key ? 'bg-brand-crimson-wash font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-surface-subtle'}`}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted"><path d={item.icon} /></svg>
+                <span>{item.label}</span>
+              </a>
             {/each}
           </div>
         </div>
@@ -311,17 +304,10 @@
             <ul class="ml-3 origin-top border-l border-border-subtle pl-2">
               {#each MISC_LINKS as item (item.key)}
                 <li>
-                  {#if item.disabled}
-                    <span aria-disabled="true" title="Coming soon" class="flex min-h-[44px] cursor-not-allowed items-center gap-2.5 rounded-lg px-3 text-sm text-ink-muted">
-                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d={item.icon} /></svg>
-                      <span>{item.label}</span>
-                    </span>
-                  {:else}
-                    <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>
-                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted"><path d={item.icon} /></svg>
-                      <span>{item.label}</span>
-                    </a>
-                  {/if}
+                  <a href={item.href} aria-current={currentSection === item.key ? 'page' : undefined} class={`flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm ${currentSection === item.key ? 'font-semibold text-brand-crimson' : 'text-ink-primary hover:bg-canvas-paper'}`}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-ink-muted"><path d={item.icon} /></svg>
+                    <span>{item.label}</span>
+                  </a>
                 </li>
               {/each}
             </ul>

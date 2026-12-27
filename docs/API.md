@@ -145,3 +145,43 @@ Returns a single campus building and its indoor locations/colleges.
 ```bash
 curl "https://geary.bulsu.tools/api/v1/map/buildings/pimentel-hall"
 ```
+
+---
+
+## `GET /api/v1/directories`
+
+Returns the catalog of all published, API-exposed directories directly from `directory_collections`. Adding a directory or updating its columns in the database automatically exposes it without manual route registration.
+
+Each item includes `slug`, `title`, `description`, `icon`, `entryCount`, `lastUpdated`, `verifiedAt` (`null` when unverified), `source`, `filterableFields`, and `links` (`self`, `schema`, `entries`, `web`). Responses include a weak `ETag` header.
+
+---
+
+## `GET /api/v1/directories/{slug}`
+
+Returns the full normalized directory payload: metadata envelope, `schema.fields`, optional `notes`, and `entries[]`.
+
+### Query Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `q` | `string` | Multi-token case-insensitive search across name, subtitle, aliases, and text fields. |
+| `<facet>` | `string` | Dynamic exact-match filter for any field with `filterable: true` in `schema.fields` (e.g., `?campus=Malolos&exam=Board`). |
+| `fields` | `string` | Comma-separated projection of entry keys to include (e.g., `?fields=id,name,campus`). |
+| `limit` | `integer` | Page size (`1`–`500`, default `500`). |
+| `offset` | `integer` | Zero-based pagination offset (default `0`). |
+
+Invalid `limit`, `offset`, `fields`, or unsupported filter parameters return `400 Bad Request`. Unknown slugs return `404 Not Found`.
+
+### Normalized Field Types
+
+`schema.fields[].type` is standardized to `string`, `number`, `boolean`, `enum`, `date`, `url`, or `contact_map`. Contact/link columns serialize consistently as `{ email, phone, facebook, website, other }`.
+
+---
+
+## `GET /api/v1/directories/{slug}/schema`
+
+Returns only the metadata summary and `schema.fields` descriptor for `{slug}`.
+
+## `GET /api/v1/directories/{slug}/entries`
+
+Returns only paginated/filterable `{ slug, entryCount, totalCount, limit, offset, entries }` for `{slug}` using the same query parameters as `GET /api/v1/directories/{slug}`.
