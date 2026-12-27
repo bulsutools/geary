@@ -442,15 +442,15 @@
         Click any recipe to load it straight into the explorer above.
       </p>
 
-      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {#each recipes as recipe (recipe.id)}
           <div class="flex flex-col justify-between gap-3 rounded-xl border border-border-subtle bg-surface-card p-4">
             <div>
               <h3 class="font-heading text-sm font-bold text-ink-primary">{recipe.title}</h3>
               <p class="mt-1 text-xs text-ink-secondary">{recipe.description}</p>
-              <code class="mt-2.5 block truncate rounded-md bg-canvas-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary">{recipe.path}</code>
+              <code class="mt-2.5 block wrap-anywhere rounded-md bg-canvas-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary">{recipe.path}</code>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onclick={recipe.action}
