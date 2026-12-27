@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { page } from '$app/state';
+  import { navigating, page } from '$app/state';
   import { untrack } from 'svelte';
   import { CAMPUS_MAP_DATA_ATTRIBUTION as mapAttribution } from '#lib/map-attribution';
   import type { CampusBuilding, MapApiResponse } from '#lib/map-types';
@@ -13,6 +13,7 @@
   import BuildingInspector from './campus-map/BuildingInspector.svelte';
   import CampusMapSearch from './campus-map/CampusMapSearch.svelte';
   import CampusSwitcher from './campus-map/CampusSwitcher.svelte';
+  import RouteLoader from './RouteLoader.svelte';
   import { createMapViewport } from './campus-map/viewport.svelte';
 
   import type { ResourceAction } from '#lib/resource-links';
@@ -23,10 +24,9 @@
     officeContacts?: Record<string, LocationOfficeContact[]>;
     turnstileSiteKey?: string;
     map: MapApiResponse;
-    locationDocuments: Record<string, { slug: string; name: string }[]>;
   }
 
-  const { map, locationDocuments, relationships, officeContacts = {}, turnstileSiteKey = '' }: Props = $props();
+  const { map, relationships, officeContacts = {}, turnstileSiteKey = '' }: Props = $props();
 
   function formatViewBox(vb: ViewBoxRect): string {
     return `${vb.x} ${vb.y} ${vb.width} ${vb.height}`;
@@ -95,6 +95,14 @@
     !viewport.isZoomed &&
       viewport.viewBox.x === activeBounds.x &&
       viewport.viewBox.y === activeBounds.y,
+  );
+
+  const isSwitchingCampus = $derived(
+    Boolean(
+      navigating.to &&
+        navigating.to.url.pathname.replace(/\/+$/, '') === '/map' &&
+        (navigating.to.url.searchParams.get('campus') || 'main') !== map.campus.id,
+    ),
   );
 
   function handleSelectCampus(nextCampusId: string) {
@@ -432,6 +440,12 @@
     </g>
   </svg>
 
+  {#if isSwitchingCampus}
+    <div class="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-surface-subtle/85 backdrop-blur-[2px]">
+      <RouteLoader />
+    </div>
+  {/if}
+
   <div class="pointer-events-none absolute inset-0 z-20 flex flex-col lg:right-auto lg:bottom-12 lg:w-[412px] lg:gap-2.5 lg:p-4 xl:w-[432px]">
     <div class="pointer-events-auto flex shrink-0 items-start gap-2 p-3 pb-0 lg:p-0">
       <div class="min-w-0 flex-1">
@@ -455,7 +469,6 @@
     <BuildingInspector
       campus={map.campus}
       {hasInteractiveBuildings}
-      {locationDocuments}
       {relationships}
       {officeContacts}
       {turnstileSiteKey}

@@ -18,6 +18,9 @@ import {
 } from '#lib/server/repositories/admin';
 import { CampusNotFoundError, loadMapDataset } from '#lib/server/repositories/map';
 
+// Keep SVG rendering and the editor's geometry calculations off the Worker.
+export const ssr = false;
+
 function slugifyId(raw: string, prefix: string): string {
   return (
     raw
@@ -401,7 +404,7 @@ export const actions: Actions = {
         await updateMapLabels(payload.labels, actor, platform?.env, campusId);
       }
 
-      await updateMapBuildings(payload.updatedBuildings ?? [], actor, platform?.env);
+      await updateMapBuildings(payload.updatedBuildings ?? [], actor, platform?.env, campusId);
       return { saved: true };
     } catch (err) {
       return fail(400, { error: err instanceof Error ? err.message : 'Failed to save map changes' });

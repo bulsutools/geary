@@ -714,6 +714,8 @@
     });
   });
 
+  let saveError = $state('');
+  let saving = $state(false);
   function saveStagedChanges() {
     const formEl = document.getElementById('universal-save-form') as HTMLFormElement | null;
     formEl?.requestSubmit();
@@ -722,6 +724,7 @@
   useUnsavedChangesGuard(() => isStagedDirty || Boolean(pendingShape));
 
   function discardStagedChanges() {
+    saveError = '';
     stagedLabels = [...data.labels];
     resetPaths();
     deletedBuildingIds = [];
@@ -1573,10 +1576,10 @@
       isStagedDirty || pendingShape ? 'border-brand-crimson/30 bg-brand-crimson-wash text-brand-crimson' : 'border-border-subtle bg-canvas-paper text-ink-secondary'
     }`}>
       <span aria-hidden="true" class={`size-1.5 rounded-full ${isStagedDirty || pendingShape ? 'bg-brand-crimson' : 'bg-emerald-600 [.dark_&]:bg-emerald-400'}`}></span>
-      {pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
+      {saving ? 'Saving…' : pendingShape ? 'New shape' : isStagedDirty ? 'Unsaved changes' : 'Saved'}
     </span>
-    <Button.Root type="button" onclick={discardStagedChanges} disabled={!isStagedDirty} class={`${toolButton} ${inactiveTool} min-h-11`}>Discard</Button.Root>
-    <Button.Root type="button" onclick={saveStagedChanges} disabled={!isStagedDirty || pendingShape?.kind === 'building-entrance'}
+    <Button.Root type="button" onclick={discardStagedChanges} disabled={saving || !isStagedDirty} class={`${toolButton} ${inactiveTool} min-h-11`}>Discard</Button.Root>
+    <Button.Root type="button" onclick={saveStagedChanges} disabled={saving || !isStagedDirty || pendingShape?.kind === 'building-entrance'}
       class="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand-crimson-solid px-3 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-brand-crimson disabled:cursor-not-allowed disabled:opacity-50">Save changes</Button.Root>
   </div>
 {/snippet}
@@ -1745,42 +1748,54 @@
       {/if}
     </div>
 
-  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={() => async ({ update, result }) => {
-    await refreshMap(update);
-    if (result.type === 'success') {
-      buildingEdits = {};
-      parkEdits = {};
-      gateEdits = {};
-      deletedBuildingIds = [];
-      deletedParkIds = [];
-      deletedGateIds = [];
-      newEntrances = [];
-      nextEntranceId = -1;
-      stagedLabels = [...data.labels];
-      resetPaths();
-      const sel = selection;
-      if (sel?.type === 'building') {
-        const b = data.buildings.find((item) => item.id === sel.id);
-        if (b) {
-          stagedName = b.name;
-          stagedShortLabel = b.shortLabel;
-          stagedInteractive = b.interactive !== false;
-          stagedFloors = b.floors ? String(b.floors) : '';
-          stagedSummary = b.summary;
-          stagedPath = b.svgPath;
-          stagedX = b.center.x;
-          stagedY = b.center.y;
+  <form id="universal-save-form" method="POST" action="?/saveAll" use:enhance={() => {
+    saving = true;
+    saveError = '';
+    return async ({ update, result }) => {
+      try {
+        if (result.type === 'error') {
+          saveError = 'Could not confirm the save. Your edits are still here. Try saving again.';
+          return;
+        }
+        await refreshMap(update);
+      } finally {
+        saving = false;
+      }
+      if (result.type === 'success') {
+        buildingEdits = {};
+        parkEdits = {};
+        gateEdits = {};
+        deletedBuildingIds = [];
+        deletedParkIds = [];
+        deletedGateIds = [];
+        newEntrances = [];
+        nextEntranceId = -1;
+        stagedLabels = [...data.labels];
+        resetPaths();
+        const sel = selection;
+        if (sel?.type === 'building') {
+          const b = data.buildings.find((item) => item.id === sel.id);
+          if (b) {
+            stagedName = b.name;
+            stagedShortLabel = b.shortLabel;
+            stagedInteractive = b.interactive !== false;
+            stagedFloors = b.floors ? String(b.floors) : '';
+            stagedSummary = b.summary;
+            stagedPath = b.svgPath;
+            stagedX = b.center.x;
+            stagedY = b.center.y;
+          }
         }
       }
-    }
+    };
   }} class="hidden">
     <input type="hidden" name="campusId" value={data.campus.id} />
     <input type="hidden" name="payloadJson" value={universalPayload} />
   </form>
 
-  {#if form?.error && !locationOpen && !collegesOpen}
+  {#if (saveError || form?.error) && !locationOpen && !collegesOpen}
     <p role="alert" class="shrink-0 rounded-lg border border-brand-crimson/30 bg-brand-crimson-wash px-4 py-2 text-sm text-brand-crimson">
-      {form.error}
+      {saveError || form?.error}
     </p>
   {/if}
 

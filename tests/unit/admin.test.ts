@@ -10,6 +10,9 @@ import {
   verifySessionToken,
 } from '../../src/lib/server/auth';
 import { getDb } from '../../src/lib/server/db';
+import { loadMapDataset } from '../../src/lib/server/repositories/map';
+import { acreIndexState, adminAuditLogs } from '../../src/lib/server/db/schema';
+import { eq } from 'drizzle-orm';
 import {
   deleteAdminUser,
   deleteArticle,
@@ -18,6 +21,7 @@ import {
   getAdminOverview,
   listAdminUsers,
   updateAccountProfile,
+  updateMapBuildings,
   upsertAdminUser,
   upsertArticle,
   upsertCalendarEvent,
@@ -40,6 +44,28 @@ describe('Admin auth, roles, and CRUD repositories', () => {
         // Ignore missing temp files
       }
     }
+  });
+
+  test('saves a fully non-interactive Bustos campus without reindexing unchanged summaries', async () => {
+    const db = await getDb(TEST_ENV);
+    const { buildings } = await loadMapDataset(TEST_ENV, db, 'bustos');
+    expect(buildings.length).toBeGreaterThan(1);
+    const updates = buildings.map((building) => ({
+      ...building, interactive: false, floors: building.floors ?? null,
+      centerX: building.center.x, centerY: building.center.y,
+    }));
+    const before = await db.select().from(acreIndexState);
+    await updateMapBuildings(updates, 'map-editor', TEST_ENV, 'bustos');
+    expect((await loadMapDataset(TEST_ENV, db, 'bustos')).buildings)
+      .toEqual(buildings.map((building) => ({ ...building, interactive: false })));
+    expect(await db.select().from(acreIndexState)).toEqual(before);
+    const audits = await db.select().from(adminAuditLogs).where(eq(adminAuditLogs.actorLogin, 'map-editor'));
+    expect(audits).toHaveLength(buildings.length);
+
+    const [first] = updates;
+    await updateMapBuildings([{ ...first, summary: 'Updated description' }], 'map-editor', TEST_ENV, 'bustos');
+    const state = await db.select().from(acreIndexState).where(eq(acreIndexState.entityId, 'building:' + first.id));
+    expect(state[0]?.status).toBe('ok');
   });
 
   test('signs, verifies, and rejects tampered or expired session tokens', async () => {

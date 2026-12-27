@@ -27,4 +27,4 @@
 />
 
 <h1 class="sr-only">{campus.name}</h1>
-<CampusMap map={data.map} locationDocuments={data.locationDocuments} relationships={data.relationships} officeContacts={data.officeContacts} turnstileSiteKey={data.turnstileSiteKey} />
+<CampusMap map={data.map} relationships={data.relationships} officeContacts={data.officeContacts} turnstileSiteKey={data.turnstileSiteKey} />

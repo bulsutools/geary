@@ -4,6 +4,7 @@ import { LOCATION_CATEGORY_LABELS, type LocationCategory } from '#lib/map-types'
 import { invalidatePublicCaches } from '#lib/server/cache-purge';
 import { getDb } from '#lib/server/db';
 import {
+  adminAuditLogs,
   mapBuildings,
   mapColleges,
   mapConfig,
@@ -111,19 +112,34 @@ export async function updateMapBuildings(
   inputs: z.input<typeof buildingUpdateSchema>[],
   actorLogin: string,
   runtimeEnv?: AdminRuntimeEnv,
+  campusId?: string,
 ) {
   if (!inputs.length) return;
   const buildings = z.array(buildingUpdateSchema).parse(inputs);
   const db = await getDb(runtimeEnv);
-  for (const { id, ...data } of buildings) {
-    const updated = await db.update(mapBuildings).set(data)
-      .where(eq(mapBuildings.id, id)).returning({ id: mapBuildings.id });
-    if (!updated.length) throw new Error('Building not found.');
-    await indexResource(db, 'building:' + id);
-    await recordAudit(db, {
-      actorLogin, action: 'update', entityType: 'map_building', entityId: id,
-      summary: `Updated building "${data.name}"`,
-    });
+  const ids = buildings.map((building) => building.id);
+  const existing = await db.select({ id: mapBuildings.id, summary: mapBuildings.summary })
+    .from(mapBuildings)
+    .where(and(
+      inArray(mapBuildings.id, ids),
+      campusId ? inArray(mapBuildings.campusId, campusConfigCandidates(normalizeCampusId(campusId))) : undefined,
+    ));
+  if (existing.length !== buildings.length) throw new Error('Check the selected buildings and try again.');
+
+  const summaries = new Map(existing.map((row) => [row.id, row.summary]));
+  const updates = buildings.map(({ id, ...data }) =>
+    db.update(mapBuildings).set(data).where(eq(mapBuildings.id, id)),
+  );
+  const createdAt = new Date().toISOString();
+  const audit = db.insert(adminAuditLogs).values(buildings.map(({ id, name }) => ({
+    actorLogin, action: 'update', entityType: 'map_building', entityId: id,
+    summary: `Updated building "${name}"`, createdAt,
+  })));
+  await db.batch([audit, ...updates]);
+
+  // Only the summary contributes links to the building's ACRE index.
+  for (const { id, summary } of buildings) {
+    if (summaries.get(id) !== summary) await indexResource(db, 'building:' + id);
   }
   await invalidatePublicCaches(runtimeEnv);
 }
